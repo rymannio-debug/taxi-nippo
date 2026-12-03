@@ -1,0 +1,22 @@
+// 時間単価の目標: 設定で入れると、乗務中の画面・日報・分析・AIのアドバイスで目標と比べる
+(async()=>{const {chromium}=require('./pw');const fr=require('./fontroute');const b=await chromium.launch();
+const ok=(c,m)=>console.log((c?'  ✓ ':'  ✗ ')+m);
+const APP=(process.env.APP_URL||'file://'+__dirname+'/../index.html');
+const day=(k,f)=>({type:'day',date:k,startTime:'08:00',endTime:'16:00',breaks:[],trips:[0,1,2].map(i=>({id:k+i,t:(9+i*2)+':00',tin:(9+i*2)+':00',tout:(9+i*2)+':40',fare:f,pay:'cash',ts:i,from:'府中市',src:'wait'}))});
+const D={};['2026-11-03','2026-11-10','2026-11-17'].forEach(k=>D[k]=day(k,3000));
+D['2026-11-22']={type:'day',date:'2026-11-22',startTime:'15:00',breaks:[],trips:[{id:'x',t:'16:00',fare:6000,pay:'cash',ts:9}]};
+const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await fr(ctx);await ctx.route(/nominatim|gsi|tile|open-meteo|cyberjapan/,r=>r.abort());
+const p=await ctx.newPage();const E=[];p.on('pageerror',e=>E.push(e.message));await p.clock.install({time:new Date(2026,10,22,17,0)});
+await p.addInitScript(sd=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('taxi-nippo-v1',JSON.stringify(sd))},D);
+await p.goto(APP);await p.waitForTimeout(900);
+ok(await p.locator('#m-paceh').isHidden(),'目標がないときは出ない');
+await p.evaluate(()=>{document.getElementById('meta').open=true});await p.waitForTimeout(200);
+ok(await p.locator('#f-goal-h').isVisible(),'設定に「時間単価の目標」');
+await p.locator('#f-goal-h').fill('3500');await p.locator('#f-goal-h').dispatchEvent('change');await p.waitForTimeout(300);
+ok(await p.evaluate(()=>settings.hourGoal)===3500,'目標を覚える');
+const t=await p.textContent('#m-paceh');ok(await p.locator('#m-paceh').isVisible()&&/いまの時間単価 3,000円/.test(t)&&/あと 500円/.test(t),'乗務中: いまの時間単価と目標までの差: '+t);
+ok(await p.evaluate(()=>document.getElementById('m-hour').className)==='hg-ng','時間あたりの数字が目標に届かない色');
+await p.evaluate(()=>{ui.mview='ana';saveUi();location.hash='#month';route()});await p.waitForTimeout(600);
+const tx=await p.evaluate(()=>document.getElementById('v-month').innerText);ok(/時間単価の目標 ¥3,500/.test(tx),'分析の要点に目標との比較');
+ok(await p.evaluate(()=>advData.toString().includes('hourGoal')),'AIのアドバイスに渡す数字のまとめにも目標を入れる');
+ok(!E.length,'エラーなし '+E.join('/'));await ctx.close();await b.close()})();
