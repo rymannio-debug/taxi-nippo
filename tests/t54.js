@@ -98,7 +98,7 @@ console.log('5b. 指で: 段階の営収を入れて、そのまま歩率の欄�
 p=await page(M,{set:{rate:60}});await p.evaluate(()=>{location.hash='#set';route()});await p.waitForTimeout(300);
 await tapEl(p,'#tier-add');await p.keyboard.type('300000');
 await tapEl(p,'#tier-list .tier:nth-child(1) [data-trate]');await p.keyboard.type('63');
-await tapEl(p,'#coset .disp-h');
+await tapEl(p,'#coset .disp-h');await p.waitForTimeout(700);/* iPhone（WebKit）では、欄の外を押しても欄を離れないことがある。打ったものは0.4秒後に保存される */
 s=await S(p);ok(JSON.stringify(s.tiers)==='[{"min":300000,"rate":63}]','続けて押しても両方入る: '+JSON.stringify(s.tiers));
 ok(/給料の見込み189,000円（税抜営収 300,000円 × 歩率 63%）/.test(await txt(p,'#s-wage-ex')),'計算の例もすぐ変わる');
 ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
