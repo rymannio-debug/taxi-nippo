@@ -925,6 +925,7 @@ body.dock:not(.typing) #dockrow{grid-template-columns:minmax(0,1fr) minmax(0,1.5
 :root[data-theme="dark"] .kou.warn{color:#ffb84d}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .kou.warn{color:#ffb84d}}
 /* the pace to the day's goal, under the figures of the 営収 card */
+.hg-ok{color:var(--accent)}.hg-ng{color:var(--danger)}
 .pace{font-size:calc(14.5px*var(--fs,1));line-height:1.45;border-top:1px solid var(--meter-line);padding-top:8px;color:var(--meter-sub)}
 .pace b{color:var(--meter-fg);font-family:var(--udn);font-size:calc(18px*var(--fs,1));margin:0 2px}
 /* 迎車・人数・高速代 on the fare keys, so nothing hides behind them */
@@ -1187,6 +1188,7 @@ body.driving #stpill,body.driving #toast{display:none!important}
       <div class="row"><span>回数<b id="m-count">0</b></span><span>単価<b id="m-avg">0</b></span><span>税抜<b id="m-net">0</b></span><span id="m-hour-w" hidden>時間あたり<b id="m-hour">0</b></span><span id="m-km-w" hidden>実車<b id="m-km"></b><i>km</i></span><span id="m-rate-w" hidden>実車率<b id="m-rate"></b></span><span id="m-brk-w" hidden>休憩<b id="m-brk"></b></span></div>
       <div class="pays" id="m-pays" hidden></div>
       <div class="pace" id="m-pace" hidden></div>
+      <div class="pace" id="m-paceh" hidden></div>
     </div>
 
     <h2><span>今日の流れ<small id="l-tip" hidden>押すと修正</small></span><span id="l-count"></span></h2>
@@ -1213,6 +1215,7 @@ body.driving #stpill,body.driving #toast{display:none!important}
         <label class="f">1日の目標 円<input type="number" inputmode="numeric" id="f-goal-d" min="0" step="1000"></label>
         <label class="f">月の目標 円<input type="number" inputmode="numeric" id="f-goal-m" min="0" step="10000"></label>
         <label class="f wide">1日の休憩の目標 分（例：180）<input type="number" inputmode="numeric" id="f-goal-b" min="0" step="10"></label>
+        <label class="f wide">時間単価の目標 円（1時間あたりの営収、例：3000）<input type="number" inputmode="numeric" id="f-goal-h" min="0" step="100"></label>
       </div>
       <div class="kv" id="meta-kv"></div>
       <div class="cap">休憩</div>
@@ -1990,7 +1993,7 @@ let odoAuto=false;
 function cleanSettings(g){
   g=g&&typeof g==='object'?g:{};const num=(v,lo,hi)=>{v=+v;return v&&isFinite(v)&&v>=lo&&v<=hi?v:null},str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
   const cd=Math.round(+g.closeDay);
-  return {dayGoal:num(g.dayGoal,1,1e7),monthGoal:num(g.monthGoal,1,1e8),breakGoal:num(g.breakGoal,1,1440),
+  return {dayGoal:num(g.dayGoal,1,1e7),monthGoal:num(g.monthGoal,1,1e8),breakGoal:num(g.breakGoal,1,1440),hourGoal:num(g.hourGoal,1,1e6),
     work:['day','kaku'].includes(g.work)?g.work:'',endPlan:/^\d\d:\d\d$/.test(g.endPlan||'')?g.endPlan:'',
     closeDay:cd>=1&&cd<=28?cd:0,rate:num(g.rate,0.1,100),cutoff:num(g.cutoff,1,1e8),change:num(g.change,1,1e6),
     base:g.base==='gross'?'gross':'net',cutU:g.cutU==='s'?'s':'m',rateLow:g.rateLow===''||g.rateLow==null||!isFinite(+g.rateLow)||+g.rateLow<0||+g.rateLow>100?null:Math.round(+g.rateLow*10)/10,
@@ -2132,11 +2135,17 @@ function planEnd(k){const d=days[k];if(!d||!d.startTime)return null;const st=atO
   if(settings.endPlan){let e=atOf(k,settings.endPlan);if(e<=st)e+=864e5;return e}
   const sp=Object.keys(days).filter(x=>x<k).sort().map(x=>spanMin(days[x])).filter(x=>x!=null&&x>=180).slice(-6);if(sp.length<3)return null;
   const s=sp.slice().sort((a,b)=>a-b);return st+s[Math.floor(s.length/2)]*60000}
-function paceUI(d,T){const el=$('m-pace'),g=settings.dayGoal;
+function paceUI(d,T){paceH(d,T);const el=$('m-pace'),g=settings.dayGoal;
   if(!(g>0)||T.sum>=g||!d.startTime||d.endTime||cur!==defaultDate()){el.hidden=true;return}
   const pe=planEnd(cur);if(!pe){el.hidden=true;return}
   const left=Math.round((pe-Date.now())/60000),h=new Date(pe),at=pad(h.getHours())+':'+pad(h.getMinutes());
   el.hidden=false;el.innerHTML=left>0?'帰庫予定 '+at+(settings.endPlan?'':'（いつもの長さ）')+'まで '+durTxt(left)+'。目標まで 1時間あたり<b>'+yen((g-T.sum)/(left/60))+'</b>円':'帰庫予定 '+at+' を過ぎました。目標まで あと<b>'+yen(g-T.sum)+'</b>円'}
+/* 時間単価の目標: 乗務中、いまの時間あたりと目標の差を出す */
+function paceH(d,T){const el=$('m-paceh'),hg=settings.hourGoal;
+  if(!(hg>0)||!d.startTime||d.endTime||cur!==defaultDate()||!T.sum){el.hidden=true;return}
+  let w=mins(nowHM())-mins(d.startTime);if(w<0)w+=1440;
+  if(!(w>=30)){el.hidden=true;return}const ph=T.sum/(w/60);
+  el.hidden=false;el.innerHTML='いまの時間単価 <b class="'+(ph>=hg?'hg-ok':'hg-ng')+'">'+yen(ph)+'</b>円（目標 '+yen(hg)+'円'+(ph>=hg?'に届いています':'まで あと '+yen(hg-ph)+'円')+'）'}
 /* 画面を消さない: a screen wake lock from 出庫 to 帰庫 while the app is in front */
 let wakeLk=null,wakeAsk=false;
 async function wakeSync(){const d=days[cur]||{},on=!!(settings.keepAwake&&document.visibilityState==='visible'&&d.startTime&&!d.endTime&&cur===defaultDate()&&navigator.wakeLock);
@@ -2430,7 +2439,7 @@ async function undoRestore(){
    What was there is kept on this device until the next deletion, so 「消した記録を戻す」 can put it back. Goals stay. */
 const LSDEL=NSK('taxi-nippo-del-v1');
 let delMode='day',delPending=null,delGoals=false;
-const hasGoals=()=>!!(settings.dayGoal||settings.monthGoal||settings.breakGoal);
+const hasGoals=()=>!!(settings.dayGoal||settings.monthGoal||settings.breakGoal||settings.hourGoal);
 const delMsg=t=>{$('del-msg').firstElementChild.textContent=t};
 const emptyDay=k=>({type:'day',date:k,trips:[],breaks:[],startTime:'',endTime:'',odoStart:null,odoEnd:null});
 function delUi(){
@@ -2465,7 +2474,7 @@ function doDelete(){
   ks.forEach(k=>{old[k]=JSON.parse(JSON.stringify(days[k]))});
   let kept=true;bigSet('del',LSDEL,JSON.stringify(g?{days:old,settings:settings}:{days:old})).catch(()=>{kept=false;delMsg('消しました。この端末の空きが足りず、消す前の記録は残せませんでした。')}).finally(delUi);
   ks.forEach(k=>{days[k]=emptyDay(k)});
-  if(g){settings=cleanSettings(Object.assign({},settings,{dayGoal:null,monthGoal:null,breakGoal:null}));saveSettings();delGoals=false}
+  if(g){settings=cleanSettings(Object.assign({},settings,{dayGoal:null,monthGoal:null,breakGoal:null,hourGoal:null}));saveSettings();delGoals=false}
   saveLocal();delPending=null;$('del-confirm').hidden=true;render();pushDays(ks);delUi();bkInfo();
   delMsg((ks.length?ks.length+'日分の記録'+(g?'と目標の設定':''):'目標の設定')+'を消しました。'+(kept?'間違えたときは「消した記録を戻す」で戻せます。':'この端末の空きが足りず、消す前の記録は残せませんでした。'));
 }
@@ -2484,7 +2493,7 @@ async function undoDelete(){
 const SOLO=!(window.claude&&window.claude.use);
 const RO=!SOLO&&!TESTMODE;  /* Claude版のAI分析は iPhone版の写し（見る・分析するだけ）。テストのときは記録できる */
 /* 版の番号は変更を公開するたびに上げる（変更の中身は CHANGELOG.md） */
-const APP_VER='v101',APP_DATE='2026-11-23';
+const APP_VER='v102',APP_DATE='2026-11-23';
 const LSG=NSK('taxi-nippo-geo-v1');
 let geo={on:true,from:null,to:null};
 try{const j=JSON.parse(localStorage.getItem(LSG)||'null');if(j&&typeof j==='object'){geo.on=j.on!==false;['from','to'].forEach(k=>{const g=j[k];if(g&&typeof g.la==='number'&&typeof g.lo==='number')geo[k]={la:g.la,lo:g.lo,acc:g.acc||null,n:typeof g.n==='string'?g.n:''}})}}catch(e){}
@@ -3048,7 +3057,7 @@ async function initCloud(){
       for(const k in remote)if(!dirty.has(k))days[k]=remote[k];
       if(!snap.metadata.fromCache){
         clearTimeout(timer);
-        if(!firstSync){firstSync=true;if(!rs&&(settings.dayGoal||settings.monthGoal||settings.breakGoal))saveSettings();for(const k in days)if(!(k in remote)&&hasContent(days[k]))persist(k);resend();if(!navigated){cur=defaultDate();autoDate=cur}}
+        if(!firstSync){firstSync=true;if(!rs&&(settings.dayGoal||settings.monthGoal||settings.breakGoal||settings.hourGoal))saveSettings();for(const k in days)if(!(k in remote)&&hasContent(days[k]))persist(k);resend();if(!navigated){cur=defaultDate();autoDate=cur}}
         if(!dirty.size)setSync('Claudeに保存済み（他の端末でも同じ記録が見られます）');
       }
       saveLocal();render();
@@ -3164,7 +3173,7 @@ function renderDay(){
     let e=d.endTime?mins(d.endTime):(cur===ymd(new Date())||cur===shift(ymd(new Date()),-1)?mins(nowHM()):null);
     if(e!=null){let s=mins(d.startTime);if(e<s)e+=1440;hours=(e-s)/60}
   }
-  $('m-hour-w').hidden=!(hours&&T.sum);if(hours&&T.sum)$('m-hour').textContent=yen(T.sum/hours);
+  $('m-hour-w').hidden=!(hours&&T.sum);if(hours&&T.sum){const ph=T.sum/hours,hg=settings.hourGoal;$('m-hour').textContent=yen(ph);$('m-hour').className=hg>0?(ph>=hg?'hg-ok':'hg-ng'):'';$('m-hour-w').title=hg>0?'時間単価の目標 ¥'+yen(hg):''}
   {const lk=dayLk(d);$('m-km-w').hidden=!lk;$('m-km').textContent=lk}
   const bm=brkTotal(cur);$('m-brk-w').hidden=!bm;$('m-brk').textContent=hmTxt(bm);
   $('l-count').textContent=T.n?T.n+'回':'';$('l-tip').hidden=!T.n;
@@ -3185,7 +3194,7 @@ function renderDay(){
   const set=(id,v)=>{const el=$(id);if(document.activeElement!==el)el.value=v==null?'':v};
   set('f-start',d.startTime);set('f-end',d.endTime);set('f-odo1',d.odoStart);set('f-odo2',d.odoEnd);set('f-sp',d.sp);set('f-ep',d.ep);set('f-car',d.car);
   {const m=d.meter||{};set('f-mn',m.n);set('f-mlk',m.lk);set('f-mfare',m.fare)}
-  if($('meta').open)plList();set('f-goal-d',settings.dayGoal);set('f-goal-m',settings.monthGoal);set('f-goal-b',settings.breakGoal);
+  if($('meta').open)plList();set('f-goal-d',settings.dayGoal);set('f-goal-m',settings.monthGoal);set('f-goal-b',settings.breakGoal);set('f-goal-h',settings.hourGoal);
   const km=(d.odoStart!=null&&d.odoEnd!=null&&d.odoEnd>=d.odoStart)?d.odoEnd-d.odoStart:null,DLK=dayLk(d);
   $('meta-kv').innerHTML=(hours?'<span>乗務時間<b>'+hours.toFixed(1)+'</b> 時間</span>':'')+(km!=null?'<span>走行<b>'+yen(km)+'</b> km</span>':'')+(km&&T.sum?'<span>1kmあたり<b>'+yen(T.sum/km)+'</b> 円</span>':'')+(DLK?'<span>実車<b>'+DLK+'</b> km</span>':'')+(km&&DLK&&DLK<=km?'<span>実車率<b>'+Math.round(DLK/km*100)+'</b> %</span>':'')+(ES?'<span>空車<b>'+fmtO(ES)+'</b> km</span>':'')+(bm?'<span>休憩<b>'+hmTxt(bm)+'</b></span>':'')+(bm&&settings.breakGoal>0?'<span>休憩の目標<b>'+(bm>=settings.breakGoal?'達成':'あと '+hmTxt(settings.breakGoal-bm))+'</b></span>':'')+(hours&&bm?'<span>休憩を除く乗務<b>'+Math.max(0,(hours*60-bm)/60).toFixed(1)+'</b> 時間</span>':'');
   renderBreaks();renderShift();bkInfo();
@@ -3832,6 +3841,7 @@ function aKey(p,ks,C,cur,pv,prev){const t='<div class="ctitle">この期間の�
   const go=(i,txt)=>'<li><button type="button" class="akey" data-akey="'+i+'"><span class="kt">'+txt+'</span><span class="km">くわしく ›</span></button></li>';
   if(cur.ph!=null&&pv&&pv.ph!=null&&C.length>=MINA&&pv.cdays>=MINA){const r=Math.round((cur.ph-pv.ph)/pv.ph*100);L.push(go(0,'時間あたり営収は <b>¥'+yen(cur.ph)+'</b>。前の'+prev.n+'日間より <b class="'+(r>=0?'up':'dn')+'">'+(r>=0?'+':'')+r+'%</b>'))}
   else if(cur.ph!=null)L.push(go(0,'時間あたり営収は <b>¥'+yen(cur.ph)+'</b>（出庫・帰庫の時刻がある'+C.length+'日）'));
+  if(cur.ph!=null&&settings.hourGoal>0){const hg=settings.hourGoal,ok=cur.ph>=hg;L.push(go(0,'時間単価の目標 ¥'+yen(hg)+' に'+(ok?'<b class="up">届いています</b>（¥'+yen(cur.ph-hg)+' 上）':'<b class="dn">あと ¥'+yen(hg-cur.ph)+'</b>')))}
   {const g={};C.forEach(c=>{const w=awi(c.k);for(const h in c.band){const x=g[w+'|'+h]=g[w+'|'+h]||{m:0,s:0,d:0};x.m+=c.band[h];x.d++}days[c.k].trips.forEach(x=>{const h=hourOf(x);if(h&&g[w+'|'+h])g[w+'|'+h].s+=x.fare||0})});
    let b=null;for(const k in g){const x=g[k];if(x.m>=60&&x.d>=2){const v=x.s/x.m*60;if(!b||v>b.v)b={k,v}}}
    if(b&&b.v>0){const [w,h]=b.k.split('|');L.push(go(1,'いちばん稼げた時間は <b>'+AWD[w]+'曜 '+h+'</b>（1時間 ¥'+yen(b.v)+'）'))}}
@@ -3893,7 +3903,7 @@ function advData(p,X){const {ks,C,cur,pv,prev}=X,all=[];ks.forEach(k=>days[k].tr
   {const ib=all.filter(x=>x.seg==='inbound');if(ib.length){const cost={};C.forEach(d=>Object.assign(cost,d.cost));const lg=aGroup(ib,x=>x.ib&&x.ib.lang,IBNAME.lang,cost).filter(r=>r.k);
    L.push('[[a6]] 訪日客: '+ib.length+'回（全体の'+Math.round(ib.length/all.length*100)+'%）・単価'+Y(ib.reduce((a,x)=>a+(x.fare||0),0)/ib.length)+(lg.length?'、言葉 '+lg.slice(0,3).map(r=>r.l+r.n+'回').join('・'):''))}}
   {const q=dataQ(ks,C);L.push('[[a9]] 記録のそろい具合: '+q.R.map(r=>r[0]+' '+r[1]+'%').join('、'))}
-  if(settings.closeDay||settings.monthGoal)L.push('目標: '+(settings.monthGoal?'月の営収目標 '+Y(settings.monthGoal):'')+(settings.dayGoal?'、1出番の目標 '+Y(settings.dayGoal):''));
+  {const G=[settings.monthGoal?'月の営収目標 '+Y(settings.monthGoal):'',settings.dayGoal?'1出番の目標 '+Y(settings.dayGoal):'',settings.hourGoal?'時間単価（1時間あたりの営収）の目標 '+Y(settings.hourGoal):''].filter(Boolean);if(G.length)L.push('目標: '+G.join('、'))}
   return L.join('\n')}
 async function advRun(p){const X=AADV.ctx[p];if(!X||!advReady())return;const key=advKey(p,X.ks);
   const r=AADV.res[key]={text:'',busy:true,err:''};const out=()=>{const el=$(p+'-adv');if(el){el.hidden=false;el.innerHTML=advHtml(r.text,r.busy,r.err,r.model)}const bx=$(p+'-a10');if(bx){const g=bx.querySelector('[data-adv="go"]'),st=bx.querySelector('[data-adv="stop"]');if(g){g.hidden=r.busy;g.textContent=r.text?'もう一度アドバイスをもらう':'アドバイスをもらう'}if(st)st.hidden=!r.busy}};out();
@@ -3984,7 +3994,7 @@ function aTime(ks,C,unit,cur,pv){
   const wait=ws.length?ws.reduce((a,b)=>a+b,0)/ws.length:null;
   const tile=(l,v,s)=>'<div><span>'+l+'</span><b>'+v+'</b><i>'+s+'</i></div>';
   const ok=pv&&pv.cdays>=MINA&&C.length>=MINA,d=(a,b,f,up)=>{if(!ok||a==null||b==null)return '';const v=a-b;if(Math.abs(v)<1e-9)return '<em class="dlt">前の期間と同じ</em>';const good=up?v>0:v<0;return '<em class="dlt '+(good?'up':'dn')+'">前の期間より '+(v>0?'+':'−')+f(Math.abs(v))+'</em>'};
-  let h=t+'<div class="astat">'+tile('稼働時間',hmTxt(Math.round(W)),'1出番 平均 '+hmTxt(Math.round(W/C.length)))+tile('時間あたり営収','¥'+yen(perHour(S,W)),'営収 ÷ 稼働時間'+d(cur&&cur.ph,pv&&pv.ph,v=>'¥'+yen(v),1))
+  let h=t+'<div class="astat">'+tile('稼働時間',hmTxt(Math.round(W)),'1出番 平均 '+hmTxt(Math.round(W/C.length)))+tile('時間あたり営収','¥'+yen(perHour(S,W)),'営収 ÷ 稼働時間'+(settings.hourGoal>0?'・目標 ¥'+yen(settings.hourGoal):'')+d(cur&&cur.ph,pv&&pv.ph,v=>'¥'+yen(v),1))
     +tile('実車時間率',OW?Math.round(O/OW*100)+'%':'—','乗せていた時間の割合'+d(cur&&cur.occ!=null?cur.occ*100:null,pv&&pv.occ!=null?pv.occ*100:null,v=>Math.round(v)+'ポイント',1))+tile('次のお客さんまで',wait!=null?minTxt(wait):'—','降車から次の乗車まで'+d(cur&&cur.wait,pv&&pv.wait,v=>minTxt(v),0))+'</div><!--B-->';
   const rows=[];
   if(unit==='day')C.forEach(c=>rows.push({l:(+c.k.slice(8))+'日('+WD[fromYmd(c.k).getDay()]+')',w:c.work,s:c.sum,ow:c.full?c.work:0,o:c.full?c.occ:0,sun:fromYmd(c.k).getDay()===0}));
@@ -4774,7 +4784,7 @@ function plList(){const seen=[];Object.keys(days).sort().reverse().forEach(k=>{c
   $('pl-list').innerHTML=seen.map(p=>'<option value="'+esc(p)+'"></option>').join('');
   const cars=[];Object.keys(days).sort().reverse().forEach(k=>{const c=days[k].car;if(c&&cars.length<6&&!cars.includes(c))cars.push(c)});$('car-list').innerHTML=cars.map(p=>'<option value="'+esc(p)+'"></option>').join('')}
 $('meta').addEventListener('toggle',()=>{if($('meta').open)plList()});
-[['f-goal-d','dayGoal'],['f-goal-m','monthGoal'],['f-goal-b','breakGoal']].forEach(([id,key])=>{
+[['f-goal-d','dayGoal'],['f-goal-m','monthGoal'],['f-goal-b','breakGoal'],['f-goal-h','hourGoal']].forEach(([id,key])=>{
   $(id).addEventListener('change',()=>{const v=$(id).value;settings[key]=v===''?null:Math.max(0,Math.round(+v));saveSettings();render()});
 });
 [['m-setgoal','f-goal-d'],['mm-setgoal','f-goal-m']].forEach(([b,f])=>{
