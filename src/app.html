@@ -1027,7 +1027,7 @@ label.f.ck input{width:22px;height:22px}
 .pace .dwb{border-top-color:var(--meter-line)}
 .pace .dwb:first-child{margin-top:0;padding-top:0;border-top:none}
 .mtable.bn th:nth-child(2){width:25%}.mtable.bn th:nth-child(3){width:12%}.mtable.bn th:nth-child(4){width:25%}
-.mtable.slipt th:nth-child(n+2){width:26%}.mtable.slipt td.n{font-size:17px}
+.mtable.slipt th:nth-child(n+2){width:26%}.mtable.slipt tr.bon td{border-top:1px dashed var(--line)}.mtable.slipt tr.bon td:first-child{padding-left:14px;color:var(--muted);font-size:calc(13.5px*var(--fs,1))}.mtable.slipt td.n{font-size:17px}
 .mtable.bn td small{display:block;font-size:calc(12px*var(--fs,1));color:var(--muted);line-height:1.35;font-family:var(--body)}
 .mtable.bn td.pl{vertical-align:top}.mtable.bn td.none{color:var(--muted);font-size:calc(14px*var(--fs,1));text-align:left}
 .mtable.bn tfoot td{font-weight:700;border-top:2px solid var(--line);padding:11px 4px}
@@ -3553,8 +3553,10 @@ function dwYearRender(){const el=$('y-dw'),S=settings,dw=S.coPreset==='daiwa';if
      +'<div class="kv"><span>月給の合計<b>'+yen(wsum)+'</b>円（'+wn+'か月'+(wg?'・うち保証額'+wg+'か月':'')+'）</span><span>賞与<b>'+yen(bsum)+'</b>円</span><span>年収の見込み<b>'+yen(wsum+bsum)+'</b>円</span></div>'}
   if(anySlip){
     h+='<table class="mtable bn slipt"><thead><tr><th>月</th><th>見込み</th><th>総支給</th><th>手取り</th></tr></thead><tbody>'
-     +mrows.map(x=>'<tr><td class="pl">'+mo(x.ym)+(x.r.bg||x.r.bn?'<small>賞与 '+v(x.r.bg)+'・手取り '+v(x.r.bn)+'</small>':'')+'</td><td class="n pl">'+v(x.e)+'</td><td class="n pl">'+v(x.r.g)+'</td><td class="n pl">'+v(x.r.n)+'</td></tr>').join('')+'</tbody>'
-     +'<tfoot><tr><td>合計</td><td></td><td class="n">'+v(A.g)+'</td><td class="n">'+v(A.n)+'</td></tr></tfoot></table>'
+     +mrows.map(x=>{const be=dw?dwBonusPaid(x.ym):null;
+       return '<tr><td class="pl">'+mo(x.ym)+'</td><td class="n pl">'+v(x.e)+'</td><td class="n pl">'+v(x.r.g)+'</td><td class="n pl">'+v(x.r.n)+'</td></tr>'
+        +(x.r.bg||x.r.bn?'<tr class="bon"><td class="pl">賞与</td><td class="n pl">'+v(be&&be.n?be.bonus:null)+'</td><td class="n pl">'+v(x.r.bg)+'</td><td class="n pl">'+v(x.r.bn)+'</td></tr>':'')}).join('')+'</tbody>'
+     +'<tfoot><tr><td>合計</td><td></td><td class="n">'+v(A.g+A.bg)+'</td><td class="n">'+v(A.n+A.bn)+'</td></tr></tfoot></table>'
      +'<div class="kv"><span>実際の年収（総支給）<b>'+yen(A.g+A.bg)+'</b>円（給与'+A.m+'か月'+(A.b?'・賞与'+A.b+'回':'')+'）</span><span>手取りの合計<b>'+yen(A.n+A.bn)+'</b>円</span></div>'}
   h+='<div class="hint"><span>'+(dw?'賞与は、4か月の税抜営収 × 支給率です。支給率は4か月の1出番平均（税抜）で決まります（60,000円以上1%・65,000円以上3%・70,000円以上4%・75,000円以上5%・80,000円以上6%・85,000円以上7%）。「途中」はここまでの分で計算しています。月給は記録のある月だけの合計です。':'')
    +'見込みには手当・控除・社会保険は入っていません。「実際」「総支給」「手取り」は、月集計の「給与明細」で入れた額です（入れた月だけの合計）。</span></div>';
@@ -4630,7 +4632,7 @@ function fitTables(){
     if(!t.getClientRects().length)return;
     const w=t.parentElement&&t.parentElement.classList.contains('tw')?t.parentElement:null;
     t.classList.remove('wide');
-    const over=[...t.querySelectorAll('th,td,td>button')].some(c=>c.clientWidth>0&&c.scrollWidth>c.clientWidth+1);
+    const over=[...t.querySelectorAll('th,td,td>button,td small')].some(c=>c.clientWidth>0&&c.scrollWidth>c.clientWidth+1);
     if(!over){if(w)w.replaceWith(t);return}
     if(!w){const d=document.createElement('div');d.className='tw';t.replaceWith(d);d.appendChild(t)}
     t.classList.add('wide')})}
