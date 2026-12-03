@@ -1,6 +1,6 @@
 # manual/src/*.md（マニュアルの原稿）から、読むだけのページ manual/*.html を作る。build.py から呼ぶ。
 # 原稿を直すのは Claude だけ。ページには編集の仕組みを入れない。
-import re, html, os, struct, markdown
+import re, html, struct, markdown
 
 
 def webp_size(path):

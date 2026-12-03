@@ -1562,7 +1562,7 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <h3 id="s57819">場所の名前</h3>
 <p>乗車地が「調布市布田一丁目」のような住所になる場所に、自分の呼び名（「調布駅北口」など）を付けられます。乗車の修正画面で乗車地・降車地を打ち直し、「この近く（150m）はいつもこの名前にする」を選んで保存します。その場所から150m以内で乗せたり降ろしたりすると、この名前が入ります。出庫・帰庫・休憩の地点も同じです。登録した場所は設定の「場所の名前」に並び、「消す」で消せます。</p>
 <h3 id="fs">文字の大きさ</h3>
-<p>「画面の明るさ」の下の「文字の大きさ」で、標準・大・特大を選びます。説明や表の小さい文字が、大で約1.15倍、特大で約1.3倍になります。料金や大きいボタンの文字は、はじめから大きいので変わりません。この端末だけの設定です。押す場所はどれも、揺れる車内でも押しやすい大きさ（44ポイント以上）にしています。</p>
+<p>「画面の明るさ」の下の「文字の大きさ」で、標準・大・特大を選びます。説明や表の小さい文字が、大で約1.15倍、特大で約1.3倍になります。料金や大きいボタンの文字は、はじめから大きいので変わりません。この端末だけの設定です。文字を大きくしたときや小さい画面（iPhone SEなど）で、月集計・年集計の表が画面の幅に入りきらないときは、数字が重ならないよう、その表だけ指で横に動かせるようになります（表の端に影が出ます）。支払いのキーの文字（「電子マネー」など）は、キーに入る大きさに自動で小さくなります。押す場所はどれも、揺れる車内でも押しやすい大きさ（44ポイント以上）にしています。</p>
 <h3 id="s62170">このアプリ（版の名前と番号）</h3>
 <p>「このアプリ」に、いま使っている版と番号（例：iPhone版（本番） v103）が出ます。変更の中身は、版の番号ごとに記録しています。本番はiPhoneのホーム画面の版です。試し版では題名の横に赤い「試し版」、Claude版では「AI分析」か「テスト」と出ます（<a href="#stage">試し版</a>・付録B）。</p>
 <h3 id="s62285">走行中の画面の設定</h3>
@@ -1740,6 +1740,10 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <td>試し版で取った記録が本番にない</td>
 <td>試し版の記録は本番とは別に保存される。ふだんの記録は本番で取る</td>
 </tr>
+<tr>
+<td>表の右のほうが切れて見える</td>
+<td>表の端に影があれば、表を指で横に動かす（文字が大きいときや小さい画面で、数字が重ならないようにしている）</td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="github">付録A 単体版の公開と更新（GitHub）</h2>
@@ -1760,7 +1764,7 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <li>Claudeがアプリを直すと、リポジトリの「dev」に入れる</li>
 <li>GitHubで自動テストが走る（Chromeと同じ仕組みと、iPhoneと同じWebKit）</li>
 <li>テストが通ると、試し版（本番のアドレスの最後に <code>test/</code>）が新しくなる</li>
-<li>試し版で確かめて、Claudeに「本番に出して」と言うと、本番（いつものアドレス）が同じ版になる</li>
+<li>試し版で確かめて、Claudeに「本番に出して」と言うと、本番（いつものアドレス）が同じ版になる。本番に出すのは、テストが通って試し版に出たものだけ（試し版がまだ前の版のときは止まる）</li>
 <li>iPhoneでは、次にアプリを開いたときに新しい版になる（設定の「このアプリ」で版の番号を確かめられる）</li>
 </ol>
 <p>リポジトリには、アプリの元の作業ファイル（src）、テスト（tests）、組み立て（tools）、変更の記録（CHANGELOG.md）も入っています。テストが通らなかった変更は公開されません。</p>
@@ -1964,7 +1968,7 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <p>連携の手順はClaudeのヘルプ「Use connectors to extend Claude's capabilities」と「Use Google Workspace connectors」（2026年11月16日時点）によります。</p>
 <nav class="others"><a href="easy.html">かんたん手順書</a><a href="zukai.html">図解マニュアル</a></nav>
 </main>
-<footer>タクシー売上日報 v104（2026-11-23）のマニュアル。読むだけのページです。</footer>
+<footer>タクシー売上日報 v105（2026-11-23）のマニュアル。読むだけのページです。</footer>
 <script>(function(){var c=/[?&]from=claude/.test(location.search),b=document.getElementById('back'),h=document.getElementById('backhint');
 if(c){document.querySelectorAll('a[href]').forEach(function(a){var x=a.getAttribute('href');if(/^[a-z]+\.html/.test(x))a.setAttribute('href',x.replace(/^([a-z]+\.html)/,'$1?from=claude'))})}
 b.addEventListener('click',function(e){e.preventDefault();
