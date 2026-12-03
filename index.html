@@ -475,6 +475,7 @@ body.dock #composer[data-ph="pre"] .ride-t,body.dock #composer[data-ph="pre"] .r
 .emore .grid2{margin-top:6px}
 .slipc{margin:6px 0 0;font-size:calc(14px*var(--fs,1));line-height:1.5}.slipc b.up{color:var(--accent)}.slipc b.dn{color:var(--danger)}
 #mm-slip .kv+.kv{margin-top:6px}
+#mm-slip summary{padding:0;line-height:44px}
 #stpill i{font-style:normal;font-weight:600;font-size:calc(13px*var(--fs,1));letter-spacing:0;opacity:.9}
 .ride-t span{font-size:calc(13.5px*var(--fs,1));color:var(--muted)}
 .ride.on .ride-t span{color:var(--ink)}
@@ -4165,7 +4166,7 @@ const MBASE=SOLO?'manual/':'https://rymannio-debug.github.io/taxi-nippo/manual/'
 const MAN={easy:{u:MBASE+'easy.html'+MQ,n:'かんたん手順書',d:'最初に読む。毎日の手順だけを短く'},fig:{u:MBASE+'zukai.html'+MQ,n:'図解マニュアル',d:'画面の図と番号で、どこを押すかを見る'},use:{u:MBASE+'tsukaikata.html'+MQ,n:'使い方マニュアル',d:'すべての機能と、困ったときの答え'}};
 const MS={flow:['easy','flow','1日の流れ'],ride:['easy','ride','お客様1人を記録する'],kiko:['easy','kiko','帰庫したら'],bk:['easy','backup','月に1回：バックアップ'],troubleEasy:['easy','trouble','困ったとき'],
  day:['fig','day','日報の画面の見方'],rideFig:['fig','ride','ボタンで1件を記録する'],voice:['fig','voice','声で記録する'],fix:['fig','fix','今日の流れと直し方'],kikoFig:['fig','kiko','帰庫したら'],look:['fig','look','振り返りの画面'],comp:['fig','comp','前年・複数年と比べる'],ana:['fig','ana','分析で振り返る'],set:['fig','set','設定'],coFig:['fig','co','会社の決まり'],troubleFig:['fig','trouble','困ったとき早見表'],
- start:['use','start','出庫・帰庫と目標'],keys:['use','keys','ボタンと数字キーで記録する'],brk:['use','brk','休憩'],kou:['use','kou','拘束時間と休息'],meter:['use','meter','メーターの集計'],cash:['use','cash','現金を数える'],report:['use','report','日報を1枚で見る'],fixUse:['use','fix','直す・取り消す'],edit:['use','edit','修正画面'],list:['use','list','一覧'],month:['use','month','月集計・年集計'],slip:['use','slip','給与明細（実際の額）'],map:['use','map','地図'],setUse:['use','set','設定'],co:['use','co','会社の決まり'],dw:['use','dw','大和自動車交通の給与'],trouble:['use','trouble','困ったとき']};
+ start:['use','start','出庫・帰庫と目標'],keys:['use','keys','ボタンと数字キーで記録する'],brk:['use','brk','休憩'],kou:['use','kou','拘束時間と休息'],meter:['use','meter','メーターの集計'],cash:['use','cash','現金を数える'],report:['use','report','日報を1枚で見る'],fixUse:['use','fix','直す・取り消す'],edit:['use','edit','修正画面'],list:['use','list','一覧'],month:['use','month','月集計・年集計'],slip:['use','slip','給与明細（実際の支給）'],map:['use','map','地図'],setUse:['use','set','設定'],co:['use','co','会社の決まり'],dw:['use','dw','大和自動車交通の給与'],trouble:['use','trouble','困ったとき']};
 const manUrl=k=>{const m=MS[k];return m?MAN[m[0]].u+'#'+m[1]:MAN[k].u};
 const manA=(k,cls)=>{const m=MS[k];return '<a class="'+(cls||'mv-a')+'" href="'+manUrl(k)+'" target="_blank" rel="noopener"><span><b>'+esc(m[2])+'</b><small>'+MAN[m[0]].n+'</small></span></a>'};
 /* which sections fit the screen that is open now */
