@@ -3,7 +3,7 @@
    background. Every network fetch skips the browser's own HTTP cache, so an old copy is never saved as the new one. */
 /* 試し版（…/test/）は本番と同じ場所に置く。保存の名前を分け、本番は試し版のファイルに手を出さない */
 const STAGE=/\/test\/sw\.js$/.test(location.pathname),PFX=STAGE?'taxi-nippo-stage-':'taxi-nippo-';
-const CACHE=PFX+'65dadbc20b';
+const CACHE=PFX+'cebd2177ce';
 const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','leaflet.js','leaflet.css',"manual/easy.html","manual/tsukaikata.html","manual/zukai.html","manual/img/z-ana.webp","manual/img/z-ask.webp","manual/img/z-check.webp","manual/img/z-coset.webp","manual/img/z-day.webp","manual/img/z-daynight.webp","manual/img/z-drive.webp","manual/img/z-edit.webp","manual/img/z-extras.webp","manual/img/z-fare.webp","manual/img/z-kiko.webp","manual/img/z-listen.webp","manual/img/z-meter.webp","manual/img/z-order.webp","manual/img/z-result.webp","manual/img/z-screens.webp","manual/img/z-set.webp","manual/img/z-states.webp","manual/img/z-timeline.webp","manual/img/z-years.webp","manual/src/easy.md","manual/src/tsukaikata.md","manual/src/zukai.md"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(PFX)&&(STAGE||!k.startsWith('taxi-nippo-stage-'))&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
