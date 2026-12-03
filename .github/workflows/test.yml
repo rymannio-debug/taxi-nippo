@@ -16,12 +16,15 @@ on:
 permissions:
   contents: write
   pages: write
+# 同じブランチへの新しい push は、前の push のテストを止める。手動の実行（本番に出す・テストのやり直し）は push のテストを止めない
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   build-check:
     name: 組み立ての確認
+    # 本番に出すときは、試し版で使ったもの（テスト済み）をそのまま出すので、テストはしない
+    if: github.event_name != 'workflow_dispatch' || !inputs.promote
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -72,12 +75,14 @@ jobs:
       - name: dev の組み立てたものを main の test/ に置く（本番はそのまま）
         run: |
           python3 src/tools/stage.py src site/test
+          echo "${GITHUB_SHA}" > site/test/sha.txt
           cd site
           git config user.name "github-actions[bot]"
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
           git add -A test
           git diff --cached --quiet || git commit -qm "試し版: $(grep -o "APP_VER='v[0-9]*'" ../src/src/app.html)（dev ${GITHUB_SHA::7}）"
-          git push origin HEAD:main
+          # 本番に出す作業と重なったときは、main の新しい方に乗せ直してからもう一度（test/ と本番のファイルは別なのでぶつからない）
+          for i in 1 2 3; do git push origin HEAD:main && break; sleep 5; git pull --rebase -q origin main; done
       - name: GitHub Pages の公開を頼む
         env:
           GH_TOKEN: ${{ github.token }}
@@ -94,6 +99,13 @@ jobs:
         with:
           ref: main
           path: site
+      - name: 試し版がこの dev と同じかを確かめる（テストが通って試し版に出たものだけを本番に出す）
+        run: |
+          staged=$(cat site/test/sha.txt 2>/dev/null || echo なし)
+          if [ "$staged" != "${GITHUB_SHA}" ]; then
+            echo "::error::試し版（${staged:0:7}）が、本番に出そうとしている dev（${GITHUB_SHA::7}）と違います。dev のテストが通って試し版に出るのを待ってから、もう一度動かしてください。"
+            exit 1
+          fi
       - name: main の中身を dev と同じにする（test/ の試し版は残す）
         run: |
           cd site
@@ -103,7 +115,7 @@ jobs:
           git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
           git add -A
           git diff --cached --quiet || git commit -qm "本番: $(grep -o "APP_VER='v[0-9]*'" src/app.html)（dev ${GITHUB_SHA::7}）"
-          git push origin HEAD:main
+          for i in 1 2 3; do git push origin HEAD:main && break; sleep 5; git pull --rebase -q origin main; done
       - name: GitHub Pages の公開を頼む
         env:
           GH_TOKEN: ${{ github.token }}

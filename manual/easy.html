@@ -40,7 +40,7 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <header class="bar"><a class="back" id="back" href="#" role="button">‹ 戻る</a><span class="t">かんたん手順書</span></header>
 <p class="ro hint" id="backhint" hidden>iPhoneのホーム画面のアプリから開いたときは、左上か下の「完了」を押すと、アプリに戻ります。ほかの画面で開いたときは、この画面（タブ）を閉じてください。</p>
 <main>
-<h1>タクシー売上日報 かんたん手順書</h1><p class="ro">このページは読むだけのマニュアルです。書き換えはできません（内容の直しはClaudeが行います）。青い字を押すと、その場所へ移ります。</p><details class="toc"><summary>目次（押すとその章へ）</summary><ol><li><a href="#start">最初に1回だけ</a></li><li><a href="#flow">1日の流れ</a></li><li><a href="#ride">お客様1人を記録する</a></li><li><a href="#voice">声で入れるとき</a></li><li><a href="#kiko">帰庫したら</a></li><li><a href="#mistake">間違えたとき</a></li><li><a href="#look">振り返るとき</a></li><li><a href="#slip">給与明細が届いたら</a></li><li><a href="#backup">月に1回：バックアップ</a></li><li><a href="#hourgoal">時間単価の目標</a></li><li><a href="#stage">試し版</a></li><li><a href="#trouble">困ったとき</a></li></ol></details>
+<h1>タクシー売上日報 かんたん手順書</h1><p class="ro">このページは読むだけのマニュアルです。書き換えはできません（内容の直しはClaudeが行います）。青い字を押すと、その場所へ移ります。</p><details class="toc"><summary>目次（押すとその章へ）</summary><ol><li><a href="#start">最初に1回だけ</a></li><li><a href="#flow">1日の流れ</a></li><li><a href="#ride">お客様1人を記録する</a></li><li><a href="#voice">声で入れるとき</a></li><li><a href="#kiko">帰庫したら</a></li><li><a href="#mistake">間違えたとき</a></li><li><a href="#look">振り返るとき</a></li><li><a href="#goal">目標を決める</a></li><li><a href="#slip">給与明細が届いたら</a></li><li><a href="#backup">月に1回：バックアップ</a></li><li><a href="#claude">Claude版で見る・AIで分析する</a></li><li><a href="#stage">試し版</a></li><li><a href="#trouble">困ったとき</a></li></ol></details>
 <p>毎日の記録は、画面のいちばん下の大きいボタンを、出てくる順に押すだけです。どうしても入れるのは料金だけで、ほかは入れなくても記録できます。</p>
 <h2 id="start">最初に1回だけ</h2>
 <ol>
@@ -162,6 +162,30 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 </table></div>
 <h2 id="look">振り返るとき</h2>
 <p>月集計か年集計で「分析」を押すと、いちばん上に「この期間の要点」が出ます。時間あたり営収が前の期間（すぐ前の同じ日数）より上がったか下がったか、いちばん稼げた時間や場所が分かります。訪日客のカードでは、訪日客の時間あたり営収・よく乗せる場所・月ごとの推移が見られます。「AIのアドバイス」の「アドバイスをもらう」を押すと、AIが傾向と改善点を書きます（iPhone版は設定でGeminiのキーを入れておきます）。出庫・帰庫を毎日押しておくと、数字が正しく出ます。くわしくは<a href="zukai.html#ana">図解マニュアル</a>へ。</p>
+<h2 id="goal">目標を決める</h2>
+<p>「日報」のいちばん下の「乗務情報・目標」を開き、目標を入れます。営収のカードの「目標を設定」からも開けます。</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>目標</th>
+<th>入れると出るもの</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1日の目標・月の目標（円）</td>
+<td>営収のカードと月集計に、目標までの残り</td>
+</tr>
+<tr>
+<td>1日の休憩の目標（分）</td>
+<td>休憩の残り</td>
+</tr>
+<tr>
+<td>時間単価の目標（円）</td>
+<td>乗務中、営収のカードに「いまの時間単価」と目標までの差。分析の要点にも出る</td>
+</tr>
+</tbody>
+</table></div>
 <h2 id="slip">給与明細が届いたら</h2>
 <ol>
 <li>右上の「月集計」を押し、給与明細の月にする</li>
@@ -177,9 +201,16 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <li>出てきた共有メニューで、「ファイルに保存」など保存先を選ぶ</li>
 </ol>
 <p>戻すときは、「設定」の「バックアップのファイルを選ぶ」で保存したファイルを選び、「復元する」を押します。</p>
-<p>Claude版で見る・分析するときは、「Claude版へ送る（Googleドライブ）」を押して「ドライブ」に保存します。Claude版を開くと取り込まれます。記録はiPhone版からClaude版へだけ送ります。Claude版はテスト用とAI分析用で、ふだんの記録はiPhone版で取ります。Claude版のAIのモデルとエフォート（考える深さ）は、Claude版の設定の「AIのモデルとエフォート」で選べます。いまの設定と、前に答えたモデルもそこに出ます。Claude版の記録を消すときは、Claude版の設定の「Claude版の記録を全部消す」を押します（iPhone版の記録は消えません）。</p>
-<h2 id="hourgoal">時間単価の目標</h2>
-<p>「出庫」を押して開く「乗務情報・目標」の「時間単価の目標 円」に、1時間あたりに稼ぎたい金額（例：3000）を入れます。乗務中、営収の下に「いまの時間単価」と目標までの差が出ます。</p>
+<h2 id="claude">Claude版で見る・AIで分析する</h2>
+<ol>
+<li>iPhone版の「設定」の「Claude版へ送る（Googleドライブ）」を押し、「ドライブ」に保存する</li>
+<li>Claude版を開くと取り込まれる（設定の「iPhone版から取り込む」でも）</li>
+</ol>
+<p>記録はiPhone版からClaude版へだけ送ります。ふだんの記録はiPhone版で取り、Claude版はAI分析と試しの記録に使います。</p>
+<ul>
+<li>AIのモデルとエフォート（考える深さ）は、Claude版の設定の「AIのモデルとエフォート」で選ぶ。いまの設定と前に答えたモデルもそこに出る</li>
+<li>Claude版の記録だけを消すときは、Claude版の設定の「Claude版の記録を全部消す」（テストのときは「テストの記録を全部消す」。iPhone版の記録は消えない）</li>
+</ul>
 <h2 id="stage">試し版</h2>
 <p>新しい機能は、まず「試し版」に出ます。試し版は本番のアドレスの最後に <code>test/</code> を付けたページです（題名の横に赤い「試し版」の印が出ます）。試し版で取った記録は本番とは別に保存され、本番には混ざりません。試して問題がなければ、Claudeに「本番に出して」と言うと本番に出ます。</p>
 <h2 id="trouble">困ったとき</h2>
@@ -216,6 +247,10 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <td>「設定」の「画面の明るさ」で「夜」か「自動」を選ぶ</td>
 </tr>
 <tr>
+<td>集計の表の右が切れている</td>
+<td>表を指で横に動かす（文字が大きいときは、数字が重ならないよう横に動かせる表になる）</td>
+</tr>
+<tr>
 <td>更新したのに新しくならない</td>
 <td>アプリを上にスワイプして完全に閉じ、開き直す。これを2回する</td>
 </tr>
@@ -232,6 +267,10 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <td>Geminiの無料枠の上限。しばらく（長いときは翌日）待つ。出てきた章のボタンでマニュアルを見る</td>
 </tr>
 <tr>
+<td>「AIに聞く」がうまく答えない</td>
+<td>「設定」の「AIに聞く（Gemini・無料）」の「接続を調べる」を押し、出た文をClaudeに貼り付けて聞く</td>
+</tr>
+<tr>
 <td>画面の上に赤い帯「記録を保存できませんでした」</td>
 <td>すぐ帯の「バックアップを保存」を押す。iPhoneの空きを増やしてから開き直す</td>
 </tr>
@@ -240,7 +279,7 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <p>画面を見ながら覚えるときは<a href="zukai.html">図解マニュアル</a>、地図・集計・記録を消すなど、ここにない使い方は<a href="tsukaikata.html">使い方マニュアル</a>を見てください。</p>
 <nav class="others"><a href="zukai.html">図解マニュアル</a><a href="tsukaikata.html">使い方マニュアル</a></nav>
 </main>
-<footer>タクシー売上日報 v103（2026-11-23）のマニュアル。読むだけのページです。</footer>
+<footer>タクシー売上日報 v105（2026-11-23）のマニュアル。読むだけのページです。</footer>
 <script>(function(){var c=/[?&]from=claude/.test(location.search),b=document.getElementById('back'),h=document.getElementById('backhint');
 if(c){document.querySelectorAll('a[href]').forEach(function(a){var x=a.getAttribute('href');if(/^[a-z]+\.html/.test(x))a.setAttribute('href',x.replace(/^([a-z]+\.html)/,'$1?from=claude'))})}
 b.addEventListener('click',function(e){e.preventDefault();

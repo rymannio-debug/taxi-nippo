@@ -151,6 +151,13 @@ label.f input::-webkit-date-and-time-value{text-align:left;margin:0}
 .grid2 .cap.wide{grid-column:1 / -1;margin:6px 0 -4px}
 .mtable td.pl{padding:11px 4px}
 .mtable td.n.pl{font-family:var(--num);font-size:19px;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+  background:linear-gradient(to right,var(--surface) 30%,transparent) left/28px 100% no-repeat local,linear-gradient(to left,var(--surface) 30%,transparent) right/28px 100% no-repeat local,
+  radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.22),transparent) left/12px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.22),transparent) right/12px 100% no-repeat scroll}
+.mtable.wide td small{max-width:9em;white-space:normal}
+.mtable.wide{table-layout:auto;width:max-content;min-width:100%}
+.mtable.wide th,.mtable.wide td.n,.mtable.wide td.n button,.mtable.wide td:first-child{white-space:nowrap}.mtable.wide th{width:auto!important}
+.tw+.tw,.tw+.mtable,.mtable+.tw{margin-top:8px}
 .mtable+.mtable{margin-top:8px}
 .sync{font-size:calc(13px*var(--fs,1));color:var(--muted);text-align:center}
 
@@ -174,7 +181,7 @@ label.f input::-webkit-date-and-time-value{text-align:left;margin:0}
 .help .hint{margin-top:10px}
 .warn{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:10px 12px;font-size:calc(14px*var(--fs,1));display:flex;align-items:center;justify-content:space-between;gap:10px}
 .warn span{min-width:0}
-.warn button{flex:none;min-height:42px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:calc(14px*var(--fs,1))}
+.warn button{flex:none;min-height:44px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:calc(14px*var(--fs,1))}
 h2 small{font-weight:400;letter-spacing:0;font-size:calc(12.5px*var(--fs,1));margin-left:8px}
 .recbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.14);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .recbar-in{max-width:528px;margin:0 auto;display:flex;align-items:center;gap:12px}
@@ -291,7 +298,7 @@ body.hasbar .ride[data-st="done"] .ride-b{display:none}
 .prow .pf.fare strong{font-size:clamp(26px,8.6vw,34px);margin-top:4px}
 .pf.km{cursor:text}
 .pf.km .kmin{display:flex;align-items:center;gap:5px;letter-spacing:0;margin-top:3px}
-.pf.km input{flex:1;min-width:0;width:100%;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 7px;text-align:right;font-family:var(--num);font-size:22px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pf.km input{flex:1;min-width:0;width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 7px;text-align:right;font-family:var(--num);font-size:22px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .pf.km input::placeholder{color:var(--muted);opacity:.7}
 .pf.km input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
 .pf.km i{font-style:normal;font-size:calc(14px*var(--fs,1));color:var(--muted)}
@@ -333,18 +340,18 @@ body.hasbar .ride[data-st="done"] .ride-b{display:none}
 /* v15: meter readings at pickup and drop-off; their difference fills the distance */
 .pf.odo{cursor:text}
 .pf.odo .kmin{display:flex;align-items:center;gap:5px;letter-spacing:0;margin-top:3px}
-.pf.odo input{flex:1;min-width:0;width:100%;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 7px;text-align:right;font-family:var(--num);font-size:21px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pf.odo input{flex:1;min-width:0;width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 7px;text-align:right;font-family:var(--num);font-size:21px;font-variant-numeric:tabular-nums;color:var(--ink)}
 .pf.odo input::placeholder{color:var(--muted);opacity:.7}
 .pf.odo input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
 .pf.odo i{font-style:normal;font-size:calc(14px*var(--fs,1));color:var(--muted)}
 .pextra.bad{color:var(--danger)}
 /* v17: pickup and drop-off times, stamped with one tap */
 .pf.tm .kmin{display:flex;align-items:center;gap:5px;letter-spacing:0;margin-top:3px}
-.pf.tm input{flex:1;min-width:0;width:100%;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 4px;font-family:var(--num);font-size:calc(18px*var(--fs,1));font-variant-numeric:tabular-nums;color:var(--ink)}
+.pf.tm input{flex:1;min-width:0;width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:0 4px;font-family:var(--num);font-size:calc(18px*var(--fs,1));font-variant-numeric:tabular-nums;color:var(--ink)}
 .pf.tm input::-webkit-calendar-picker-indicator{display:none}
 .pf.tm input::-webkit-datetime-edit{padding:0}
 .pf.tm input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--accent-soft)}
-.pf.tm .now{flex:none;height:36px;min-width:34px;padding:0 6px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--ink);font-size:calc(14px*var(--fs,1));font-weight:700}
+.pf.tm .now{flex:none;height:44px;min-width:44px;padding:0 6px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-soft);color:var(--ink);font-size:calc(14px*var(--fs,1));font-weight:700}
 /* v18: 乗車・降車 — one big button under the date that stamps the pickup and drop-off times and shows whether a passenger is aboard */
 .ride{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 10px 10px 16px}
 .ride.on{border-color:var(--accent);background:var(--accent-soft)}
@@ -453,7 +460,7 @@ body.dock #composer[data-ph="pre"] .ride-t,body.dock #composer[data-ph="pre"] .r
 .np-pay[hidden]{display:none}
 .np-pay button{min-height:64px;border:2px solid var(--line);border-radius:14px;background:var(--field);color:var(--ink);font-size:clamp(14px,4.6vw,19px);font-weight:800;touch-action:manipulation;white-space:nowrap;padding:0 4px}
 .seg a{white-space:nowrap}
-@media (max-width:360px){.seg{gap:1px;padding:2px}.seg a{padding:8px 5px;font-size:13px}}
+@media (max-width:360px){.seg{gap:1px;padding:2px}.seg a{padding:8px 4px;font-size:13px;min-width:44px;text-align:center}}
 .np-pay button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .np-pay button.fn{grid-column:span 3;min-height:46px;font-size:calc(15px*var(--fs,1));font-weight:700;color:var(--muted);background:none;border-width:1px}
 .np-pay button.fn+button.fn{margin-top:-2px}
@@ -466,7 +473,7 @@ body.dock #composer[data-ph="pre"] .ride-t,body.dock #composer[data-ph="pre"] .r
 .xpax b{min-width:2.6em;text-align:center;font-size:calc(16px*var(--fs,1))}
 .xtoll{display:flex;align-items:center;gap:4px;font-size:calc(14px*var(--fs,1));color:var(--muted)}
 .xtoll i{font-style:normal}
-.xtoll input{width:5.6em;height:42px;border:1px solid var(--line);border-radius:10px;text-align:right;font-family:var(--num);font-size:19px;background:var(--surface);color:var(--ink);padding:0 8px}
+.xtoll input{width:5.6em;height:44px;border:1px solid var(--line);border-radius:10px;text-align:right;font-family:var(--num);font-size:19px;background:var(--surface);color:var(--ink);padding:0 8px}
 .paxst button{flex:none;width:48px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:22px;font-weight:700}
 .paxst input{flex:1;min-width:0;height:44px;text-align:center;font-size:20px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
 .emore{margin-top:4px;border-top:1px solid var(--line);padding-top:8px}
@@ -524,6 +531,7 @@ body.dock #composer[data-ph="pre"] .ride-t,body.dock #composer[data-ph="pre"] .r
 #meta .cap{margin:14px 0 6px}
 .brow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .brow input.bpl{flex:1 1 100%;text-align:left;padding:0 10px}
+.brow input[type=time]{min-width:4.6em}
 .brow input{flex:1 1 0;min-width:0;height:46px;border:1px solid var(--line);background:var(--field);border-radius:10px;padding:0 6px;font-size:calc(16px*var(--fs,1));color:var(--ink)}
 .brow span{color:var(--muted)}
 .brow b{flex:none;min-width:4.2em;text-align:right;font-size:calc(14px*var(--fs,1))}
@@ -894,7 +902,7 @@ body.dock:not(.typing) #dockrow{grid-template-columns:minmax(0,1fr) minmax(0,1.5
 #v-day label.f,#meta-sum,#l-tip,#m-fold{font-size:calc(14px*var(--fs,1))}
 #geo-msg .gm{margin-top:4px}
 #r-o1-h.bad{color:var(--danger);font-weight:700}
-#geo-msg .gm summary{font-weight:800;cursor:pointer}
+#geo-msg .gm summary{font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:4px}#geo-msg .gm summary::before{content:'▸'}#geo-msg .gm[open] summary::before{content:'▾'}#geo-msg .gm summary::-webkit-details-marker{display:none}
 /* ===== 日報の画面の文字: 読みやすさを優先した UD（ユニバーサルデザイン）書体。文も数字もBIZ UDPゴシック。
    小さい文字は大きめに、時刻や地名は濃く。飾りの書体（見出しのスタンプ風・細長い数字・デジタル風）は日報の画面では使わない ===== */
 :root{--ud:"BIZ UDPGothic",var(--body);--udn:"BIZ UDPGothic",var(--body)}
@@ -1019,6 +1027,7 @@ label.f.ck input{width:22px;height:22px}
 .pace .dwb{border-top-color:var(--meter-line)}
 .pace .dwb:first-child{margin-top:0;padding-top:0;border-top:none}
 .mtable.bn th:nth-child(2){width:25%}.mtable.bn th:nth-child(3){width:12%}.mtable.bn th:nth-child(4){width:25%}
+.mtable.slipt th:nth-child(n+2){width:26%}.mtable.slipt tr.bon td{border-top:1px dashed var(--line)}.mtable.slipt tr.bon td:first-child{padding-left:14px;color:var(--muted);font-size:calc(13.5px*var(--fs,1))}.mtable.slipt td.n{font-size:17px}
 .mtable.bn td small{display:block;font-size:calc(12px*var(--fs,1));color:var(--muted);line-height:1.35;font-family:var(--body)}
 .mtable.bn td.pl{vertical-align:top}.mtable.bn td.none{color:var(--muted);font-size:calc(14px*var(--fs,1));text-align:left}
 .mtable.bn tfoot td{font-weight:700;border-top:2px solid var(--line);padding:11px 4px}
@@ -1848,7 +1857,7 @@ const fromYmd=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a
 const shift=(s,n)=>{const d=fromYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const WD=['日','月','火','水','木','金','土'];
-const mins=t=>{const a=(t||'00:00').split(':');return (+a[0])*60+(+a[1])};
+const mins=t=>{const a=String(t||'00:00').split(':'),v=(+a[0])*60+(+a[1]||0);return isFinite(v)?v:0};
 
 /* ---------- storage ---------- */
 /* Claude版の使い方: 'ana'＝AI分析（iPhone版の写し・見るだけ）／'test'＝テスト（試しに記録。保存場所は別で、iPhone版にも写しにも混ざらない） */
@@ -1862,7 +1871,7 @@ const LSD=NSK('taxi-nippo-dirty-v1');
 try{const j=JSON.parse(localStorage.getItem(LSD)||'[]');if(Array.isArray(j))j.forEach(k=>{if(/^\d{4}-\d\d-\d\d$/.test(k))dirty.add(k)})}catch(e){}
 const saveDirty=()=>{try{localStorage.setItem(LSD,JSON.stringify([...dirty]))}catch(e){}};
 const resend=()=>{if(col)[...dirty].forEach(k=>{if(days[k])persist(k)})};
-const LSU='taxi-nippo-ui-v1';let ui={pays:false,lscope:'day',mbig:false,theme:'auto',mcmp:'prev',nyears:5,mview:'sum',yview:'sum',aplace:'muni',acond:'src',aopen:{},odo:null,nktoll:false,drive:true,fs:1},autoDate=null,helpTouched=false;
+const LSU='taxi-nippo-ui-v1';let ui={pays:false,lscope:'day',mbig:false,theme:'auto',mcmp:'prev',nyears:5,mview:'sum',yview:'sum',aplace:'muni',acond:'src',aopen:{},odo:null,nktoll:false,drive:true,fs:1},autoDate=null;
 let textKm=null,textO1=null,textO2=null,textFare=null;
 function parseKm(v){v=String(v==null?'':v).normalize('NFKC').replace(/,/g,'.').replace(/[^\d.]/g,'');if(!v)return null;const n=parseFloat(v);return isFinite(n)&&n>=0&&n<1000?Math.round(n*10)/10:null}
 const curKm=()=>parseKm($('p-km').value);
@@ -1979,23 +1988,29 @@ function applyTheme(){const r=document.documentElement;r.style.setProperty('--fs
   const c=$('themechips');if(c)[...c.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeSet===(ui.theme||'auto'))))}
 /* Records read back from this device or from Claude are checked before use: a damaged day (null, rides that are not objects,
    breaks that are not a list) is repaired or left out, so one bad entry cannot stop the whole screen. */
+/* 時刻は「7:05」「07:05」〜「23:59」だけを正しいものとする（壊れたバックアップの「99:99」や数字は使わない） */
+const okHM=v=>typeof v==='string'&&/^([01]?\d|2[0-3]):[0-5]\d$/.test(v);
 function cleanDay(k,d){
   if(!d||typeof d!=='object'||Array.isArray(d))return null;
   d.type='day';if(/^\d{4}-\d\d-\d\d$/.test(k))d.date=k;
   d.trips=(Array.isArray(d.trips)?d.trips:[]).filter(t=>t&&typeof t==='object'&&!Array.isArray(t));
   d.trips.forEach((t,i)=>{if(t.id==null)t.id='r'+k.replace(/-/g,'')+'_'+i+'_'+Math.random().toString(36).slice(2,7);
     if(typeof t.fare!=='number'||!isFinite(t.fare))t.fare=isFinite(+t.fare)?+t.fare:0;
-    if(typeof t.t!=='string'||!/^\d{1,2}:\d\d$/.test(t.t))t.t=(typeof t.tin==='string'&&/^\d{1,2}:\d\d$/.test(t.tin))?t.tin:'00:00';
+    ['tin','tout'].forEach(f=>{if(t[f]!=null&&t[f]!==''&&!okHM(t[f]))delete t[f]});
+    if(!okHM(t.t))t.t=okHM(t.tin)?t.tin:'00:00';
+    if(t.pay!=null&&t.pay!==''&&!PAYNAME[t.pay])delete t.pay;if(t.seg!=null&&!SEGNAME[t.seg])delete t.seg;if(t.src!=null&&!SRCNAME[t.src])delete t.src;
+    ['km','pax','toll','o1','o2'].forEach(f=>{if(t[f]!=null&&!(typeof t[f]==='number'&&isFinite(t[f])&&t[f]>=0)){const v=+t[f];if(t[f]!==''&&isFinite(v)&&v>=0)t[f]=v;else delete t[f]}});
+    ['from','to','note'].forEach(f=>{if(t[f]!=null&&typeof t[f]!=='string')delete t[f]});
     /* a ride with both meter readings but no distance gets the distance from them (実車距離・実車率 in the report) */
     if(t.km==null&&typeof t.o1==='number'&&typeof t.o2==='number'&&t.o2>=t.o1&&t.o2-t.o1<500)t.km=Math.round((t.o2-t.o1)*10)/10});
   if(d.breaks!=null)d.breaks=Array.isArray(d.breaks)?d.breaks.filter(b=>b&&typeof b==='object'):[];
-  ['startTime','endTime'].forEach(f=>{if(d[f]!=null&&typeof d[f]!=='string')d[f]=''});
+  ['startTime','endTime'].forEach(f=>{if(d[f]!=null&&!okHM(d[f]))d[f]=''});
   ['odoStart','odoEnd'].forEach(f=>{if(d[f]!=null&&!(typeof d[f]==='number'&&isFinite(d[f])))d[f]=null});
   ['sp','ep','car'].forEach(f=>{if(d[f]!=null&&typeof d[f]!=='string')delete d[f]});
   if(d.cashIn!=null&&!(typeof d.cashIn==='number'&&isFinite(d.cashIn)&&d.cashIn>=0))delete d.cashIn;
   d.trips.forEach(t=>{if(t.ib!=null){const b=t.ib,o={};if(b&&typeof b==='object'){['lang','reg','party','pay'].forEach(f=>{if(IBNAME[f][b[f]])o[f]=b[f]});if(Array.isArray(b.x)){const x=b.x.filter(v=>IBNAME.x[v]);if(x.length)o.x=x}}if(Object.keys(o).length)t.ib=o;else delete t.ib}
     if(t.appn!=null&&!APPNAME[t.appn])delete t.appn;['tkco','tkno'].forEach(f=>{if(t[f]!=null&&typeof t[f]!=='string')delete t[f]})});
-  if(d.breaks)d.breaks.forEach(b=>{if(b.pl!=null&&typeof b.pl!=='string')delete b.pl});
+  if(d.breaks){d.breaks=d.breaks.filter(b=>okHM(b.s));d.breaks.forEach(b=>{if(b.e!=null&&!okHM(b.e))b.e=null;if(b.pl!=null&&typeof b.pl!=='string')delete b.pl;if(b.id==null)b.id='b'+Math.random().toString(36).slice(2,9)})}
   if(d.meter!=null){const m=d.meter,o={};if(m&&typeof m==='object')['n','lk','fare'].forEach(f=>{const v=m[f];if(typeof v==='number'&&isFinite(v)&&v>=0)o[f]=v});
     if(Object.keys(o).length)d.meter=o;else delete d.meter}
   return d;
@@ -2323,7 +2338,7 @@ function parseBackup(text){
     const d=j.days[k];if(!/^\d{4}-\d\d-\d\d$/.test(k)||!d||typeof d!=='object'||!Array.isArray(d.trips))return null;
     const c=JSON.parse(JSON.stringify(d));c.type='day';c.date=k;c.trips=c.trips.filter(t=>t&&typeof t==='object'&&t.id!=null&&typeof t.fare==='number');
     if(c.breaks&&!Array.isArray(c.breaks))delete c.breaks;
-    ds[k]=c;
+    ds[k]=cleanDay(k,c);
   }
   if(!Object.keys(ds).length)return null;
   const g=j.settings&&typeof j.settings==='object'?cleanSettings(j.settings):null;
@@ -2513,7 +2528,7 @@ async function undoDelete(){
 const SOLO=!(window.claude&&window.claude.use);
 const RO=!SOLO&&!TESTMODE;  /* Claude版のAI分析は iPhone版の写し（見る・分析するだけ）。テストのときは記録できる */
 /* 版の番号は変更を公開するたびに上げる（変更の中身は CHANGELOG.md） */
-const APP_VER='v103',APP_DATE='2026-11-23';
+const APP_VER='v105',APP_DATE='2026-11-23';
 const LSG=NSK('taxi-nippo-geo-v1');
 let geo={on:true,from:null,to:null};
 try{const j=JSON.parse(localStorage.getItem(LSG)||'null');if(j&&typeof j==='object'){geo.on=j.on!==false;['from','to'].forEach(k=>{const g=j[k];if(g&&typeof g.la==='number'&&typeof g.lo==='number')geo[k]={la:g.la,lo:g.lo,acc:g.acc||null,n:typeof g.n==='string'?g.n:''}})}}catch(e){}
@@ -3118,7 +3133,6 @@ function goalUI(pfx,goal,sum){
   $(pfx+'-goal-r').textContent=sum>=goal?'達成　+'+yen(sum-goal):'あと '+yen(goal-sum);
 }
 /* ---------- render ---------- */
-const anyTrip=()=>Object.keys(days).some(k=>days[k]&&days[k].trips&&days[k].trips.length);
 function render(){renderDay();renderMonth();renderYear();renderList()}
 /* When the page comes back to the front on a new day, move to that day's report, unless the driver is in the middle of something. */
 function followDate(){
@@ -3167,7 +3181,7 @@ function timelineHtml(d,T,EMD,CN){
 /* how long the car has stood 空車 on the shift in progress (one that started yesterday evening too): since the last drop-off, or 出庫 */
 function idleFor(){if(cur!==defaultDate())return null;const d=days[cur]||{},tr=(d.trips||[]).length?sorted(d).slice(-1)[0]:null,since=tr?(tr.tout||tr.t):d.startTime;if(!since)return null;return {since:since,m:(mins(nowHM())-mins(since)+1440)%1440}}
 function tlNow(){
-  const li=$('tl-now');if(!li)return;const st=$('ride').dataset.st||'idle',d=days[cur]||{},t1=$('p-t1').value,t2=$('p-t2').value;
+  const li=$('tl-now');if(!li)return;const st=$('ride').dataset.st||'idle',t1=$('p-t1').value,t2=$('p-t2').value;
   let lab='空車',sub='乗せたら下の「乗車」';
   if(st==='on'){lab='乗車中';sub=t1+'から '+durTxt((mins(nowHM())-mins(t1)+1440)%1440)}
   else if(st==='done'){lab='降車済み';sub=(t1||'—')+'→'+t2+'　料金と支払いを入れます'}
@@ -3204,12 +3218,6 @@ function renderDay(){
   }else{
     const CN=caseNos(cur);
     w.innerHTML=timelineHtml(d,T,EMD,CN)+(T.n?'':'<div class="blank" style="margin-top:10px"><b>乗車の記録はまだありません</b><span>乗せたら下の「乗車」を押すか、「🎤 話す」で「乗車」と言います。</span></div>');
-  }
-  if(false){
-    w.innerHTML='<ul class="list">'+sorted(d).reverse().map(t=>{
-      const route=(t.from||t.to)?esc(t.from||'—')+(t.to?'<span class="to"><i>→</i>'+esc(t.to)+'</span>':''):'<span style="color:var(--muted);font-weight:400">場所なし</span>';
-      return '<li><button class="trip" data-id="'+esc(t.id)+'"><span class="t"><span class="no">'+(CN[t.id]||'')+'</span>'+esc(t.t)+'</span><span class="r">'+route+'</span><span class="f">'+yen(t.fare)+'</span><span class="m">'+(t.tin||t.tout?'<span>'+esc(t.tin||'—')+'→'+esc(t.tout||'—')+'</span>':'')+'<span>'+esc(payLabel(t))+'</span>'+(t.seg&&SEGNAME[t.seg]?'<span>'+SEGNAME[t.seg]+'</span>':'')+(t.src&&SRCNAME[t.src]?'<span>'+SRCNAME[t.src]+'</span>':'')+(t.pax>1?'<span>'+t.pax+'名</span>':'')+(t.km!=null?'<span>'+esc(t.km)+'km</span>':'')+(EMD[t.id]!=null?'<span>空車 '+EMD[t.id]+'km</span>':'')+(t.wx&&t.wx.w?'<span>'+esc(t.wx.w)+'</span>':'')+(t.mukae?'<span class="tag">迎車</span>':'')+(t.toll?'<span class="tag">高速 '+yen(t.toll)+'</span>':'')+(t.note?'<span>'+esc(t.note)+'</span>':'')+'</span></button></li>';
-    }).join('')+'</ul>';
   }
   const set=(id,v)=>{const el=$(id);if(document.activeElement!==el)el.value=v==null?'':v};
   set('f-start',d.startTime);set('f-end',d.endTime);set('f-odo1',d.odoStart);set('f-odo2',d.odoEnd);set('f-sp',d.sp);set('f-ep',d.ep);set('f-car',d.car);
@@ -3545,8 +3553,10 @@ function dwYearRender(){const el=$('y-dw'),S=settings,dw=S.coPreset==='daiwa';if
      +'<div class="kv"><span>月給の合計<b>'+yen(wsum)+'</b>円（'+wn+'か月'+(wg?'・うち保証額'+wg+'か月':'')+'）</span><span>賞与<b>'+yen(bsum)+'</b>円</span><span>年収の見込み<b>'+yen(wsum+bsum)+'</b>円</span></div>'}
   if(anySlip){
     h+='<table class="mtable bn slipt"><thead><tr><th>月</th><th>見込み</th><th>総支給</th><th>手取り</th></tr></thead><tbody>'
-     +mrows.map(x=>'<tr><td class="pl">'+mo(x.ym)+(x.r.bg||x.r.bn?'<small>賞与 '+v(x.r.bg)+'・手取り '+v(x.r.bn)+'</small>':'')+'</td><td class="n pl">'+v(x.e)+'</td><td class="n pl">'+v(x.r.g)+'</td><td class="n pl">'+v(x.r.n)+'</td></tr>').join('')+'</tbody>'
-     +'<tfoot><tr><td>給与の合計</td><td></td><td class="n">'+v(A.g)+'</td><td class="n">'+v(A.n)+'</td></tr></tfoot></table>'
+     +mrows.map(x=>{const be=dw?dwBonusPaid(x.ym):null;
+       return '<tr><td class="pl">'+mo(x.ym)+'</td><td class="n pl">'+v(x.e)+'</td><td class="n pl">'+v(x.r.g)+'</td><td class="n pl">'+v(x.r.n)+'</td></tr>'
+        +(x.r.bg||x.r.bn?'<tr class="bon"><td class="pl">賞与</td><td class="n pl">'+v(be&&be.n?be.bonus:null)+'</td><td class="n pl">'+v(x.r.bg)+'</td><td class="n pl">'+v(x.r.bn)+'</td></tr>':'')}).join('')+'</tbody>'
+     +'<tfoot><tr><td>合計</td><td></td><td class="n">'+v(A.g+A.bg)+'</td><td class="n">'+v(A.n+A.bn)+'</td></tr></tfoot></table>'
      +'<div class="kv"><span>実際の年収（総支給）<b>'+yen(A.g+A.bg)+'</b>円（給与'+A.m+'か月'+(A.b?'・賞与'+A.b+'回':'')+'）</span><span>手取りの合計<b>'+yen(A.n+A.bn)+'</b>円</span></div>'}
   h+='<div class="hint"><span>'+(dw?'賞与は、4か月の税抜営収 × 支給率です。支給率は4か月の1出番平均（税抜）で決まります（60,000円以上1%・65,000円以上3%・70,000円以上4%・75,000円以上5%・80,000円以上6%・85,000円以上7%）。「途中」はここまでの分で計算しています。月給は記録のある月だけの合計です。':'')
    +'見込みには手当・控除・社会保険は入っていません。「実際」「総支給」「手取り」は、月集計の「給与明細」で入れた額です（入れた月だけの合計）。</span></div>';
@@ -3758,7 +3768,6 @@ function vsCheck(ck,voice){
 /* jump from a ⚠ line to the place where it is fixed */
 function ckJump(k){
   vsHide();
-  const go=el=>{el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>el.focus(),250)};
   if(k==='fare')return $('p-fare').focus();
   if(k==='o1')return $('r-o1').focus();
   if(k==='o2')return $('r-o2').focus();
@@ -3893,7 +3902,7 @@ function anaHtml(p,ks,unit,prev){
 /* 要点: ほかのカードから、件数が足りるものだけを短く。押すとそのカードの表を開く */
 function aKey(p,ks,C,cur,pv,prev){const t='<div class="ctitle">この期間の要点</div>',L=[];
   const go=(i,txt)=>'<li><button type="button" class="akey" data-akey="'+i+'"><span class="kt">'+txt+'</span><span class="km">くわしく ›</span></button></li>';
-  if(cur.ph!=null&&pv&&pv.ph!=null&&C.length>=MINA&&pv.cdays>=MINA){const r=Math.round((cur.ph-pv.ph)/pv.ph*100);L.push(go(0,'時間あたり営収は <b>¥'+yen(cur.ph)+'</b>。前の'+prev.n+'日間より <b class="'+(r>=0?'up':'dn')+'">'+(r>=0?'+':'')+r+'%</b>'))}
+  if(cur.ph!=null&&pv&&pv.ph!=null&&C.length>=MINA&&pv.cdays>=MINA){const r=Math.round((cur.ph-pv.ph)/pv.ph*100);L.push(go(0,'時間あたり営収は <b>¥'+yen(cur.ph)+'</b>。'+(r===0?'前の'+prev.n+'日間とほぼ同じ':'前の'+prev.n+'日間より <b class="'+(r>0?'up':'dn')+'">'+(r>0?'+':'')+r+'%</b>')))}
   else if(cur.ph!=null)L.push(go(0,'時間あたり営収は <b>¥'+yen(cur.ph)+'</b>（出庫・帰庫の時刻がある'+C.length+'日）'));
   if(cur.ph!=null&&settings.hourGoal>0){const hg=settings.hourGoal,ok=cur.ph>=hg;L.push(go(0,'時間単価の目標 ¥'+yen(hg)+' に'+(ok?'<b class="up">届いています</b>（¥'+yen(cur.ph-hg)+' 上）':'<b class="dn">あと ¥'+yen(hg-cur.ph)+'</b>')))}
   {const g={};C.forEach(c=>{const w=awi(c.k);for(const h in c.band){const x=g[w+'|'+h]=g[w+'|'+h]||{m:0,s:0,d:0};x.m+=c.band[h];x.d++}days[c.k].trips.forEach(x=>{const h=hourOf(x);if(h&&g[w+'|'+h])g[w+'|'+h].s+=x.fare||0})});
@@ -4047,7 +4056,7 @@ function aTime(ks,C,unit,cur,pv){
   let W=0,S=0,OW=0,O=0;const ws=[];C.forEach(c=>{W+=c.work;S+=c.sum;if(c.full){OW+=c.work;O+=c.occ}c.waits.forEach(x=>ws.push(x.m))});
   const wait=ws.length?ws.reduce((a,b)=>a+b,0)/ws.length:null;
   const tile=(l,v,s)=>'<div><span>'+l+'</span><b>'+v+'</b><i>'+s+'</i></div>';
-  const ok=pv&&pv.cdays>=MINA&&C.length>=MINA,d=(a,b,f,up)=>{if(!ok||a==null||b==null)return '';const v=a-b;if(Math.abs(v)<1e-9)return '<em class="dlt">前の期間と同じ</em>';const good=up?v>0:v<0;return '<em class="dlt '+(good?'up':'dn')+'">前の期間より '+(v>0?'+':'−')+f(Math.abs(v))+'</em>'};
+  const ok=pv&&pv.cdays>=MINA&&C.length>=MINA,d=(a,b,f,up)=>{if(!ok||a==null||b==null)return '';const v=a-b,t=f(Math.abs(v));if(Math.abs(v)<1e-9||!/[1-9]/.test(t))return '<em class="dlt">前の期間とほぼ同じ</em>';const good=up?v>0:v<0;return '<em class="dlt '+(good?'up':'dn')+'">前の期間より '+(v>0?'+':'−')+t+'</em>'};
   let h=t+'<div class="astat">'+tile('稼働時間',hmTxt(Math.round(W)),'1出番 平均 '+hmTxt(Math.round(W/C.length)))+tile('時間あたり営収','¥'+yen(perHour(S,W)),'営収 ÷ 稼働時間'+(settings.hourGoal>0?'・目標 ¥'+yen(settings.hourGoal):'')+d(cur&&cur.ph,pv&&pv.ph,v=>'¥'+yen(v),1))
     +tile('実車時間率',OW?Math.round(O/OW*100)+'%':'—','乗せていた時間の割合'+d(cur&&cur.occ!=null?cur.occ*100:null,pv&&pv.occ!=null?pv.occ*100:null,v=>Math.round(v)+'ポイント',1))+tile('次のお客さんまで',wait!=null?minTxt(wait):'—','降車から次の乗車まで'+d(cur&&cur.wait,pv&&pv.wait,v=>minTxt(v),0))+'</div><!--B-->';
   const rows=[];
@@ -4281,7 +4290,11 @@ function npFareKeys(v){
   const r=payRank(),p1=curPay()||r[0],p2=r.find(k=>k!==p1);
   const b1=$('np-p1'),b2=$('np-p2');b1.dataset.pk=p1;b1.innerHTML=esc(PAYNAME[p1])+'<small>で記録</small>';b2.dataset.pk=p2;b2.textContent=PAYNAME[p2];
   [b1,b2,document.querySelector('#np-kf [data-pk="more"]')].forEach(b=>b.classList.toggle('off',!v));
+  fitKeys();
 }
+/* 支払いのキーの文字（「電子マネー」「QR決済」など）が、小さい画面や大きい文字でキーからはみ出さないよう、入るまで文字を小さくする */
+function fitKeys(){if($('np').hidden)return;document.querySelectorAll('#np-kf .pk').forEach(b=>{b.style.fontSize='';const sm=b.querySelector('small');if(sm)sm.style.fontSize='';
+  let f=parseFloat(getComputedStyle(b).fontSize),n=0;while(b.clientWidth>0&&b.scrollWidth>b.clientWidth+1&&f>11&&n++<20){f-=1;b.style.fontSize=f+'px';if(sm)sm.style.fontSize=Math.min(parseFloat(getComputedStyle(sm).fontSize),f*.62)+'px'}})}
 function npRender(){
   const f=npF;if(!f)return;const c=NP[f.id],v=f.value,fk=f.id==='p-fare'&&!cmd;
   $('np').classList.toggle('fare',fk);if(fk)npFareKeys(v);
@@ -4306,7 +4319,7 @@ function npOpen(f){
   if(npPayOn&&f!==npF)npPayOff();
   if(!$('toast').hidden&&$('toast-b').hidden){clearTimeout(toastTimer);$('toast').hidden=true}
   npF=f;npFresh=!!f.value;const pad=$('np');const was=pad.hidden;if(was)npAt=Date.now();pad.hidden=false;document.body.classList.add('np-open');
-  npRender();document.documentElement.style.setProperty('--nph',(pad.offsetHeight+16)+'px');
+  npRender();fitKeys();document.documentElement.style.setProperty('--nph',(pad.offsetHeight+16)+'px');
   requestAnimationFrame(()=>{const r=f.getBoundingClientRect(),room=innerHeight-pad.offsetHeight,box=f.closest('.ov .sheet');if(r.top<70||r.bottom>room-12)(box||window).scrollBy({top:r.top-Math.max(80,room*0.35),behavior:was?'auto':'smooth'})});
 }
 function npClose(){npF=null;npPayOff();$('np').hidden=true;document.body.classList.remove('np-open');syncBar()}
@@ -4611,7 +4624,20 @@ $('p-km').addEventListener('blur',()=>{const f=$('p-km'),v=curKm();f.value=v==nu
 $('p-km').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!$('go').disabled)record();else $('p-km').blur()}});
 $('say').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!$('go').disabled)record();else $('say').blur()}});
 $('go').addEventListener('click',()=>record());
-{let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{['m-total','mm-total','y-total'].forEach(fitBig)},150)})}
+{let rz=0;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{['m-total','mm-total','y-total'].forEach(fitBig);fitTables()},150)})}
+/* 表が画面の幅に入りきらないとき（小さい画面や、文字を「大」「特大」にしたとき）は、数字が隣のマスに重ならないよう、
+   その表だけを横に動かせるようにする。入りきるようになれば元に戻す */
+function fitTables(){
+  document.querySelectorAll('#v-month .mtable,#v-year .mtable,#v-list .mtable,#rv .mtable').forEach(t=>{
+    if(!t.getClientRects().length)return;
+    const w=t.parentElement&&t.parentElement.classList.contains('tw')?t.parentElement:null;
+    t.classList.remove('wide');
+    const over=[...t.querySelectorAll('th,td,td>button,td small')].some(c=>c.clientWidth>0&&c.scrollWidth>c.clientWidth+1);
+    if(!over){if(w)w.replaceWith(t);return}
+    if(!w){const d=document.createElement('div');d.className='tw';t.replaceWith(d);d.appendChild(t)}
+    t.classList.add('wide')})}
+{let raf=0;const go=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;fitTables()})};
+  const mo=new MutationObserver(go);['v-month','v-year','v-list','rv'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']})})}
 $('bk-copy').addEventListener('click',()=>{
   const c=backupText();
   const fallback=()=>{const b=$('bk-text');b.value=c;b.focus();b.select();bkMsg('下の枠に出した内容を全選択してコピーし、メモやメールに貼り付けて保管してください。')};
@@ -4810,7 +4836,6 @@ nkChips();
 $('themechips').addEventListener('click',e=>{const b=e.target.closest('[data-theme-set]');if(!b)return;ui.theme=b.dataset.themeSet;saveUi();applyTheme();render()});
 $('m-fold').addEventListener('click',()=>{ui.mbig=!ui.mbig;saveUi();renderDay()});
 $('daywarn-b').addEventListener('click',()=>go(defaultDate()));
-$('help-s').addEventListener('click',()=>{helpTouched=true});
 {let raf=0;const tick=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;syncBar()})};window.addEventListener('scroll',tick,{passive:true});window.addEventListener('resize',tick)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){followDate();if(firstSync)resend()}});
 window.addEventListener('online',()=>{if(firstSync)resend()});
