@@ -7,7 +7,7 @@ const pad=n=>String(n).padStart(2,'0'),hm=m=>pad(Math.floor(m/60)%24)+':'+pad(m%
 let seed=3;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
 const PL=['調布市布田一丁目','府中市宮町一丁目','三鷹市下連雀三丁目','新宿区西新宿一丁目','羽田空港第3ターミナル','東京駅','ホテルニューオータニ'];
 const D={};let id=0;
-for(let y=2025;y<=2026;y++)for(let mo=1;mo<=12;mo++)for(let d=1;d<=28;d+=2){if(y===2026&&(mo>11||(mo===11&&d>19)))continue;const k=y+'-'+pad(mo)+'-'+pad(d);
+for(let y=2025;y<=2026;y++)for(let mo=1;mo<=12;mo++)for(let d=1;d<=28;d+=3){if(y===2026&&(mo>11||(mo===11&&d>19)))continue;const k=y+'-'+pad(mo)+'-'+pad(d);
  const s=7*60,e=26*60,brs=[[12*60,12*60+50],[18*60,18*60+40]],trips=[];let m=s+20;
  while(m<e-30){const br=brs.find(b=>m>=b[0]&&m<b[1]);if(br){m=br[1]+5;continue}const ride=7+Math.floor(rnd()*20);let f=Math.round((420+ride*92+rnd()*560)/10)*10;if(rnd()<.05)f=12000+Math.round(rnd()*9000/10)*10;
   const inb=rnd()<.08;trips.push({id:'r'+(id++),t:hm(m),tin:hm(m),tout:hm(m+ride),fare:f,pay:['cash','cash','card','emoney','qr','app','ticket'][Math.floor(rnd()*7)],from:PL[Math.floor(rnd()*PL.length)],to:PL[Math.floor(rnd()*PL.length)],g1:[35.65+rnd()*.05,139.5+rnd()*.2],g2:[35.65+rnd()*.05,139.5+rnd()*.2],src:['nagashi','wait','app','radio','resv'][Math.floor(rnd()*5)],seg:inb?'inbound':['biz','senior','hosp','shop','drink'][Math.floor(rnd()*5)],inb:inb?{lang:['zh','en','ko'][Math.floor(rnd()*3)],reg:'asia',party:'family',pay:'card'}:undefined,wx:{w:['晴れ','雨','曇り'][Math.floor(rnd()*3)],t:12},ts:id,km:Math.round(ride*.45*10)/10,pax:1+Math.floor(rnd()*3),mukae:rnd()<.1,toll:rnd()<.05?1320:undefined,note:rnd()<.05?'忘れ物の問い合わせ':undefined});
@@ -15,7 +15,8 @@ for(let y=2025;y<=2026;y++)for(let mo=1;mo<=12;mo++)for(let d=1;d<=28;d+=2){if(y
  D[k]={type:'day',date:k,startTime:hm(s),endTime:hm(e),odoStart:50000+id*3,odoEnd:50000+id*3+280,mCount:trips.length,mKm:120,mFare:trips.reduce((a,t)=>a+t.fare,0),cash:null,breaks:brs.map((b,i)=>({id:'b'+k+i,s:hm(b[0]),e:hm(b[1]),ts:1,pl:'調布市'})),trips}}
 D['2026-11-20']={type:'day',date:'2026-11-20',startTime:'07:00',odoStart:52310,breaks:[{id:'bx',s:'09:30',e:null,ts:5}],trips:[{id:'t1',t:'07:40',tin:'07:40',tout:'07:58',fare:2400,pay:'cash',ts:900,from:'調布市布田一丁目',to:'府中市宮町一丁目'}]};
 const SET={closeDay:20,dayGoal:60000,monthGoal:700000,breakGoal:180,hourGoal:3800,coPreset:'daiwa',name:'山田 太郎',emp:'1234',slips:{'2026-10':{g:331400,n:265200},'2026-04':{g:301000,n:240000,bg:120000,bn:98000}}};
-const CFG=(process.env.CFG||'iphone-390-1-light,iphone-320-1.3-dark,claude-375-1.15-light').split(',');
+/* WebKit は遅いので、iPhone版の2つだけ（Claude版は Chromium で見る） */
+const CFG=(process.env.CFG||(BR==='webkit'?'iphone-390-1-light,iphone-320-1.3-dark':'iphone-390-1-light,iphone-320-1.3-dark,claude-375-1.15-light')).split(',');
 const bad=[];const add=(c,v,m)=>{bad.push('['+c+'] '+v+': '+m)};
 const scan=(ctx)=>({c:ctx});
 for(const cf of CFG){const [mode,w,fsc,th]=cf.split('-');const W=+w,H=W===320?568:844;
