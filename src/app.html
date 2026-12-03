@@ -472,6 +472,9 @@ body.dock #composer[data-ph="pre"] .ride-t,body.dock #composer[data-ph="pre"] .r
 .emore{margin-top:4px;border-top:1px solid var(--line);padding-top:8px}
 .emore summary{cursor:pointer;font-size:calc(14.5px*var(--fs,1));font-weight:700;color:var(--muted);padding:6px 0;list-style-position:inside}
 .emore .grid2{margin-top:6px}
+.slipc{margin:6px 0 0;font-size:calc(14px*var(--fs,1));line-height:1.5}.slipc b.up{color:var(--accent)}.slipc b.dn{color:var(--danger)}
+#mm-slip .kv+.kv{margin-top:6px}
+#mm-slip summary{padding:0;line-height:44px}
 #stpill i{font-style:normal;font-weight:600;font-size:calc(13px*var(--fs,1));letter-spacing:0;opacity:.9}
 .ride-t span{font-size:calc(13.5px*var(--fs,1));color:var(--muted)}
 .ride.on .ride-t span{color:var(--ink)}
@@ -956,7 +959,7 @@ body.dock:not(.typing) #dockrow{grid-template-columns:minmax(0,1fr) minmax(0,1.5
 .akey .km{flex:none;font-size:calc(13px*var(--fs,1));font-weight:700;color:var(--muted)}
 .mtable.ab td:first-child,.mtable.ab th:first-child{min-width:6.5em;word-break:keep-all}
 /* Claude版は iPhone版の写し: 記録・修正・設定の操作を出さない（見る・分析するだけ） */
-body.ro #shift .ride-b,body.ro #sh-x,body.ro #ride,body.ro #composer,body.ro #bar,body.ro #dockrow,body.ro #drv,body.ro .bk-rw,body.ro #e-save,body.ro #e-del,body.ro #toast-e,body.ro #toast-b,body.ro #toast-m{display:none!important}
+body.ro #shift .ride-b,body.ro #sh-x,body.ro #ride,body.ro #composer,body.ro #bar,body.ro #dockrow,body.ro #drv,body.ro .bk-rw,body.ro #e-save,body.ro #e-del,body.ro #mm-slip-ed,body.ro #toast-e,body.ro #toast-b,body.ro #toast-m{display:none!important}
 body.ro #v-set>.card:not(#isync):not(#aimodel):not(#disp):not(#about):not(#bk){display:none!important}
 .btn.danger{background:var(--danger,#c0392b);color:#fff;border-color:var(--danger,#c0392b)}
 #ro-clear-ok em{display:block;margin:4px 0 8px}
@@ -1401,6 +1404,19 @@ body.driving #stpill,body.driving #toast{display:none!important}
       <div class="pays" id="mm-pays"></div>
       <div class="pace" id="mm-wage" hidden></div>
       <button class="setgoal" id="mm-setco" hidden>締め日・給与の計算を設定</button>
+    </div>
+    <div class="card sumpart" id="mm-slip">
+      <div class="ctitle" id="mm-slip-t">給与明細</div>
+      <div id="mm-slip-v"></div>
+      <details class="emore" id="mm-slip-ed"><summary id="mm-slip-s">給与明細の額を入れる</summary>
+        <div class="grid2">
+          <label class="f">給与の総支給額 円<input type="text" inputmode="numeric" class="yenin" id="sl-g" maxlength="11" autocomplete="off" data-sl="g"></label>
+          <label class="f">給与の手取り 円<input type="text" inputmode="numeric" class="yenin" id="sl-n" maxlength="11" autocomplete="off" data-sl="n"></label>
+          <label class="f">賞与の総支給額 円<input type="text" inputmode="numeric" class="yenin" id="sl-bg" maxlength="11" autocomplete="off" data-sl="bg"></label>
+          <label class="f">賞与の手取り 円<input type="text" inputmode="numeric" class="yenin" id="sl-bn" maxlength="11" autocomplete="off" data-sl="bn"></label>
+        </div>
+        <div class="hint"><span id="sl-h"></span></div>
+      </details>
     </div>
     <div class="card chart sumpart" id="m-trend" hidden></div>
     <div class="card sumpart" id="m-cmp" hidden></div>
@@ -1989,6 +2005,10 @@ function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'{}');if(j
   if(ui.odo!=='ride'&&ui.odo!=='end'){odoAuto=true;ui.odo=Object.keys(days).some(k=>days[k].trips.some(t=>t.o1!=null||t.o2!=null))?'ride':'end'}}
 let odoAuto=false;
 /* the settings: goals, 勤務の形, 帰庫予定, 締め日, 歩率（税込か税抜か・段階）・足切り（月か1乗務あたりか・届かない月の歩率）, 釣り銭の準備金, 氏名・乗務員番号, 画面を消さない, 場所の名前 */
+/* 給与明細の実際の額（月集計の月ごと）: g=給与の総支給額, n=給与の手取り, bg=賞与の総支給額, bn=賞与の手取り。賞与はその月に支給された分 */
+const SLK=['g','n','bg','bn'];
+function cleanSlips(o){const out={};if(!o||typeof o!=='object')return out;
+  Object.keys(o).filter(k=>/^\d{4}-\d\d$/.test(k)).sort().slice(-600).forEach(k=>{const r={};SLK.forEach(f=>{const v=Math.round(+(o[k]||{})[f]);if(isFinite(v)&&v>0&&v<1e8)r[f]=v});if(Object.keys(r).length)out[k]=r});return out}
 function cleanSettings(g){
   g=g&&typeof g==='object'?g:{};const num=(v,lo,hi)=>{v=+v;return v&&isFinite(v)&&v>=lo&&v<=hi?v:null},str=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
   const cd=Math.round(+g.closeDay);
@@ -1998,6 +2018,7 @@ function cleanSettings(g){
     base:g.base==='gross'?'gross':'net',cutU:g.cutU==='s'?'s':'m',rateLow:g.rateLow===''||g.rateLow==null||!isFinite(+g.rateLow)||+g.rateLow<0||+g.rateLow>100?null:Math.round(+g.rateLow*10)/10,
     tiers:(Array.isArray(g.tiers)?g.tiers:[]).map(t=>t&&typeof t==='object'?{min:num(t.min,1,1e8),rate:num(t.rate,0.1,100)}:null).filter(t=>t&&(t.min!=null||t.rate!=null)).slice(0,6),
     coPreset:g.coPreset==='daiwa'?'daiwa':'',dwKind:g.dwKind==='hon'?'hon':'shi',dwHonFrom:g.dwKind==='hon'&&/^\d{4}-\d\d$/.test(g.dwHonFrom||'')?g.dwHonFrom:'',dwCut:g.dwCut==='m'?'m':'s',dwGuar:['tok','kita','day','none'].includes(g.dwGuar)?g.dwGuar:'tok',dwGStart:/^\d{4}-\d\d$/.test(g.dwGStart||'')?g.dwGStart:'',dwFixed:num(g.dwFixed,1,1e7),
+    slips:cleanSlips(g.slips),
     name:str(g.name,20),emp:str(g.emp,20),keepAwake:g.keepAwake!==false,
     spots:(Array.isArray(g.spots)?g.spots:[]).filter(x=>x&&typeof x.n==='string'&&x.n.trim()&&isFinite(+x.la)&&isFinite(+x.lo)).slice(0,60).map(x=>({n:x.n.trim().slice(0,30),la:Math.round(+x.la*1e5)/1e5,lo:Math.round(+x.lo*1e5)/1e5}))};
 }
@@ -2492,7 +2513,7 @@ async function undoDelete(){
 const SOLO=!(window.claude&&window.claude.use);
 const RO=!SOLO&&!TESTMODE;  /* Claude版のAI分析は iPhone版の写し（見る・分析するだけ）。テストのときは記録できる */
 /* 版の番号は変更を公開するたびに上げる（変更の中身は CHANGELOG.md） */
-const APP_VER='v102',APP_DATE='2026-11-23';
+const APP_VER='v103',APP_DATE='2026-11-23';
 const LSG=NSK('taxi-nippo-geo-v1');
 let geo={on:true,from:null,to:null};
 try{const j=JSON.parse(localStorage.getItem(LSG)||'null');if(j&&typeof j==='object'){geo.on=j.on!==false;['from','to'].forEach(k=>{const g=j[k];if(g&&typeof g.la==='number'&&typeof g.lo==='number')geo[k]={la:g.la,lo:g.lo,acc:g.acc||null,n:typeof g.n==='string'?g.n:''}})}}catch(e){}
@@ -3325,6 +3346,23 @@ function bonusHtml(B){if(!B.n)return '';const L=[];
   L.push('1出番平均（税抜）<b>'+yen(B.avg)+'</b>円（'+B.n+'出番'+(B.live?'・ここまでの分':'')+'）');
   if(B.next)L.push('1出番平均があと<b>'+yen(Math.ceil(B.next[0]-B.avg))+'</b>円上がると 支給率 '+B.next[1]+'%');
   return '<div class="dwb">'+L.join('<br>')+'<br><small>支給率は会社の表に合わせて、4か月の1出番平均の税抜営収で決めています（60,000円以上1%〜85,000円以上7%）。</small></div>'}
+/* その月（支給月）に払われる大和自動車交通の賞与の見込み: 4月は12〜3月分、8月は4〜7月分、12月は8〜11月分 */
+function dwBonusPaid(ym){const y=+ym.slice(0,4),m=+ym.slice(5,7);return m===4?dwBonus((y-1)+'-12'):m===8?dwBonus(y+'-04'):m===12?dwBonus(y+'-08'):null}
+const sgn=v=>(v>=0?'+':'−')+yen(Math.abs(v));
+/* 月集計の「給与明細」: 実際の額を入れると、見込みと並べる */
+function slipUI(ym,W){const S=settings,r=S.slips[ym]||{},a=ym.split('-'),mn=(+a[1])+'月分',L=[];
+  const B=S.coPreset==='daiwa'?dwBonusPaid(ym):null,est=W&&W.wage!=null?W.wage:null,has=!!Object.keys(r).length;
+  $('mm-slip').hidden=RO&&!has;$('mm-slip-t').textContent='給与明細（'+mn+'）';
+  const kv=(g,n,nm)=>'<div class="kv"><span>'+nm+'の総支給<b>'+(g?yen(g):'—')+'</b>円</span><span>手取り<b>'+(n?yen(n):'—')+'</b>円</span>'+(g&&n?'<span>控除など<b>'+yen(g-n)+'</b>円</span>':'')+'</div>';
+  if(r.g||r.n){L.push(kv(r.g,r.n,'給与'));if(r.g&&est!=null)L.push('<p class="slipc">給料の見込み '+yen(est)+'円と比べて、総支給は <b class="'+(r.g>=est?'up':'dn')+'">'+sgn(r.g-est)+'円</b></p>')}
+  else if(est!=null)L.push('<p class="slipc">給料の見込みは '+yen(est)+'円です。給与明細が届いたら、実際の額を入れて比べられます。</p>');
+  if(r.bg||r.bn){L.push(kv(r.bg,r.bn,'賞与'));if(r.bg&&B&&B.n)L.push('<p class="slipc">賞与の見込み（'+B.label+'）'+yen(B.bonus)+'円と比べて、総支給は <b class="'+(r.bg>=B.bonus?'up':'dn')+'">'+sgn(r.bg-B.bonus)+'円</b></p>')}
+  else if(B&&B.n)L.push('<p class="slipc">この月に出る賞与（'+B.label+'）の見込みは '+yen(B.bonus)+'円です。</p>');
+  if(!L.length)L.push('<p class="slipc">給与明細が届いたら、総支給額と手取り（差引支給額）を入れると、ここで見られます。年集計にも1年分が並びます。</p>');
+  $('mm-slip-v').innerHTML=L.join('');
+  $('mm-slip-s').textContent=has?'給与明細の額を直す':'給与明細の額を入れる';
+  const nm=slipUI.ym!==ym;slipUI.ym=ym;document.querySelectorAll('#mm-slip [data-sl]').forEach(f=>{if(nm||document.activeElement!==f)f.value=r[f.dataset.sl]?yen(r[f.dataset.sl]):''});
+  $('sl-h').textContent=(settings.closeDay?'この月集計の期間（'+mn+'）の給与を入れてください。':'')+'総支給額は「支給合計」、手取りは「差引支給額」の欄の額です。賞与は、この月に支給された分を入れます。見込みには手当・控除が入っていないため、総支給とは手当の分だけ違います。入れた額はこの端末とバックアップに入り、AIには渡しません。'}
 function rateAt(b){let r=settings.rate;settings.tiers.filter(t=>t.min!=null&&t.rate!=null).sort((x,y)=>x.min-y.min).forEach(t=>{if(b>=t.min)r=t.rate});return r}
 function wageOf(sum,shifts,ks,ym){
   if(settings.coPreset==='daiwa')return dwWage(sum,ks||[],ym);
@@ -3354,7 +3392,8 @@ function renderMonth(){
   $('mm-pays').innerHTML=paysHtml(T.pay)+(()=>{const g={};all.forEach(t=>{if(t.pay==='app'&&t.appn)g[t.appn]=(g[t.appn]||0)+(t.fare||0)});return APPS.filter(x=>g[x[0]]).map(x=>'<span>うち'+x[1]+'<b>'+yen(g[x[0]])+'</b></span>').join('')})();
   goalUI('mm',settings.monthGoal,T.sum);
   {const el=$('mm-wage'),S=settings,bh=S.coPreset==='daiwa'?bonusHtml(dwBonus(curMonth)):'';el.hidden=!wageAny()||!(ks.length||bh);if(!el.hidden)el.innerHTML=(ks.length?wageHtml(wageOf(T.sum,ks.length,ks,curMonth)):'')+bh;
-   $('mm-setco').hidden=!ks.length||!!(S.closeDay||wageAny())}
+   $('mm-setco').hidden=!ks.length||!!(S.closeDay||wageAny())
+   slipUI(curMonth,ks.length&&wageAny()?wageOf(T.sum,ks.length,ks,curMonth):null)}
   {const W=KOU[workOf()];let km=0;ks.forEach(k=>{const m=spanMin(days[k]);if(m!=null)km+=m});$('mm-kou-w').hidden=!km;$('mm-kou').textContent=Math.round(km/60);$('mm-kou-w').classList.toggle('over',km/60>W.mon);$('mm-kou-w').title=W.name+'の上限は月'+W.mon+'時間'}
   {/* this month against the month before, the same month a year ago, or the same month over several years; while the month is still running, the others are cut at the same day */
    const t=ymd(new Date()),live=t>=PR[0]&&t<=PR[1],y=+a[0],mo=+a[1],cm=['prev','yoy','multi'].indexOf(ui.mcmp)>=0?ui.mcmp:'prev';
@@ -3481,21 +3520,37 @@ function renderYear(){
   dwYearRender();
 }
 const LCOLS=[['tin','乗車時刻','n'],['tout','降車時刻','n'],['from','乗車地','pl'],['to','降車地','pl'],['fare','料金','n'],['pay','支払',''],['pax','人数','n'],['o1','乗車時km','n'],['o2','降車時km','n'],['empty','空車km','n'],['km','距離km','n'],['toll','高速代','n'],['mukae','迎車',''],['seg','客層',''],['src','きっかけ',''],['wx','天気',''],['note','メモ','pl'],['iblang','言葉',''],['ibreg','地域',''],['ibparty','旅の形',''],['ibpay','訪日の支払い',''],['ibx','やり取り',''],['pk1','乗車地の種類',''],['pk2','降車地の種類','']];
-/* 年集計: その年（年度）に支給される賞与3回分と、月給の見込みの合計・年収の見込み（大和自動車交通を選んでいるとき） */
-function dwYearRender(){const el=$('y-dw');if(settings.coPreset!=='daiwa'||yMode==='range'){el.hidden=true;return}
-  const Y=+curYear,fy=yMode==='fy',defs=fy?[[Y,8],[Y,12],[Y+1,4]]:[[Y,4],[Y,8],[Y,12]];
-  const bs=defs.map(([py,pm])=>dwBonus(pm===4?(py-1)+'-12':py+'-'+(pm===8?'04':'08')));
-  let wsum=0,wn=0,wg=0;yMonths(0).forEach(ym=>{const ks=payDays(ym);if(!ks.length)return;let t=0;ks.forEach(k=>{t+=totals(days[k].trips).sum});const W=dwWage(t,ks,ym);wsum+=W.wage;if(W.g&&W.g.amt>W.calc)wg++;wn++});
-  const bsum=bs.reduce((a,b)=>a+(b.n?b.bonus:0),0),yl=Y+(fy?'年度':'年');
-  if(!wn&&!bs.some(b=>b.n)){el.hidden=false;el.innerHTML='<div class="ctitle">'+yl+'の給与と賞与の見込み</div><div class="hint"><span>この'+(fy?'年度':'年')+'の記録はまだありません。記録すると、月給と賞与（年3回）の見込みがここに出ます。</span></div>';return}
-  const st=b=>b.done?'確定':b.live?'途中':'これから';
-  const rows=bs.map(b=>'<tr><td class="pl">'+b.pm+'月初旬<small>'+b.label+'</small><small>'+(b.n?b.n+'出番・':'')+st(b)+'</small></td>'+(b.n?'<td class="n pl">'+yen(b.avg)+'</td><td class="n pl">'+b.rate+'%</td><td class="n pl">'+yen(b.bonus)+'</td>':'<td class="pl none" colspan="3">記録なし</td>')+'</tr>').join('');
+/* 年集計: その年（年度）の給与と賞与。大和自動車交通を選んでいるときは賞与3回分と月給の見込み・年収の見込み。
+   給与明細の実際の額を入れた月は、見込みと並べ、実際の年収（総支給）と手取りの合計を出す */
+function dwYearRender(){const el=$('y-dw'),S=settings,dw=S.coPreset==='daiwa';if(yMode==='range'){el.hidden=true;return}
+  const Y=+curYear,fy=yMode==='fy',yl=Y+(fy?'年度':'年'),yms=yMonths(0),sl=ym=>S.slips[ym]||{};
+  const anySlip=yms.some(ym=>Object.keys(sl(ym)).length);
+  if(!dw&&!anySlip){el.hidden=true;return}
+  const defs=dw?(fy?[[Y,8],[Y,12],[Y+1,4]]:[[Y,4],[Y,8],[Y,12]]):[];
+  const bs=defs.map(([py,pm])=>Object.assign(dwBonus(pm===4?(py-1)+'-12':py+'-'+(pm===8?'04':'08')),{key:py+'-'+pad(pm)}));
+  let wsum=0,wn=0,wg=0;const mrows=[];
+  yms.forEach(ym=>{const ks=payDays(ym),r=sl(ym);let W=null;if(ks.length&&wageAny()){let t=0;ks.forEach(k=>{t+=totals(days[k].trips).sum});W=wageOf(t,ks.length,ks,ym)}
+    if(W&&W.wage!=null&&dw){wsum+=W.wage;if(W.g&&W.g.amt>W.calc)wg++;wn++}
+    if(r.g||r.n||r.bg||r.bn||(W&&W.wage!=null))mrows.push({ym,e:W&&W.wage!=null?W.wage:null,r})});
+  const bsum=bs.reduce((a,b)=>a+(b.n?b.bonus:0),0);
+  const A={g:0,n:0,bg:0,bn:0,m:0,b:0};yms.forEach(ym=>{const r=sl(ym);SLK.forEach(f=>{if(r[f])A[f]+=r[f]});if(r.g)A.m++;if(r.bg)A.b++});
   el.hidden=false;
-  el.innerHTML='<div class="ctitle">'+yl+'の給与と賞与の見込み</div>'
-   +'<table class="mtable bn"><thead><tr><th>賞与の支給</th><th>1出番平均</th><th>率</th><th>賞与</th></tr></thead><tbody>'+rows+'</tbody>'
-   +'<tfoot><tr><td>賞与の合計</td><td></td><td></td><td class="n">'+yen(bsum)+'</td></tr></tfoot></table>'
-   +'<div class="kv"><span>月給の合計<b>'+yen(wsum)+'</b>円（'+wn+'か月'+(wg?'・うち保証額'+wg+'か月':'')+'）</span><span>賞与<b>'+yen(bsum)+'</b>円</span><span>年収の見込み<b>'+yen(wsum+bsum)+'</b>円</span></div>'
-   +'<div class="hint"><span>賞与は、4か月の税抜営収 × 支給率です。支給率は4か月の1出番平均（税抜）で決まります（60,000円以上1%・65,000円以上3%・70,000円以上4%・75,000円以上5%・80,000円以上6%・85,000円以上7%）。「途中」はここまでの分で計算しています。月給は記録のある月だけの合計です。手当・控除・社会保険は入っていません。</span></div>'}
+  if(dw&&!wn&&!bs.some(b=>b.n)&&!anySlip){el.innerHTML='<div class="ctitle">'+yl+'の給与と賞与</div><div class="hint"><span>この'+(fy?'年度':'年')+'の記録はまだありません。記録すると、月給と賞与（年3回）の見込みがここに出ます。給与明細の額は、月集計の「給与明細」で入れられます。</span></div>';return}
+  const v=x=>x?yen(x):'—',mo=ym=>(+ym.slice(5,7))+'月'+(S.closeDay?'分':'');
+  let h='<div class="ctitle">'+yl+'の給与と賞与</div>';
+  if(dw){const st=b=>b.done?'確定':b.live?'途中':'これから';
+    const rows=bs.map(b=>{const act=sl(b.key).bg;return '<tr><td class="pl">'+b.pm+'月初旬<small>'+b.label+'</small><small>'+(b.n?b.n+'出番・':'')+st(b)+'</small></td>'+(b.n?'<td class="n pl">'+yen(b.avg)+'</td><td class="n pl">'+b.rate+'%</td><td class="n pl">'+yen(b.bonus)+'</td>':'<td class="pl none" colspan="3">記録なし</td>')+'<td class="n pl">'+v(act)+'</td></tr>'}).join('');
+    h+='<table class="mtable bn"><thead><tr><th>賞与の支給</th><th>1出番平均</th><th>率</th><th>見込み</th><th>実際</th></tr></thead><tbody>'+rows+'</tbody>'
+     +'<tfoot><tr><td>賞与の合計</td><td></td><td></td><td class="n">'+yen(bsum)+'</td><td class="n">'+v(bs.reduce((a,b)=>a+(sl(b.key).bg||0),0))+'</td></tr></tfoot></table>'
+     +'<div class="kv"><span>月給の合計<b>'+yen(wsum)+'</b>円（'+wn+'か月'+(wg?'・うち保証額'+wg+'か月':'')+'）</span><span>賞与<b>'+yen(bsum)+'</b>円</span><span>年収の見込み<b>'+yen(wsum+bsum)+'</b>円</span></div>'}
+  if(anySlip){
+    h+='<table class="mtable bn slipt"><thead><tr><th>月</th><th>見込み</th><th>総支給</th><th>手取り</th></tr></thead><tbody>'
+     +mrows.map(x=>'<tr><td class="pl">'+mo(x.ym)+(x.r.bg||x.r.bn?'<small>賞与 '+v(x.r.bg)+'・手取り '+v(x.r.bn)+'</small>':'')+'</td><td class="n pl">'+v(x.e)+'</td><td class="n pl">'+v(x.r.g)+'</td><td class="n pl">'+v(x.r.n)+'</td></tr>').join('')+'</tbody>'
+     +'<tfoot><tr><td>給与の合計</td><td></td><td class="n">'+v(A.g)+'</td><td class="n">'+v(A.n)+'</td></tr></tfoot></table>'
+     +'<div class="kv"><span>実際の年収（総支給）<b>'+yen(A.g+A.bg)+'</b>円（給与'+A.m+'か月'+(A.b?'・賞与'+A.b+'回':'')+'）</span><span>手取りの合計<b>'+yen(A.n+A.bn)+'</b>円</span></div>'}
+  h+='<div class="hint"><span>'+(dw?'賞与は、4か月の税抜営収 × 支給率です。支給率は4か月の1出番平均（税抜）で決まります（60,000円以上1%・65,000円以上3%・70,000円以上4%・75,000円以上5%・80,000円以上6%・85,000円以上7%）。「途中」はここまでの分で計算しています。月給は記録のある月だけの合計です。':'')
+   +'見込みには手当・控除・社会保険は入っていません。「実際」「総支給」「手取り」は、月集計の「給与明細」で入れた額です（入れた月だけの合計）。</span></div>';
+  el.innerHTML=h}
 function renderList(){
   if($('v-list').hidden)return; /* built when the tab is opened, so recording on 日報 never pays for a long table */
   const sc=ui.lscope;
@@ -4110,14 +4165,14 @@ const MBASE=SOLO?'manual/':'https://rymannio-debug.github.io/taxi-nippo/manual/'
 const MAN={easy:{u:MBASE+'easy.html'+MQ,n:'かんたん手順書',d:'最初に読む。毎日の手順だけを短く'},fig:{u:MBASE+'zukai.html'+MQ,n:'図解マニュアル',d:'画面の図と番号で、どこを押すかを見る'},use:{u:MBASE+'tsukaikata.html'+MQ,n:'使い方マニュアル',d:'すべての機能と、困ったときの答え'}};
 const MS={flow:['easy','flow','1日の流れ'],ride:['easy','ride','お客様1人を記録する'],kiko:['easy','kiko','帰庫したら'],bk:['easy','backup','月に1回：バックアップ'],troubleEasy:['easy','trouble','困ったとき'],
  day:['fig','day','日報の画面の見方'],rideFig:['fig','ride','ボタンで1件を記録する'],voice:['fig','voice','声で記録する'],fix:['fig','fix','今日の流れと直し方'],kikoFig:['fig','kiko','帰庫したら'],look:['fig','look','振り返りの画面'],comp:['fig','comp','前年・複数年と比べる'],ana:['fig','ana','分析で振り返る'],set:['fig','set','設定'],coFig:['fig','co','会社の決まり'],troubleFig:['fig','trouble','困ったとき早見表'],
- start:['use','start','出庫・帰庫と目標'],keys:['use','keys','ボタンと数字キーで記録する'],brk:['use','brk','休憩'],kou:['use','kou','拘束時間と休息'],meter:['use','meter','メーターの集計'],cash:['use','cash','現金を数える'],report:['use','report','日報を1枚で見る'],fixUse:['use','fix','直す・取り消す'],edit:['use','edit','修正画面'],list:['use','list','一覧'],month:['use','month','月集計・年集計'],map:['use','map','地図'],setUse:['use','set','設定'],co:['use','co','会社の決まり'],dw:['use','dw','大和自動車交通の給与'],trouble:['use','trouble','困ったとき']};
+ start:['use','start','出庫・帰庫と目標'],keys:['use','keys','ボタンと数字キーで記録する'],brk:['use','brk','休憩'],kou:['use','kou','拘束時間と休息'],meter:['use','meter','メーターの集計'],cash:['use','cash','現金を数える'],report:['use','report','日報を1枚で見る'],fixUse:['use','fix','直す・取り消す'],edit:['use','edit','修正画面'],list:['use','list','一覧'],month:['use','month','月集計・年集計'],slip:['use','slip','給与明細（実際の支給）'],map:['use','map','地図'],setUse:['use','set','設定'],co:['use','co','会社の決まり'],dw:['use','dw','大和自動車交通の給与'],trouble:['use','trouble','困ったとき']};
 const manUrl=k=>{const m=MS[k];return m?MAN[m[0]].u+'#'+m[1]:MAN[k].u};
 const manA=(k,cls)=>{const m=MS[k];return '<a class="'+(cls||'mv-a')+'" href="'+manUrl(k)+'" target="_blank" rel="noopener"><span><b>'+esc(m[2])+'</b><small>'+MAN[m[0]].n+'</small></span></a>'};
 /* which sections fit the screen that is open now */
 function manHere(){const h=location.hash,S=settings,dw=S.coPreset==='daiwa';
   if(h==='#list')return ['list','look','fixUse'];
-  if(h==='#month')return ['month','ana','co'].concat(dw?['dw']:[]);
-  if(h==='#year')return ['month','comp'].concat(dw?['dw']:[]);
+  if(h==='#month')return ['month','ana','co'].concat(dw?['dw']:[],['slip']);
+  if(h==='#year')return ['month','comp'].concat(dw?['dw']:[],['slip']);
   if(h==='#map')return ['map','look'];
   if(h==='#set')return ['setUse','set','co','coFig'].concat(dw?['dw']:[],['bk']);
   const st=($('ride')||{}).dataset?$('ride').dataset.st:'';
@@ -4718,6 +4773,8 @@ function tierRender(){const S=settings,tl=$('tier-list'),rows=S.tiers.concat(Arr
    tl.innerHTML=rows.map((t,i)=>'<div class="tier"><input type="text" inputmode="numeric" class="yenin" maxlength="11" autocomplete="off" data-tmin aria-label="段階'+(i+1)+'の営収（円以上）" placeholder="営収" value="'+(t.min==null?'':yen(t.min))+'"><span>円以上なら</span><input type="number" inputmode="decimal" min="0" max="100" step="0.1" data-trate aria-label="段階'+(i+1)+'の歩率（%）" placeholder="歩率" value="'+(t.rate==null?'':t.rate)+'"><span>%</span><button type="button" data-tdel="'+i+'">消す</button></div>').join('');
    $('tier-add').hidden=rows.length>=6}
 /* 円 boxes: commas are shown once the box is left (they may stay while typing; they are ignored when read) */
+$('mm-slip').addEventListener('focusin',e=>{const f=e.target.closest('[data-sl]');if(f)f.dataset.ym=curMonth});
+$('mm-slip').addEventListener('focusout',e=>{const f=e.target;if(f.classList&&f.classList.contains('yenin')){const v=yenVal(f.value);if(/^\d+$/.test(v))f.value=yen(+v)}});
 $('v-set').addEventListener('focusout',e=>{const f=e.target;if(f.classList&&f.classList.contains('yenin')){const v=yenVal(f.value);if(/^\d+$/.test(v))f.value=yen(+v)}});
 $('cochips').addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!b)return;settings=cleanSettings(Object.assign({},settings,{coPreset:b.dataset.co}));saveSettings();renderProSet();render();toast(settings.coPreset?'給与を大和自動車交通の決まりで計算します':'給与は自分で入れた歩率と足切りで計算します',false)});
 $('dwkind').addEventListener('click',e=>{const b=e.target.closest('[data-dwk]');if(!b)return;const k=b.dataset.dwk,was=settings.dwKind;if(k===was)return;const hf=k==='hon'?monthOf(ymd(new Date())):'';
@@ -4738,6 +4795,9 @@ $('tier-add').addEventListener('click',()=>{if(settings.tiers.length+tierExtra>=
 /* from the month and the 帰庫 screen to 会社の決まり */
 function goCoset(){$('rv').hidden=true;location.hash='#set';route();syncBar();const c=$('coset');c.scrollIntoView({block:'start'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}
 $('mm-setco').addEventListener('click',goCoset);
+$('mm-slip').addEventListener('change',e=>{const f=e.target.closest('[data-sl]');if(!f||RO)return;const v=Math.round(+yenVal(f.value));
+  const ym=f.dataset.ym||curMonth,sl=Object.assign({},settings.slips),r=Object.assign({},sl[ym]||{});if(isFinite(v)&&v>0)r[f.dataset.sl]=v;else delete r[f.dataset.sl];sl[ym]=r;
+  settings=cleanSettings(Object.assign({},settings,{slips:sl}));saveSettings();if(isFinite(v)&&v>0)f.value=yen(v);else f.value='';renderMonth();renderYear()});
 $('fschips').addEventListener('click',e=>{const b=e.target.closest('[data-fs]');if(!b)return;ui.fs=+b.dataset.fs;saveUi();applyTheme();renderProSet();toast('文字の大きさを「'+b.textContent+'」にしました',false)});
 $('drvchips').addEventListener('click',e=>{const b=e.target.closest('[data-drv]');if(!b)return;ui.drive=b.dataset.drv==='1';saveUi();renderProSet();driveSync();if(!ui.drive)driveSet(false);toast(ui.drive?'走行中は大きく簡単な画面にします':'走行中もいつもの画面のままにします',false)});
 $('awchips').addEventListener('click',e=>{const b=e.target.closest('[data-aw]');if(!b)return;settings=cleanSettings(Object.assign({},settings,{keepAwake:b.dataset.aw==='1'}));saveSettings();renderProSet();wakeSync();toast(settings.keepAwake?'乗務中は画面を消しません':'画面はiPhoneの設定どおりに消えます',false)});
