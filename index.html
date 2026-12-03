@@ -1020,6 +1020,7 @@ label.f.ck input{width:22px;height:22px}
 .pace .dwb{border-top-color:var(--meter-line)}
 .pace .dwb:first-child{margin-top:0;padding-top:0;border-top:none}
 .mtable.bn th:nth-child(2){width:25%}.mtable.bn th:nth-child(3){width:12%}.mtable.bn th:nth-child(4){width:25%}
+.mtable.slipt th:nth-child(n+2){width:26%}.mtable.slipt td.n{font-size:17px}
 .mtable.bn td small{display:block;font-size:calc(12px*var(--fs,1));color:var(--muted);line-height:1.35;font-family:var(--body)}
 .mtable.bn td.pl{vertical-align:top}.mtable.bn td.none{color:var(--muted);font-size:calc(14px*var(--fs,1));text-align:left}
 .mtable.bn tfoot td{font-weight:700;border-top:2px solid var(--line);padding:11px 4px}
@@ -2514,7 +2515,7 @@ async function undoDelete(){
 const SOLO=!(window.claude&&window.claude.use);
 const RO=!SOLO&&!TESTMODE;  /* Claude版のAI分析は iPhone版の写し（見る・分析するだけ）。テストのときは記録できる */
 /* 版の番号は変更を公開するたびに上げる（変更の中身は CHANGELOG.md） */
-const APP_VER='v103',APP_DATE='2026-11-23';
+const APP_VER='v104',APP_DATE='2026-11-23';
 const LSG=NSK('taxi-nippo-geo-v1');
 let geo={on:true,from:null,to:null};
 try{const j=JSON.parse(localStorage.getItem(LSG)||'null');if(j&&typeof j==='object'){geo.on=j.on!==false;['from','to'].forEach(k=>{const g=j[k];if(g&&typeof g.la==='number'&&typeof g.lo==='number')geo[k]={la:g.la,lo:g.lo,acc:g.acc||null,n:typeof g.n==='string'?g.n:''}})}}catch(e){}
@@ -3547,7 +3548,7 @@ function dwYearRender(){const el=$('y-dw'),S=settings,dw=S.coPreset==='daiwa';if
   if(anySlip){
     h+='<table class="mtable bn slipt"><thead><tr><th>月</th><th>見込み</th><th>総支給</th><th>手取り</th></tr></thead><tbody>'
      +mrows.map(x=>'<tr><td class="pl">'+mo(x.ym)+(x.r.bg||x.r.bn?'<small>賞与 '+v(x.r.bg)+'・手取り '+v(x.r.bn)+'</small>':'')+'</td><td class="n pl">'+v(x.e)+'</td><td class="n pl">'+v(x.r.g)+'</td><td class="n pl">'+v(x.r.n)+'</td></tr>').join('')+'</tbody>'
-     +'<tfoot><tr><td>給与の合計</td><td></td><td class="n">'+v(A.g)+'</td><td class="n">'+v(A.n)+'</td></tr></tfoot></table>'
+     +'<tfoot><tr><td>合計</td><td></td><td class="n">'+v(A.g)+'</td><td class="n">'+v(A.n)+'</td></tr></tfoot></table>'
      +'<div class="kv"><span>実際の年収（総支給）<b>'+yen(A.g+A.bg)+'</b>円（給与'+A.m+'か月'+(A.b?'・賞与'+A.b+'回':'')+'）</span><span>手取りの合計<b>'+yen(A.n+A.bn)+'</b>円</span></div>'}
   h+='<div class="hint"><span>'+(dw?'賞与は、4か月の税抜営収 × 支給率です。支給率は4か月の1出番平均（税抜）で決まります（60,000円以上1%・65,000円以上3%・70,000円以上4%・75,000円以上5%・80,000円以上6%・85,000円以上7%）。「途中」はここまでの分で計算しています。月給は記録のある月だけの合計です。':'')
    +'見込みには手当・控除・社会保険は入っていません。「実際」「総支給」「手取り」は、月集計の「給与明細」で入れた額です（入れた月だけの合計）。</span></div>';
@@ -3894,7 +3895,7 @@ function anaHtml(p,ks,unit,prev){
 /* 要点: ほかのカードから、件数が足りるものだけを短く。押すとそのカードの表を開く */
 function aKey(p,ks,C,cur,pv,prev){const t='<div class="ctitle">この期間の要点</div>',L=[];
   const go=(i,txt)=>'<li><button type="button" class="akey" data-akey="'+i+'"><span class="kt">'+txt+'</span><span class="km">くわしく ›</span></button></li>';
-  if(cur.ph!=null&&pv&&pv.ph!=null&&C.length>=MINA&&pv.cdays>=MINA){const r=Math.round((cur.ph-pv.ph)/pv.ph*100);L.push(go(0,'時間あたり営収は <b>¥'+yen(cur.ph)+'</b>。前の'+prev.n+'日間より <b class="'+(r>=0?'up':'dn')+'">'+(r>=0?'+':'')+r+'%</b>'))}
+  if(cur.ph!=null&&pv&&pv.ph!=null&&C.length>=MINA&&pv.cdays>=MINA){const r=Math.round((cur.ph-pv.ph)/pv.ph*100);L.push(go(0,'時間あたり営収は <b>¥'+yen(cur.ph)+'</b>。'+(r===0?'前の'+prev.n+'日間とほぼ同じ':'前の'+prev.n+'日間より <b class="'+(r>0?'up':'dn')+'">'+(r>0?'+':'')+r+'%</b>')))}
   else if(cur.ph!=null)L.push(go(0,'時間あたり営収は <b>¥'+yen(cur.ph)+'</b>（出庫・帰庫の時刻がある'+C.length+'日）'));
   if(cur.ph!=null&&settings.hourGoal>0){const hg=settings.hourGoal,ok=cur.ph>=hg;L.push(go(0,'時間単価の目標 ¥'+yen(hg)+' に'+(ok?'<b class="up">届いています</b>（¥'+yen(cur.ph-hg)+' 上）':'<b class="dn">あと ¥'+yen(hg-cur.ph)+'</b>')))}
   {const g={};C.forEach(c=>{const w=awi(c.k);for(const h in c.band){const x=g[w+'|'+h]=g[w+'|'+h]||{m:0,s:0,d:0};x.m+=c.band[h];x.d++}days[c.k].trips.forEach(x=>{const h=hourOf(x);if(h&&g[w+'|'+h])g[w+'|'+h].s+=x.fare||0})});
@@ -4048,7 +4049,7 @@ function aTime(ks,C,unit,cur,pv){
   let W=0,S=0,OW=0,O=0;const ws=[];C.forEach(c=>{W+=c.work;S+=c.sum;if(c.full){OW+=c.work;O+=c.occ}c.waits.forEach(x=>ws.push(x.m))});
   const wait=ws.length?ws.reduce((a,b)=>a+b,0)/ws.length:null;
   const tile=(l,v,s)=>'<div><span>'+l+'</span><b>'+v+'</b><i>'+s+'</i></div>';
-  const ok=pv&&pv.cdays>=MINA&&C.length>=MINA,d=(a,b,f,up)=>{if(!ok||a==null||b==null)return '';const v=a-b;if(Math.abs(v)<1e-9)return '<em class="dlt">前の期間と同じ</em>';const good=up?v>0:v<0;return '<em class="dlt '+(good?'up':'dn')+'">前の期間より '+(v>0?'+':'−')+f(Math.abs(v))+'</em>'};
+  const ok=pv&&pv.cdays>=MINA&&C.length>=MINA,d=(a,b,f,up)=>{if(!ok||a==null||b==null)return '';const v=a-b,t=f(Math.abs(v));if(Math.abs(v)<1e-9||!/[1-9]/.test(t))return '<em class="dlt">前の期間とほぼ同じ</em>';const good=up?v>0:v<0;return '<em class="dlt '+(good?'up':'dn')+'">前の期間より '+(v>0?'+':'−')+t+'</em>'};
   let h=t+'<div class="astat">'+tile('稼働時間',hmTxt(Math.round(W)),'1出番 平均 '+hmTxt(Math.round(W/C.length)))+tile('時間あたり営収','¥'+yen(perHour(S,W)),'営収 ÷ 稼働時間'+(settings.hourGoal>0?'・目標 ¥'+yen(settings.hourGoal):'')+d(cur&&cur.ph,pv&&pv.ph,v=>'¥'+yen(v),1))
     +tile('実車時間率',OW?Math.round(O/OW*100)+'%':'—','乗せていた時間の割合'+d(cur&&cur.occ!=null?cur.occ*100:null,pv&&pv.occ!=null?pv.occ*100:null,v=>Math.round(v)+'ポイント',1))+tile('次のお客さんまで',wait!=null?minTxt(wait):'—','降車から次の乗車まで'+d(cur&&cur.wait,pv&&pv.wait,v=>minTxt(v),0))+'</div><!--B-->';
   const rows=[];
