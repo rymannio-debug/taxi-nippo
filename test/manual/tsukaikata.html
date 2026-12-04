@@ -894,6 +894,10 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <td>日報を1枚で見たときの「乗務」の欄。出庫したとき、前の乗務の車番が自動で入る</td>
 </tr>
 <tr>
+<td>この日の乗務（所定の乗務・公出）</td>
+<td>給料の見込み。公休出勤の日に「公出（公休出勤）」を押すと、その日の営収は足切りに入れず61.5%で計算する。給与の計算が「大和自動車交通」のときだけ出る</td>
+</tr>
+<tr>
 <td>タクシーメーターの集計（営業回数・実車キロ・運収）</td>
 <td>記録との照合、実車率</td>
 </tr>
@@ -916,6 +920,7 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 </tbody>
 </table></div>
 <p>実車率は、お客様を乗せて走った距離（実車キロ）を、出庫から帰庫までの走行距離で割ったものです。実車キロは、メーターの集計を写した日はその数字、写していない日は乗車ごとの距離の合計です（距離を入れなかった乗車の分だけ低く出ます）。目標は、営収のカードと月集計の「目標を設定」からも入れられます。</p>
+<p><strong>公休出勤の日は「公出」を押す</strong>　公休の日に出勤した日は、その日のうちに（出庫したあとでも帰庫したあとでもかまいません）「乗務情報・目標」の「この日の乗務」で「公出（公休出勤）」を押します。押すと見出しに「・公出」と出ます。押し忘れると、ふつうの乗務として足切りが足され、給料の見込みが低く出ます。あとから気づいたときは、その日の日報を開いて押せば直ります。計算のしかたは<a href="#dw">大和自動車交通の給与で計算する</a>を見てください。</p>
 <p><strong>時間単価の目標</strong>　1時間あたりの営収の目標です（例：3000）。入れると、乗務中は営収のカードに「いまの時間単価 2,800円（目標 3,000円まで あと 200円）」のように出ます（出庫から30分たってから）。「時間あたり」の数字は、目標に届いていれば緑、届いていなければ赤になります。分析の「要点」と「時間の使い方」にも目標との比較が出て、AIのアドバイスにも目標として渡します。</p>
 <h3 id="kou">拘束時間と休息</h3>
 <p>乗務のカードに、出庫からの拘束時間が「拘束 8時間25分（日勤の上限 13時間）」のように出ます。上限は改善基準告示の数字で、勤務の形は設定で選びます（自動なら、最近の出庫〜帰庫の長さから判断）。</p>
@@ -1963,7 +1968,7 @@ footer{max-width:760px;margin:0 auto;padding:16px;color:var(--mute);font-size:14
 <p>連携の手順はClaudeのヘルプ「Use connectors to extend Claude's capabilities」と「Use Google Workspace connectors」（2026年11月16日時点）によります。</p>
 <nav class="others"><a href="easy.html">かんたん手順書</a><a href="zukai.html">図解マニュアル</a></nav>
 </main>
-<footer>タクシー売上日報 v106（2026-11-23）のマニュアル。読むだけのページです。</footer>
+<footer>タクシー売上日報 v107（2026-11-23）のマニュアル。読むだけのページです。</footer>
 <script>(function(){var c=/[?&]from=claude/.test(location.search),b=document.getElementById('back'),h=document.getElementById('backhint');
 if(c){document.querySelectorAll('a[href]').forEach(function(a){var x=a.getAttribute('href');if(/^[a-z]+\.html/.test(x))a.setAttribute('href',x.replace(/^([a-z]+\.html)/,'$1?from=claude'))})}
 b.addEventListener('click',function(e){e.preventDefault();
