@@ -112,6 +112,7 @@ details.card summary span{font-weight:400;font-size:calc(13px*var(--fs,1));color
 label.f{display:flex;flex-direction:column;gap:4px;font-size:calc(13px*var(--fs,1));color:var(--muted);min-width:0}
 label.f input,label.f select{width:100%;min-width:0;height:48px;border:1px solid var(--line);background:var(--field);border-radius:10px;padding:0 12px;font-size:calc(17px*var(--fs,1));color:var(--ink)}
 label.f.wide{grid-column:1 / -1}
+#kou-w{grid-column:1 / -1;display:flex;flex-direction:column;gap:6px}
 /* iPhoneのSafariは時刻・日付・月の欄に最低の幅を持たせるため、枠からはみ出す。見た目を自前にして、欄の幅を枠に合わせる */
 .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 label.f input[type=time],label.f input[type=date],label.f input[type=month]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;line-height:46px;text-align:left}
@@ -1217,6 +1218,7 @@ body.driving #stpill,body.driving #toast{display:none!important}
         <label class="f">帰庫地点<input type="text" id="f-ep" maxlength="40" placeholder="例：本社営業所" list="pl-list" autocomplete="off"></label>
         <label class="f wide">車番<input type="text" id="f-car" maxlength="20" placeholder="例：品川500あ1234" list="car-list" autocomplete="off"></label>
         <datalist id="car-list"></datalist>
+        <div class="wide" id="kou-w" hidden><div class="cap">この日の乗務（給与の計算）</div><div class="chips" id="kouchips" role="group" aria-label="この日の乗務"><button type="button" class="chip" data-kou="0">所定の乗務</button><button type="button" class="chip" data-kou="1">公出（公休出勤）</button></div></div>
         <label class="f">出庫メーター km<input type="number" inputmode="numeric" id="f-odo1" min="0"></label>
         <label class="f">帰庫メーター km<input type="number" inputmode="numeric" id="f-odo2" min="0"></label>
         <div class="cap wide">タクシーメーターの集計（帰庫のときに写す）</div>
@@ -1268,20 +1270,18 @@ body.driving #stpill,body.driving #toast{display:none!important}
         <label class="f">給与の締め日<select id="s-close"><option value="0">月末</option><option value="1">1日</option><option value="2">2日</option><option value="3">3日</option><option value="4">4日</option><option value="5">5日</option><option value="6">6日</option><option value="7">7日</option><option value="8">8日</option><option value="9">9日</option><option value="10">10日</option><option value="11">11日</option><option value="12">12日</option><option value="13">13日</option><option value="14">14日</option><option value="15">15日</option><option value="16">16日</option><option value="17">17日</option><option value="18">18日</option><option value="19">19日</option><option value="20">20日</option><option value="21">21日</option><option value="22">22日</option><option value="23">23日</option><option value="24">24日</option><option value="25">25日</option><option value="26">26日</option><option value="27">27日</option><option value="28">28日</option></select></label>
         <label class="f">釣り銭の準備金 円<input type="text" inputmode="numeric" class="yenin" id="s-change" maxlength="9" autocomplete="off"></label>
       </div>
-      <span class="disp-n">締め日を選ぶと、月集計がその期間（20日締めなら前の月の21日〜20日）になります。釣り銭の準備金は、帰庫のときに手元の現金と比べる額に足します（帰庫の画面でも直せます）。</span>
+      <span class="disp-n">締め日を選ぶと、月集計がその期間（20日締めなら前の月の21日〜20日）になります。給与の計算で「大和自動車交通」を選んでいるときは、15日締め（1月は14日・2月は13日）に決まります。釣り銭の準備金は、帰庫のときに手元の現金と比べる額に足します（帰庫の画面でも直せます）。</span>
       <b class="sub-h">給与の計算</b>
       <div class="chips" id="cochips" role="group" aria-label="給与の計算のしかた"><button type="button" class="chip" data-co="">自分で入れる</button><button type="button" class="chip" data-co="daiwa">大和自動車交通</button></div>
       <div id="dw-box" class="stack" hidden>
         <span class="disp-n">採用の区分</span>
         <div class="chips" id="dwkind" role="group" aria-label="採用の区分"><button type="button" class="chip" data-dwk="shi">試採用（歩合58%）</button><button type="button" class="chip" data-dwk="hon">本採用（歩合60%）</button></div>
         <div class="grid2" id="dwhon-w" hidden><label class="f">本採用になった月<input type="month" id="s-dwhon"></label><span class="disp-n">この月の分から60%で計算します。前の月は58%のままです。</span></div>
-        <span class="disp-n">足切りの額</span>
-        <div class="chips" id="dwcut" role="group" aria-label="足切りの額"><button type="button" class="chip" data-dwc="s">乗務ごとに足す</button><button type="button" class="chip" data-dwc="m">月405,000円</button></div>
         <span class="disp-n">給与保証（未経験で入社した人・12か月間）</span>
         <div class="chips" id="dwguar" role="group" aria-label="給与保証"><button type="button" class="chip" data-dwg="none">なし</button><button type="button" class="chip" data-dwg="tok">隔日・特別武三（江東など）</button><button type="button" class="chip" data-dwg="kita">隔日・北多摩</button><button type="button" class="chip" data-dwg="day">昼間・夜間</button></div>
-        <div class="grid2"><label class="f">保証が始まる月<input type="month" id="s-dwgs"></label><label class="f">固定給 円<input type="text" inputmode="numeric" class="yenin" id="s-dwfix" maxlength="9" autocomplete="off" placeholder="198,873"></label></div>
-        <span class="disp-n">江東・王子・北千住の営業所は特別武三、立川・保谷・府中の営業所は北多摩です（はじめは特別武三）。保証額は、隔日・特別武三（23区・武蔵野市・三鷹市）が月35万円×8か月のあと月30万円×4か月、隔日・北多摩（立川市・西東京市・府中市など）が月30万円×8か月のあと月25万円×4か月、昼間・夜間が月25万円×12か月です。歩合で計算した額が保証額を上回る月は、その額になります。賞与は保証に関係なく、実際の営収で計算します。固定給は資料の198,873円で計算します。会社のホームページの年収例は月給209,646円なので、明細の額が違えば直してください。</span>
-        <span class="disp-n">大和自動車交通の賃金モデル（2024年10月）で計算します。月給は、固定給198,873円 ＋（税抜営収 − 足切り）× 歩合率です。「乗務ごとに足す」は、出庫日で平日36,000円・土曜35,000円・日祝34,000円を足します（会社の表の金額はこの計算）。「月405,000円」は資料に書かれた額です。資料の中で額が合わないため、会社に確かめるまで選べるようにしています。賞与（年3回、4か月の税抜営収×1〜7%）の見込みは月集計に出ます。</span>
+        <div class="grid2"><label class="f">保証が始まる月<input type="month" id="s-dwgs"></label></div>
+        <span class="disp-n">江東・王子・北千住の営業所は特別武三、立川・保谷・府中の営業所は北多摩です（はじめは特別武三）。保証額は、隔日・特別武三（23区・武蔵野市・三鷹市）が月35万円×8か月のあと月30万円×4か月、隔日・北多摩（立川市・西東京市・府中市など）が月30万円×8か月のあと月25万円×4か月、昼間・夜間が月25万円×12か月です。固定給・歩合給・公出で計算した額が保証額を上回る月は、その額になります。賞与は保証に関係なく、実際の営収で計算します。</span>
+        <span class="disp-n">労働条件通知書（タクシー乗務員賃金計算表・都内）で計算します。月給は、固定給（本採用180,000円・試採用174,000円）＋（所定の乗務の税抜営収 − 足切り）× 歩合率 ＋ 公出の税抜営収 × 61.5% です。足切りは出庫日で平日36,000円・土曜35,000円・日祝34,000円を乗務ごとに足します（日勤は半分）。公出（公休出勤）の日は、日報の「乗務情報」で「公出」を選ぶと、足切りなしの61.5%で計算します。締め日は毎月15日（1月は14日・2月は13日）、支払日は25日です。賞与（年3回、4か月の税抜営収×1〜7%）の見込みは月集計に出ます。</span>
       </div>
       <div id="co-own">
       <b class="sub-h">歩率と足切り</b>
@@ -2008,6 +2008,7 @@ function cleanDay(k,d){
   ['startTime','endTime'].forEach(f=>{if(d[f]!=null&&!okHM(d[f]))d[f]=''});
   ['odoStart','odoEnd'].forEach(f=>{if(d[f]!=null&&!(typeof d[f]==='number'&&isFinite(d[f])))d[f]=null});
   ['sp','ep','car'].forEach(f=>{if(d[f]!=null&&typeof d[f]!=='string')delete d[f]});
+  if(d.kou!=null){if(d.kou===1||d.kou===true)d.kou=1;else delete d.kou}
   if(d.cashIn!=null&&!(typeof d.cashIn==='number'&&isFinite(d.cashIn)&&d.cashIn>=0))delete d.cashIn;
   d.trips.forEach(t=>{if(t.ib!=null){const b=t.ib,o={};if(b&&typeof b==='object'){['lang','reg','party','pay'].forEach(f=>{if(IBNAME[f][b[f]])o[f]=b[f]});if(Array.isArray(b.x)){const x=b.x.filter(v=>IBNAME.x[v]);if(x.length)o.x=x}}if(Object.keys(o).length)t.ib=o;else delete t.ib}
     if(t.appn!=null&&!APPNAME[t.appn])delete t.appn;['tkco','tkno'].forEach(f=>{if(t[f]!=null&&typeof t[f]!=='string')delete t[f]})});
@@ -2030,10 +2031,10 @@ function cleanSettings(g){
   const cd=Math.round(+g.closeDay);
   return {dayGoal:num(g.dayGoal,1,1e7),monthGoal:num(g.monthGoal,1,1e8),breakGoal:num(g.breakGoal,1,1440),hourGoal:num(g.hourGoal,1,1e6),
     work:['day','kaku'].includes(g.work)?g.work:'',endPlan:/^\d\d:\d\d$/.test(g.endPlan||'')?g.endPlan:'',
-    closeDay:cd>=1&&cd<=28?cd:0,rate:num(g.rate,0.1,100),cutoff:num(g.cutoff,1,1e8),change:num(g.change,1,1e6),
+    closeDay:g.coPreset==='daiwa'?15:cd>=1&&cd<=28?cd:0,rate:num(g.rate,0.1,100),cutoff:num(g.cutoff,1,1e8),change:num(g.change,1,1e6),
     base:g.base==='gross'?'gross':'net',cutU:g.cutU==='s'?'s':'m',rateLow:g.rateLow===''||g.rateLow==null||!isFinite(+g.rateLow)||+g.rateLow<0||+g.rateLow>100?null:Math.round(+g.rateLow*10)/10,
     tiers:(Array.isArray(g.tiers)?g.tiers:[]).map(t=>t&&typeof t==='object'?{min:num(t.min,1,1e8),rate:num(t.rate,0.1,100)}:null).filter(t=>t&&(t.min!=null||t.rate!=null)).slice(0,6),
-    coPreset:g.coPreset==='daiwa'?'daiwa':'',dwKind:g.dwKind==='hon'?'hon':'shi',dwHonFrom:g.dwKind==='hon'&&/^\d{4}-\d\d$/.test(g.dwHonFrom||'')?g.dwHonFrom:'',dwCut:g.dwCut==='m'?'m':'s',dwGuar:['tok','kita','day','none'].includes(g.dwGuar)?g.dwGuar:'tok',dwGStart:/^\d{4}-\d\d$/.test(g.dwGStart||'')?g.dwGStart:'',dwFixed:num(g.dwFixed,1,1e7),
+    coPreset:g.coPreset==='daiwa'?'daiwa':'',dwKind:g.dwKind==='hon'?'hon':'shi',dwHonFrom:g.dwKind==='hon'&&/^\d{4}-\d\d$/.test(g.dwHonFrom||'')?g.dwHonFrom:'',dwGuar:['tok','kita','day','none'].includes(g.dwGuar)?g.dwGuar:'tok',dwGStart:/^\d{4}-\d\d$/.test(g.dwGStart||'')?g.dwGStart:'',
     slips:cleanSlips(g.slips),
     name:str(g.name,20),emp:str(g.emp,20),keepAwake:g.keepAwake!==false,
     spots:(Array.isArray(g.spots)?g.spots:[]).filter(x=>x&&typeof x.n==='string'&&x.n.trim()&&isFinite(+x.la)&&isFinite(+x.lo)).slice(0,60).map(x=>({n:x.n.trim().slice(0,30),la:Math.round(+x.la*1e5)/1e5,lo:Math.round(+x.lo*1e5)/1e5}))};
@@ -2236,8 +2237,10 @@ function spotDist(la,lo,b,c){const dy=(la-b)*110540,dx=(lo-c)*111320*Math.cos(la
 function spotNear(la,lo){let best=null,bd=151;(settings.spots||[]).forEach(x=>{const dd=spotDist(la,lo,x.la,x.lo);if(dd<bd){bd=dd;best=x}});return best}
 function addSpot(n,g){if(!n||!Array.isArray(g))return;const sp=(settings.spots||[]).filter(x=>spotDist(g[0],g[1],x.la,x.lo)>150);sp.unshift({n:n,la:g[0],lo:g[1]});settings=cleanSettings(Object.assign({},settings,{spots:sp}));saveSettings()}
 /* 締め日: a 「month」 on 月集計 is the pay period that ends on the closing day (20日締めの11月 = 10月21日〜11月20日) */
-function periodOf(ym){const c=settings.closeDay;if(!c)return [ym+'-01',ym+'-31'];const y=+ym.slice(0,4),m=+ym.slice(5,7);return [ymd(new Date(y,m-2,c+1)),ymd(new Date(y,m-1,c))]}
-function monthOf(k){const c=settings.closeDay;if(!c||+k.slice(8)<=c)return k.slice(0,7);const n=new Date(+k.slice(0,4),+k.slice(5,7),1);return n.getFullYear()+'-'+pad(n.getMonth()+1)}
+/* 締め日。大和自動車交通は毎月15日、ただし1月は14日・2月は13日（労働条件通知書） */
+function closeOf(y,m){const c=settings.closeDay;if(!c)return 0;if(settings.coPreset==='daiwa'){m=((m-1)%12+12)%12+1;return m===1?14:m===2?13:15}return c}
+function periodOf(ym){if(!settings.closeDay)return [ym+'-01',ym+'-31'];const y=+ym.slice(0,4),m=+ym.slice(5,7),py=m===1?y-1:y,pm=m===1?12:m-1;return [ymd(new Date(py,pm-1,closeOf(py,pm)+1)),ymd(new Date(y,m-1,closeOf(y,m)))]}
+function monthOf(k){const y=+k.slice(0,4),m=+k.slice(5,7),c=closeOf(y,m);if(!c||+k.slice(8)<=c)return k.slice(0,7);const n=new Date(y,m,1);return n.getFullYear()+'-'+pad(n.getMonth()+1)}
 function payDays(ym){const [a,b]=periodOf(ym);return Object.keys(days).filter(k=>k>=a&&k<=b&&days[k].trips&&days[k].trips.length).sort()}
 const dayGap=(a,b)=>Math.round((fromYmd(b)-fromYmd(a))/864e5);
 /* 乗務距離 (帰庫メーター − 出庫メーター) and 実車キロ: the taxi meter's 集計 when it was copied at 帰庫, else the rides' distances added up */
@@ -2529,7 +2532,7 @@ async function undoDelete(){
 const SOLO=!(window.claude&&window.claude.use);
 const RO=!SOLO&&!TESTMODE;  /* Claude版のAI分析は iPhone版の写し（見る・分析するだけ）。テストのときは記録できる */
 /* 版の番号は変更を公開するたびに上げる（変更の中身は CHANGELOG.md） */
-const APP_VER='v105',APP_DATE='2026-11-23';
+const APP_VER='v106',APP_DATE='2026-11-23';
 const LSG=NSK('taxi-nippo-geo-v1');
 let geo={on:true,from:null,to:null};
 try{const j=JSON.parse(localStorage.getItem(LSG)||'null');if(j&&typeof j==='object'){geo.on=j.on!==false;['from','to'].forEach(k=>{const g=j[k];if(g&&typeof g.la==='number'&&typeof g.lo==='number')geo[k]={la:g.la,lo:g.lo,acc:g.acc||null,n:typeof g.n==='string'?g.n:''}})}}catch(e){}
@@ -3228,7 +3231,8 @@ function renderDay(){
   $('meta-kv').innerHTML=(hours?'<span>乗務時間<b>'+hours.toFixed(1)+'</b> 時間</span>':'')+(km!=null?'<span>走行<b>'+yen(km)+'</b> km</span>':'')+(km&&T.sum?'<span>1kmあたり<b>'+yen(T.sum/km)+'</b> 円</span>':'')+(DLK?'<span>実車<b>'+DLK+'</b> km</span>':'')+(km&&DLK&&DLK<=km?'<span>実車率<b>'+Math.round(DLK/km*100)+'</b> %</span>':'')+(ES?'<span>空車<b>'+fmtO(ES)+'</b> km</span>':'')+(bm?'<span>休憩<b>'+hmTxt(bm)+'</b></span>':'')+(bm&&settings.breakGoal>0?'<span>休憩の目標<b>'+(bm>=settings.breakGoal?'達成':'あと '+hmTxt(settings.breakGoal-bm))+'</b></span>':'')+(hours&&bm?'<span>休憩を除く乗務<b>'+Math.max(0,(hours*60-bm)/60).toFixed(1)+'</b> 時間</span>':'');
   renderBreaks();renderShift();bkInfo();
   $('m-rate-w').hidden=!(km&&DLK&&DLK<=km);if(km&&DLK&&DLK<=km)$('m-rate').textContent=Math.round(DLK/km*100)+'%';
-  $('meta-sum').textContent=d.startTime?('出庫 '+d.startTime+(d.endTime?' ／ 帰庫 '+d.endTime:'')):'出庫・帰庫・メーター';
+  $('meta-sum').textContent=(d.startTime?('出庫 '+d.startTime+(d.endTime?' ／ 帰庫 '+d.endTime:'')):'出庫・帰庫・メーター')+(d.kou&&settings.coPreset==='daiwa'?' ・公出':'');
+  {const kw=settings.coPreset==='daiwa';$('kou-w').hidden=!kw;if(kw)[...$('kouchips').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kou===(d.kou?'1':'0'))))}
   renderRide();syncBar();
 }
 const topTip=h=>h.indexOf(' best"')>=0?'<div class="hint"><span>緑の数字は、単価がいちばん高い行です。</span></div>':'';
@@ -3314,10 +3318,11 @@ function lineChart(labels,ser,desc,o){o=o||{};const fmt=o.fmt||(v=>yen(v)+'円')
 /* 給料の見込み by 会社の決まり: the 営収 (税抜 or 税込) × the 歩率 that applies. The highest 段階 reached sets the 歩率 for the
    whole 営収; 足切り is a month's amount or so much per 乗務 × the 乗務 in the period, and below it the 届かない月の歩率
    applies when one is set. Allowances, deductions and insurance are left out. */
-/* 大和自動車交通の賃金モデル（2024年10月）: 月給 = 固定給 + (税抜営収 − 足切り) × 歩合率（本採用60%・試採用58%）。
-   足切りは出庫日で平日36,000・土曜35,000・日祝34,000円を乗務ごとに足すか、資料に書かれた月405,000円。
+/* 大和自動車交通（労働条件通知書 別紙「タクシー乗務員賃金計算表・都内」2026年12月）:
+   月給 = 固定給（本採用180,000・試採用174,000）+ (所定の乗務の税抜営収 − 足切り) × 歩合率（本採用60%・試採用58%）+ 公出の税抜営収 × 61.5%。
+   足切りは出庫日で平日36,000・土曜35,000・日祝34,000円を所定の乗務ごとに足す（日勤は半分）。公出の日は足切りなし。
    賞与は4か月ごと（12〜3月→4月、4〜7月→8月、8〜11月→12月）、期間の税抜営収 × 支給率。支給率は会社の表に合わせて1乗務平均の税抜営収で決める。 */
-const DW={name:'大和自動車交通',fixed:198873,guar:{tok:{n:'隔日・特別武三交通圏',hi:350000,lo:300000},kita:{n:'隔日・北多摩交通圏',hi:300000,lo:250000},day:{n:'昼間・夜間勤務',hi:250000,lo:250000}},rate:{hon:60,shi:58},cut:{wd:36000,sat:35000,hol:34000},cutM:405000,tiers:[[85000,7],[80000,6],[75000,5],[70000,4],[65000,3],[60000,1]]};
+const DW={name:'大和自動車交通',fixed:{hon:180000,shi:174000},kouRate:61.5,guar:{tok:{n:'隔日・特別武三交通圏',hi:350000,lo:300000},kita:{n:'隔日・北多摩交通圏',hi:300000,lo:250000},day:{n:'昼間・夜間勤務',hi:250000,lo:250000}},rate:{hon:60,shi:58},cut:{wd:36000,sat:35000,hol:34000},tiers:[[85000,7],[80000,6],[75000,5],[70000,4],[65000,3],[60000,1]]};
 /* 日本の祝日（振替休日・国民の休日を含む） */
 const HOLC={};
 function holSet(y){if(HOLC[y])return HOLC[y];const s=new Set(),add=(m,d)=>s.add(m*100+d),mon=(m,n)=>{const f=new Date(y,m-1,1).getDay();return 1+((8-f)%7)+(n-1)*7},v=dt=>(dt.getMonth()+1)*100+dt.getDate();
@@ -3328,21 +3333,26 @@ function holSet(y){if(HOLC[y])return HOLC[y];const s=new Set(),add=(m,d)=>s.add(
   [...s].sort((a,b)=>a-b).forEach(x=>{if(new Date(y,Math.floor(x/100)-1,x%100).getDay()!==0)return;for(let i=1;i<8;i++){const dt=new Date(y,Math.floor(x/100)-1,x%100+i);if(!s.has(v(dt))){if(dt.getFullYear()===y)s.add(v(dt));break}}});
   return HOLC[y]=s}
 function dayType(k){const y=+k.slice(0,4),m=+k.slice(5,7),d=+k.slice(8,10),w=new Date(y,m-1,d).getDay();return w===0||holSet(y).has(m*100+d)?'hol':w===6?'sat':'wd'}
-const dwFix=()=>settings.dwFixed||DW.fixed;
+const dwFix=hon=>DW.fixed[hon?'hon':'shi'],dwCutOf=t=>DW.cut[t]*(workOf()==='day'?.5:1);
 /* 給与保証: 始まる月から12か月（はじめの8か月は高い額）。歩合で計算した月給が上回れば、その額 */
 function guarOf(ym){const S=settings,G=DW.guar[S.dwGuar];if(!G||!S.dwGStart||!ym)return null;const i=(+ym.slice(0,4)*12+ +ym.slice(5,7))-(+S.dwGStart.slice(0,4)*12+ +S.dwGStart.slice(5,7))+1;return i>=1&&i<=12?{i,amt:i<=8?G.hi:G.lo,n:G.n}:null}
-function dwWage(sum,ks,ym){const S=settings;ym=ym||(ks.length?monthOf(ks[0]):null);const hon=S.dwKind==='hon'&&(!S.dwHonFrom||!ym||ym>=S.dwHonFrom),base=Math.round(sum/1.1),rate=DW.rate[hon?'hon':'shi'],c={wd:0,sat:0,hol:0};ks.forEach(k=>c[dayType(k)]++);
-  const cut=S.dwCut==='m'?DW.cutM:c.wd*DW.cut.wd+c.sat*DW.cut.sat+c.hol*DW.cut.hol,comm=Math.round(Math.max(0,base-cut)*rate/100);
-  const calc=dwFix()+comm,g=guarOf(ym),need=g&&g.amt>calc?Math.ceil(cut+(g.amt-dwFix())/(rate/100)-base):0;
-  return {dw:true,hon,base,rate,cut,c,shifts:ks.length,under:base<cut,comm,calc,g,need,wage:g?Math.max(g.amt,calc):calc}}
+function dwWage(sum,ks,ym){const S=settings;ym=ym||(ks.length?monthOf(ks[0]):null);const hon=S.dwKind==='hon'&&(!S.dwHonFrom||!ym||ym>=S.dwHonFrom),rate=DW.rate[hon?'hon':'shi'],c={wd:0,sat:0,hol:0},fix=dwFix(hon);
+  /* 公出の日の営収は歩合給に入れず、61.5%で別に払う（足切りなし） */
+  let ksum=0,kn=0;ks.forEach(k=>{const d=days[k];if(d&&d.kou){ksum+=totals(d.trips).sum;kn++}else c[dayType(k)]++});
+  const base=Math.round((sum-ksum)/1.1),kbase=Math.round(ksum/1.1),kou=Math.round(kbase*DW.kouRate/100);
+  const cut=c.wd*dwCutOf('wd')+c.sat*dwCutOf('sat')+c.hol*dwCutOf('hol'),comm=Math.round(Math.max(0,base-cut)*rate/100);
+  const calc=fix+comm+kou,g=guarOf(ym),need=g&&g.amt>calc?Math.ceil(cut+(g.amt-fix-kou)/(rate/100)-base):0;
+  return {dw:true,hon,fix,base,rate,cut,c,shifts:ks.length,kn,kbase,kou,under:base<cut,comm,calc,g,need,wage:g?Math.max(g.amt,calc):calc}}
 function dwHtml(W){const S=settings,L=[];
-  const ct='足切り '+yen(W.cut)+'円'+(S.dwCut==='m'?'（資料の記載額）':'（'+[['wd','平日'],['sat','土曜'],['hol','日祝']].filter(x=>W.c[x[0]]).map(x=>x[1]+W.c[x[0]]+'×'+yen(DW.cut[x[0]])).join('・')+'）');
+  const ct='足切り '+yen(W.cut)+'円（'+[['wd','平日'],['sat','土曜'],['hol','日祝']].filter(x=>W.c[x[0]]).map(x=>x[1]+W.c[x[0]]+'×'+yen(dwCutOf(x[0]))).join('・')+'）',
+    parts='固定給 '+yen(W.fix)+'円 ＋ 歩合給 '+yen(W.comm)+'円'+(W.kn?' ＋ 公出 '+yen(W.kou)+'円':'');
   if(W.g&&W.g.amt>=W.calc){L.push('給料の見込み<b>'+yen(W.wage)+'</b>円（給与保証 '+W.g.i+'か月目）');
-    L.push('歩合で計算すると '+yen(W.calc)+'円（固定給 '+yen(dwFix())+'円 ＋ 歩合給 '+yen(W.comm)+'円）。税抜営収があと<b>'+yen(W.need)+'</b>円で保証額を上回ります')}
-  else L.push('給料の見込み<b>'+yen(W.wage)+'</b>円（固定給 '+yen(dwFix())+'円 ＋ 歩合給 '+yen(W.comm)+'円）'+(W.g?'。保証額 '+yen(W.g.amt)+'円を上回っています（保証 '+W.g.i+'か月目）':''));
-  L.push(W.under?ct+'まで あと<b>'+yen(W.cut-W.base)+'</b>円（税抜営収 '+yen(W.base)+'円。届くまで歩合給は0円）':'歩合給 ＝（税抜営収 '+yen(W.base)+'円 − '+ct+'）× '+W.rate+'%');
+    L.push('ふつうに計算すると '+yen(W.calc)+'円（'+parts+'）。税抜営収があと<b>'+yen(W.need)+'</b>円で保証額を上回ります')}
+  else L.push('給料の見込み<b>'+yen(W.wage)+'</b>円（'+parts+'）'+(W.g?'。保証額 '+yen(W.g.amt)+'円を上回っています（保証 '+W.g.i+'か月目）':''));
+  if(W.shifts>W.kn)L.push(W.under?ct+'まで あと<b>'+yen(W.cut-W.base)+'</b>円（税抜営収 '+yen(W.base)+'円。届くまで歩合給は0円）':'歩合給 ＝（税抜営収 '+yen(W.base)+'円 − '+ct+'）× '+W.rate+'%');
+  if(W.kn)L.push('公出 ＝ 公出'+W.kn+'回の税抜営収 '+yen(W.kbase)+'円 × '+DW.kouRate+'%（足切りなし）');
   if(!(W.g&&W.g.amt>=W.calc))L.push('税抜営収が1万円増えるごとに 給料 +'+yen(W.rate*100)+'円');
-  return L.join('<br>')+'<br><small>'+DW.name+'の賃金モデル（2024年10月）・'+(W.hon?'本採用':'試採用')+'で計算。'+(S.dwGuar!=='none'&&!S.dwGStart?'給与保証は、設定で「保証が始まる月」を入れると計算に入ります。':'')+'手当・控除・社会保険は入っていません。</small>'}
+  return L.join('<br>')+'<br><small>'+DW.name+'の労働条件通知書（'+(W.hon?'本採用':'試採用')+(workOf()==='day'?'・日勤は足切り半分':'')+'）で計算。'+(S.dwGuar!=='none'&&!S.dwGStart?'給与保証は、設定で「保証が始まる月」を入れると計算に入ります。':'')+'手当・控除・社会保険は入っていません。</small>'}
 function dwBonus(ym){const y=+ym.slice(0,4),m=+ym.slice(5,7);let sy=y,sm,py=y,pm;
   if(m===12||m<=3){sm=12;sy=m===12?y:y-1;py=sy+1;pm=4}else if(m<=7){sm=4;pm=8}else{sm=8;pm=12}
   const months=[0,1,2,3].map(i=>{const d=new Date(sy,sm-1+i,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)});
@@ -4783,8 +4793,8 @@ function renderProSet(){const S=settings,set=(id,v)=>{const e=$(id);if(e&&docume
   $('s-cutu-w').hidden=$('s-rlow-w').hidden=!S.cutoff;
   [...$('basechips').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.base===S.base)));
   [...$('cochips').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.co===S.coPreset)));$('dw-box').hidden=S.coPreset!=='daiwa';$('co-own').hidden=S.coPreset==='daiwa';
-  [...$('dwkind').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dwk===S.dwKind)));[...$('dwcut').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dwc===S.dwCut)));
-  [...$('dwguar').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dwg===S.dwGuar)));set('s-dwgs',S.dwGStart);set('s-dwhon',S.dwHonFrom);$('dwhon-w').hidden=S.dwKind!=='hon';set('s-dwfix',S.dwFixed&&yen(S.dwFixed));
+  [...$('dwkind').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dwk===S.dwKind)));
+  [...$('dwguar').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dwg===S.dwGuar)));set('s-dwgs',S.dwGStart);set('s-dwhon',S.dwHonFrom);$('dwhon-w').hidden=S.dwKind!=='hon';$('s-close').disabled=S.coPreset==='daiwa';
   $('tier-add').hidden=S.tiers.length+tierExtra>=6;
   {const ex=$('s-wage-ex'),ym=monthOf(ymd(new Date())),ks=payDays(ym);let all=[];ks.forEach(k=>all=all.concat(days[k].trips));
    ex.hidden=!ks.length||!wageAny();if(!ex.hidden){const PR=periodOf(ym).slice();if(!settings.closeDay)PR[1]=ym+'-'+pad(new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate());const sl=k=>(+k.slice(5,7))+'/'+(+k.slice(8));ex.innerHTML=(+ym.slice(5))+(settings.closeDay?'月分':'月')+'（'+sl(PR[0])+'〜'+sl(PR[1])+'、'+ks.length+'乗務、営収 '+yen(totals(all).sum)+'円）で計算すると<br>'+wageHtml(wageOf(totals(all).sum,ks.length,ks,ym))+(settings.coPreset==='daiwa'?bonusHtml(dwBonus(ym)):'')}}
@@ -4794,7 +4804,7 @@ function renderProSet(){const S=settings,set=(id,v)=>{const e=$(id);if(e&&docume
   [...$('drvchips').children].forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.drv==='1')===ui.drive)));
   $('drvchips').hidden=!driveAvail();$('drv-h').textContent=driveAvail()?(geo.on?DRV_H:'位置情報をオフにしているため、走行中の画面は出ません（設定の「位置情報」でオンにすると働きます）。'):'この版（Claude版）では位置が使えないため、走行中の画面は出ません。iPhoneのホーム画面版で働きます。';
   $('spot-list').innerHTML=S.spots.length?S.spots.map((x,i)=>'<div class="sp"><span>'+esc(x.n)+'</span><button type="button" data-spdel="'+i+'">消す</button></div>').join(''):'<div class="hint"><span>まだありません。</span></div>'}
-[['s-name','name'],['s-emp','emp'],['s-work','work'],['s-end','endPlan'],['s-close','closeDay'],['s-change','change'],['s-rate','rate'],['s-cut','cutoff'],['s-cutu','cutU'],['s-rlow','rateLow'],['s-dwgs','dwGStart'],['s-dwhon','dwHonFrom'],['s-dwfix','dwFixed']].forEach(([id,k])=>$(id).addEventListener('change',()=>{
+[['s-name','name'],['s-emp','emp'],['s-work','work'],['s-end','endPlan'],['s-close','closeDay'],['s-change','change'],['s-rate','rate'],['s-cut','cutoff'],['s-cutu','cutU'],['s-rlow','rateLow'],['s-dwgs','dwGStart'],['s-dwhon','dwHonFrom']].forEach(([id,k])=>$(id).addEventListener('change',()=>{
   const o=Object.assign({},settings);o[k]=$(id).classList.contains('yenin')?yenVal($(id).value):$(id).value;const was=settings.closeDay;settings=cleanSettings(o);saveSettings();if(k==='closeDay'&&was!==settings.closeDay)curMonth=monthOf(cur);renderProSet();render()}));
 function tierRender(){const S=settings,tl=$('tier-list'),rows=S.tiers.concat(Array.from({length:tierExtra},()=>({min:null,rate:null})));
    tl.innerHTML=rows.map((t,i)=>'<div class="tier"><input type="text" inputmode="numeric" class="yenin" maxlength="11" autocomplete="off" data-tmin aria-label="段階'+(i+1)+'の営収（円以上）" placeholder="営収" value="'+(t.min==null?'':yen(t.min))+'"><span>円以上なら</span><input type="number" inputmode="decimal" min="0" max="100" step="0.1" data-trate aria-label="段階'+(i+1)+'の歩率（%）" placeholder="歩率" value="'+(t.rate==null?'':t.rate)+'"><span>%</span><button type="button" data-tdel="'+i+'">消す</button></div>').join('');
@@ -4803,12 +4813,11 @@ function tierRender(){const S=settings,tl=$('tier-list'),rows=S.tiers.concat(Arr
 $('mm-slip').addEventListener('focusin',e=>{const f=e.target.closest('[data-sl]');if(f)f.dataset.ym=curMonth});
 $('mm-slip').addEventListener('focusout',e=>{const f=e.target;if(f.classList&&f.classList.contains('yenin')){const v=yenVal(f.value);if(/^\d+$/.test(v))f.value=yen(+v)}});
 $('v-set').addEventListener('focusout',e=>{const f=e.target;if(f.classList&&f.classList.contains('yenin')){const v=yenVal(f.value);if(/^\d+$/.test(v))f.value=yen(+v)}});
-$('cochips').addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!b)return;settings=cleanSettings(Object.assign({},settings,{coPreset:b.dataset.co}));saveSettings();renderProSet();render();toast(settings.coPreset?'給与を大和自動車交通の決まりで計算します':'給与は自分で入れた歩率と足切りで計算します',false)});
+$('cochips').addEventListener('click',e=>{const b=e.target.closest('[data-co]');if(!b)return;const was=settings.closeDay;settings=cleanSettings(Object.assign({},settings,{coPreset:b.dataset.co}));saveSettings();if(was!==settings.closeDay)curMonth=monthOf(cur);renderProSet();render();toast(settings.coPreset?'給与を大和自動車交通の決まり（15日締め）で計算します':'給与は自分で入れた歩率と足切りで計算します',false)});
 $('dwkind').addEventListener('click',e=>{const b=e.target.closest('[data-dwk]');if(!b)return;const k=b.dataset.dwk,was=settings.dwKind;if(k===was)return;const hf=k==='hon'?monthOf(ymd(new Date())):'';
   settings=cleanSettings(Object.assign({},settings,{dwKind:k,dwHonFrom:hf}));saveSettings();renderProSet();render();
   if(k==='hon')toast('本採用は'+(+hf.slice(5))+'月分から60%で計算します。前の月は58%のままです',false)});
 $('dwguar').addEventListener('click',e=>{const b=e.target.closest('[data-dwg]');if(!b)return;settings=cleanSettings(Object.assign({},settings,{dwGuar:b.dataset.dwg}));saveSettings();renderProSet();render();if(settings.dwGuar!=='none'&&!settings.dwGStart)toast('「保証が始まる月」も入れてください',false)});
-$('dwcut').addEventListener('click',e=>{const b=e.target.closest('[data-dwc]');if(!b)return;settings=cleanSettings(Object.assign({},settings,{dwCut:b.dataset.dwc}));saveSettings();renderProSet();render()});
 $('basechips').addEventListener('click',e=>{const b=e.target.closest('[data-base]');if(!b)return;settings=cleanSettings(Object.assign({},settings,{base:b.dataset.base}));saveSettings();renderProSet();render()});
 /* 歩率の段階: rows are saved as they are typed (half-filled ones too, so nothing is lost while moving between the two boxes); only whole rows count */
 const yenVal=v=>String(v).replace(/[,，円\s]/g,'');
@@ -4860,6 +4869,8 @@ $('mcard').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if
 [['f-start','startTime',0],['f-end','endTime',0],['f-odo1','odoStart',1],['f-odo2','odoEnd',1]].forEach(([id,key,num])=>{
   $(id).addEventListener('change',()=>{const v=$(id).value;day(cur)[key]=num?(v===''?null:Math.max(0,Math.round(+v))):v;persist(cur);render()});
 });
+$('kouchips').addEventListener('click',e=>{const b=e.target.closest('[data-kou]');if(!b)return;const d=day(cur);if(b.dataset.kou==='1')d.kou=1;else delete d.kou;persist(cur);render();
+  toast(d.kou?'この日は公出として、営収の61.5%（足切りなし）で計算します':'この日は所定の乗務として計算します',false)});
 [['f-sp','sp'],['f-ep','ep'],['f-car','car']].forEach(([id,key])=>{
   $(id).addEventListener('change',()=>{const v=$(id).value.trim().slice(0,40),d=day(cur);if(v)d[key]=v;else delete d[key];persist(cur);render()});
 });
