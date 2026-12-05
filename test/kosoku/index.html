@@ -179,7 +179,7 @@ body.mv-open{overflow:hidden}
 .mv-map svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
 .mv-z{position:absolute;right:8px;top:8px;display:grid;gap:6px}
 .mv-z .ib{background:color-mix(in srgb,var(--field) 92%,transparent);font-weight:700;font-size:15px;padding:0 6px}
-.mv-leg{position:absolute;left:8px;bottom:6px;right:8px;margin:0;font-size:11px;color:var(--muted);pointer-events:none}
+.mv-leg{position:absolute;left:6px;bottom:6px;right:auto;max-width:calc(100% - 12px);margin:0;font-size:11px;color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:8px;padding:3px 8px}
 .mv-panel{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
 .mv-panel::after{content:"";flex:0 0 calc(10px + env(safe-area-inset-bottom,0px))}
 .rchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.6em,1fr));gap:6px}
@@ -306,6 +306,13 @@ svg .icd.vd.to,svg .icd.vd.from{stroke:var(--ink)}
 .mres .btns .btn.pri{background:#fff;color:var(--sign);border-color:#fff}
 .mres .btns .btn.sm{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
 .mres.err .row2,.mres.err .btns,.mres.err details,.mres.err .row{display:none}
+svg .dot{fill:none;stroke-width:6;stroke-linecap:round}
+svg .dot.halo{stroke:var(--panel);stroke-width:9.5}
+#mp-all{pointer-events:none}
+svg .dot.v-ok{stroke:light-dark(#1f9d55,#3fc48c)}
+svg .dot.v-mid{stroke:light-dark(#d99a00,#f2c14e)}
+svg .dot.v-ng{stroke:light-dark(#d64545,#ff7b72)}
+svg .dot.v-na{stroke:var(--muted)}
 </style>
 </head>
 <body>
@@ -478,7 +485,7 @@ svg .icd.vd.to,svg .icd.vd.from{stroke:var(--ink)}
 
 <script>
 {
-const KVER='k6';
+const KVER='k7';
 const $=id=>document.getElementById(id);
 const pad2=n=>String(n).padStart(2,'0');
 const yen=n=>Math.round(n||0).toLocaleString('ja-JP');
@@ -809,7 +816,7 @@ if(!INCLAUDE&&SOLO&&!standalone){$('tip').hidden=false;$('tip').textContent='Saf
 else if(INCLAUDE){$('tip').hidden=false;$('tip').innerHTML='iPhoneのホーム画面から1回で開ける版：<a href="https://rymannio-debug.github.io/taxi-nippo/kosoku/" target="_blank" rel="noopener">rymannio-debug.github.io/taxi-nippo/kosoku/</a>（記録はiPhoneに保存。Claude版の記録は「記録のバックアップ」で移せます）'}
 if(!INCLAUDE&&SOLO&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-window.KK={formNow:()=>form(),refresh:()=>board(),needMore:(t)=>needMore(t),parseSpeech,jnum,capOf,shutoToll,shutoKm,monthOf,periodOf,backupText,restoreText,calc,recsNow:()=>recsNow(),pending:()=>pending};
+window.KK={padHide:()=>padHide(),formNow:()=>form(),refresh:()=>board(),needMore:(t)=>needMore(t),parseSpeech,jnum,capOf,shutoToll,shutoKm,monthOf,periodOf,backupText,restoreText,calc,recsNow:()=>recsNow(),pending:()=>pending};
 board();render();drawPhotos();startStore();
 }
 </script>
@@ -940,7 +947,7 @@ function baseSVG(mini){
   s+='<g>'+R.filter(r=>r.o).map(r=>{const a=r.b.main.a[0],q=P(a[1],a[2]);return '<circle class="org" data-o="1" cx="'+q[0].toFixed(2)+'" cy="'+q[1].toFixed(2)+'" r="1"/>'}).join('')+'</g>';
   const L=[[35.665,139.765,'首都高','sh',13],[35.63,139.765,'（除けない）','sh',11],[35.70,139.235,'圏央道','kn',12]].concat(R.filter(r=>!mini||!r.mi).map(r=>[r.lp[0],r.lp[1],r.lab,'rl'+(r.mi?' mi':''),r.mi?11:13]));
   s+='<g>'+L.map(l=>{const q=P(l[0],l[1]);return '<text class="lbl '+l[3]+'" data-px="'+l[4]+'" x="'+q[0].toFixed(2)+'" y="'+q[1].toFixed(2)+'" text-anchor="middle" dominant-baseline="middle">'+l[2]+'</text>'}).join('')+'</g>';
-  if(!mini)s+='<g id="mp-hit">'+R.map(r=>{const B=brOf(r);return Object.keys(B).map(k=>'<path class="hit" data-r="'+r.id+'" d="'+apath(B[k].a)+'" vector-effect="non-scaling-stroke"/>').join('')}).join('')+'</g><g id="mp-sel"></g>';
+  if(!mini)s+='<g id="mp-all"></g><g id="mp-hit">'+R.map(r=>{const B=brOf(r);return Object.keys(B).map(k=>'<path class="hit" data-r="'+r.id+'" d="'+apath(B[k].a)+'" vector-effect="non-scaling-stroke"/>').join('')}).join('')+'</g><g id="mp-sel"></g>';
   return s;
 }
 function scaleOf(svg,vb){const b=svg.getBoundingClientRect();return Math.min((b.width||360)/vb.w,(b.height||300)/vb.h)||1}
@@ -1058,19 +1065,20 @@ function plans(r,i){
     case 'joban':{const l={n:'常磐道 '+L+' → 三郷JCT',y:radY(r,c,null),d:'n',km:k};return [P_([l,shLeg('kahei')],'kahei')].concat(gxPlans(gxIdx('三郷JCT'),[l]))}
     case 'keiyo':return [P_(k<=33.2?[{n:'京葉道路 '+L+' → 篠崎',y:KYO(k),d:'',km:k}]:[{n:'館山道 '+L+' → 蘇我',y:nx(0,k-33.2),d:'n',km:Math.round((k-33.2)*10)/10},{n:'京葉道路 蘇我 → 篠崎',y:KYO(33.2),d:'',km:33.2}],'shinozaki')];
     case 'higashikanto':{const out=[P_([{n:'東関道 '+L+' → 高谷JCT',y:radY(r,c,null),d:'n',km:k},shLeg('kasai')],'kasai')];
-      if(k>16.7){const mi=r.ic.find(x=>clean(x.n)==='宮野木JCT');out.push(P_([{n:'東関道 '+L+' → 宮野木JCT',y:radY(r,c,mi),d:'n',km:Math.round((k-16.7)*10)/10},{n:'京葉道路 宮野木JCT → 篠崎',y:KYO(20.4),d:'',km:20.4}],'shinozaki'))}
+      if(k>16.65){const mi=r.ic.find(x=>clean(x.n)==='宮野木JCT'),kl={n:'京葉道路 宮野木JCT → 篠崎',y:KYO(20.4),d:'',km:20.4};
+        out.push(P_(k>16.75?[{n:'東関道 '+L+' → 宮野木JCT',y:radY(r,c,mi),d:'n',km:Math.round((k-16.7)*10)/10},kl]:[kl],'shinozaki'))}
       return out}
     case 'aqua':{const legs=[];if(k>23.75)legs.push({n:c.br+' '+L+' → 木更津JCT',y:nx(0,k-23.7),d:'n',km:Math.round((k-23.7)*10)/10});
       legs.push({n:'アクアライン '+(k>23.75?'木更津JCT':L)+' → 浮島JCT',y:800,d:'',km:Math.min(k,23.7)},shLeg('kuko'));
       return [P_(legs,'kuko','アクアラインは土日祝の上りの昼すぎ〜夜は料金が高くなります')]}
     case 'daisan':return [P_([{n:'第三京浜 '+L+' → 玉川',y:DSK(k),d:'',km:k}],'tamagawa')];
-    case 'yokoshin':{const a=Math.round((k-15.3)*10)/10;return [P_([{n:'横浜新道 '+L+' → 保土ヶ谷',y:YSN(a),d:'',km:a}].concat(DS),'tamagawa')]}
-    case 'yokoyoko':{const a=Math.round((k-19.8)*10)/10;return [P_([{n:'横横 '+L+' → 新保土ヶ谷',y:YYK(a),d:'',km:a},YS].concat(DS),'tamagawa')]}
+    case 'yokoshin':{const a=Math.round((k-15.3)*10)/10;return [P_((a>0?[{n:'横浜新道 '+L+' → 保土ヶ谷',y:YSN(a),d:'',km:a}]:[]).concat(DS),'tamagawa')]}
+    case 'yokoyoko':{const a=Math.round((k-19.8)*10)/10;return [P_((a>0?[{n:'横横 '+L+' → 新保土ヶ谷',y:YYK(a),d:'',km:a}]:[]).concat([YS],DS),'tamagawa')]}
     case 'hodogaya':return [P_([{n:'保土ヶ谷BP '+L+' → 横浜町田（無料）',y:0,d:'',km:Math.round((10.2-k)*10)/10},{n:'東名 横浜町田 → 東京',y:nx(19.7,0),d:'n',km:19.7}],'tokyo'),
       P_([{n:'保土ヶ谷BP '+L+' → 新保土ヶ谷（無料）',y:0,d:'',km:k},YS].concat(DS),'tamagawa')];
     case 'togane':return [P_([{n:'千葉東金道路 '+L+' → 千葉東JCT',y:TGN(k),d:'n',km:k},{n:'京葉道路 千葉東JCT → 篠崎',y:KYO(28.8),d:'',km:28.8}],'shinozaki')];
     case 'odaatsu':return [P_([{n:'小田原厚木道路 '+L+' → 厚木',y:null,d:'',km:k},{n:'東名 厚木 → 東京',y:nx(35,0),d:'n',km:35}],'tokyo')];
-    case 'seisho':return [P_([{n:'西湘バイパス '+L+' → 小田原西JCT',y:null,d:'',km:Math.round(Math.abs(20-k)*10)/10},{n:'小田原厚木道路 小田原西JCT → 厚木',y:null,d:'',km:31.9},{n:'東名 厚木 → 東京',y:nx(35,0),d:'n',km:35}],'tokyo')];
+    case 'seisho':return [P_([{n:'西湘バイパス '+L+' → 小田原西JCT',y:null,d:'',km:Math.round(Math.abs(20-k)*10)/10},{n:'小田原厚木道路 小田原西JCT → 厚木',y:null,d:'',km:31.9},{n:'東名 厚木 → 東京',y:nx(35,0),d:'n',km:35}],'tokyo',k<15.7?'大磯・二宮の辺りからは、小田原西JCTまで戻らずに小田原厚木道路の大磯IC・二宮ICから乗る方が近道です（この目安は小田原西JCTを回る道順）':'')];
     case 'honcho':return [P_([{n:'本町山中有料道路 '+L+' → 横須賀IC',y:null,d:'',km:k},{n:'横横 横須賀 → 新保土ヶ谷',y:YYK(22.5),d:'',km:22.5},YS].concat(DS),'tamagawa')];
     case 'kanazawa':return [P_([{n:'横横 釜利谷線 釜利谷JCT → 並木',y:null,d:'',km:4.2},shLeg('kuko2')],'kuko2')];
   }
@@ -1085,7 +1093,8 @@ const night=()=>S.night!=null?S.night:(h=>h<4)(new Date().getHours());
 const legY=l=>l.y==null?null:night()?(l.d==='n'?r10(l.y*0.7):l.d==='s'?r10(l.y*0.8):l.y):l.y;
 function sumPlan(p){let t=0,part=false,km=0;for(const l of p.legs){const y=legY(l);if(y==null)part=true;else t+=y;km+=l.km||0}return {t,part,km:Math.round(km*10)/10,p}}
 /* 営業区域に入るまでのいちばん安い道順 */
-function best(r,i){let b=null;for(const p of plans(r,i)){const s=sumPlan(p);if(!b||s.t<b.t)b=s}return b}
+const BC=new Map();let BCn=null;
+function best(r,i){const n=night();if(BCn!==n){BC.clear();BCn=n}const key=r.id+':'+i;if(BC.has(key))return BC.get(key);let b=null;for(const p of plans(r,i)){const s=sumPlan(p);if(!b||s.t<b.t)b=s}BC.set(key,b);return b}
 /* 降りる所を選んだときの1区間 */
 function custom(r,i,off){
   if(r.gx){const d=gxDist(r,i,off.i);if(!d||d.err)return {err:'表から出せない組み合わせです'};const ks=GK(r);return sumPlan({legs:[{n:'外環 '+ks[i]+' → '+ks[off.i],y:nx(d.d,0),d:'n',km:d.d}]})}
@@ -1097,7 +1106,7 @@ function custom(r,i,off){
 function estOf(r,i){return S.off&&r.id===S.rid&&i===S.on?custom(r,i,S.off):best(r,i)}
 /* 判断：今の営収の上限とくらべる（目安なので±150円は「ギリギリ」） */
 function capNow(){const f=window.KK&&KK.formNow?KK.formNow():null;return f&&f.sales?KK.calc(f).cap:null}
-function judge(e){if(!e||e.err)return null;const cap=capNow();if(cap==null)return {c:'na',t:'営収を入れると、乗るかどうかの判断が出ます'};
+function judge(e){if(!e||e.err)return null;if(!e.p.legs.length)return {c:'ok',t:'高速代はかかりません（すぐ営業区域の出口です）',more:0,m:0};const cap=capNow();if(cap==null)return {c:'na',t:'営収を入れると、乗るかどうかの判断が出ます'};
   const m=cap-e.t;let c=m>=150?'ok':m>=-150?'mid':'ng';if(e.part&&c==='ok')c='mid';
   const more=m<0&&KK.needMore?KK.needMore(e.t):0;
   const t=c==='ok'?'乗ってOK：全額会社負担の見込み（上限まであと '+yn(m)+'円）':c==='mid'?(m>=0?'ギリギリ：上限まであと '+yn(m)+'円':'ギリギリ：約'+yn(-m)+'円 自己負担になるかも'):'自己負担 約'+yn(-m)+'円';
@@ -1114,10 +1123,7 @@ function drawSel(s){const g=$('mp-sel');if(!g)return;s=s||scaleOf(svg,vb);
   svg.querySelectorAll('.rt').forEach(p=>{p.classList.toggle('dim',!!S.rid&&p.dataset.rt!==S.rid);p.classList.toggle('sel',p.dataset.rt===S.rid)});
   const r=cur(),st=$('mv-step');
   st.className='mv-step '+(r?S.pick:'');st.textContent=!r?'帰りに乗るIC（点）か路線を押す':S.pick==='off'?'降りる所を押す':'帰りに乗るICを押す';
-  let h='',lab='';const R6=6/s,R3=Math.max(2.2,Math.min(4.5,s*.9))/s,HIT=16/s,fs=12/s,off=8/s,boxes=[];
-  /* 全部のIC：色で判断（緑＝乗ってOK、黄＝ギリギリ、赤＝自己負担） */
-  for(const rr of R){if(rr.id===S.rid)continue;const names=rr.gx?GK(rr):rr.ic.map(c=>c.n);
-    names.forEach((n,i)=>{const q=rr.gx?gxXY(rr,n):icXY(rr,i),j=judge(best(rr,i));h+='<circle class="vd v-'+(j?j.c:'na')+'" cx="'+q[0].toFixed(3)+'" cy="'+q[1].toFixed(3)+'" r="'+R3.toFixed(3)+'"/>'})}
+  let h='',lab='';const R6=6/s,HIT=16/s,fs=12/s,off=8/s,boxes=[];
   if(!r){g.innerHTML=h;return}
   const tw=t=>[...t].reduce((w,c)=>w+(c.charCodeAt(0)<256?.56:1),0)*fs;
   const place=(x,y,dx,dy,t,cls,must)=>{const w=tw(t),hh=fs*1.25;
@@ -1137,6 +1143,11 @@ function drawSel(s){const g=$('mp-sel');if(!g)return;s=s||scaleOf(svg,vb);
   items.forEach(it=>{h+='<circle class="ich" data-i="'+it.i+'" cx="'+it.q[0].toFixed(3)+'" cy="'+it.q[1].toFixed(3)+'" r="'+HIT.toFixed(3)+'"/>'});
   g.innerHTML=h+lab}
 
+/* 全部のIC：色で判断（緑＝乗ってOK、黄＝ギリギリ、赤＝自己負担）。点は地図を大きくしても同じ大きさ */
+function drawAll(){const g=$('mp-all');if(!g)return;let h='';
+  for(const rr of R){if(rr.id===S.rid)continue;const names=rr.gx?GK(rr):rr.ic.map(c=>c.n);
+    names.forEach((n,i)=>{const q=rr.gx?gxXY(rr,n):icXY(rr,i),j=judge(best(rr,i));const d='d="M'+q[0].toFixed(2)+' '+q[1].toFixed(2)+'h0.01"';h+='<path class="dot halo" vector-effect="non-scaling-stroke" '+d+'/><path class="dot v-'+(j?j.c:'na')+'" vector-effect="non-scaling-stroke" '+d+'/>'})}
+  g.innerHTML=h}
 /* ---- the panel ---- */
 function chips(){$('rchips').innerHTML=R.map(r=>'<button type="button" data-id="'+r.id+'" class="'+(r.mi?'mi':'')+'" aria-pressed="'+(r.id===S.rid)+'"><b>'+r.lab+'</b><small>'+esc(r.go)+'</small></button>').join('')}
 $('rchips').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)pickRoute(b.dataset.id)});
@@ -1155,7 +1166,7 @@ function renderCap(){const f=KK.formNow(),cap=capNow(),b=$('tl-cap');
 function render(){
   renderCap();$('tl-night').checked=night();
   const r=cur();$('jr-sel').hidden=!r;$('mv-sub').textContent=r?r.n:'';
-  if(!r){$('jr-pick').hidden=false;chips();$('mr').hidden=true;drawSel();renderSum();return}
+  if(!r){$('jr-pick').hidden=false;chips();$('mr').hidden=true;drawAll();drawSel();renderSum();return}
   $('jr-name').textContent=r.n;$('jr-note').textContent=r.note;
   $('ff-n').textContent=S.on!=null?(r.gx?GK(r)[S.on]:label(r.ic[S.on])):'押して選ぶ';$('ff-s').textContent='';
   $('ft-n').textContent=offName();$('ft-s').textContent=offSub();
@@ -1185,7 +1196,7 @@ function render(){
       const km=S.rt?Math.round(e.km*20)/10:e.km;$('mr-jg').innerHTML=f1(km)+'<small>km</small>';$('mr-jgs').textContent=S.rt?'行きも高速（往復）':'帰りだけ';
       const done=S.added===keyNow();$('mr-add').disabled=done||!e.km;$('mr-add').textContent=done?'足しました':'合計に足す'}}
   $('mr-ow').setAttribute('aria-pressed',!S.rt);$('mr-rt').setAttribute('aria-pressed',S.rt);
-  drawSel();renderSum()}
+  drawAll();drawSel();renderSum()}
 function result(){const r=cur();if(!r||S.on==null)return null;const e=estOf(r,S.on);if(!e)return null;if(e.err)return {err:e.err};
   const km=S.rt?Math.round(e.km*20)/10:e.km;return {t:e.t,part:e.part,km,d:e.km,legs:e.p.legs,judge:judge(e),text:r.lab+' '+$('ff-n').textContent+(S.rt?'⇄':'→')+offName()+(S.rt?'（往復）':'')}}
 $('jr-list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;
@@ -1217,7 +1228,7 @@ $('ms-memo').addEventListener('click',()=>{if(!SUM.length)return;let t=SUM.lengt
 
 /* ---- open and close ---- */
 let lastFocus=null;
-function open(){lastFocus=document.activeElement;$('mv').hidden=false;document.body.classList.add('mv-open');
+function open(){if(!$('pad').hidden&&KK.padHide)KK.padHide();lastFocus=document.activeElement;$('mv').hidden=false;document.body.classList.add('mv-open');
   requestAnimationFrame(()=>{if(S.rid)setVB(fitBox(bbox(routePts(cur())),.2));else setVB(fitBox(FULL,0));render()});$('mv-close').focus()}
 function close(){$('mv').hidden=true;document.body.classList.remove('mv-open');if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch(e){}}
 $('mp-open').addEventListener('click',open);$('b-map').addEventListener('click',open);$('mv-close').addEventListener('click',close);
