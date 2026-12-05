@@ -387,7 +387,7 @@ svg .icd.vd.to,svg .icd.vd.from{stroke:var(--ink)}
 
 <div class="band" id="jg-band" style="padding-top:0"><div class="wrap">
   <h2>帰りの高速道路マップ</h2>
-  <p class="hint" style="margin:0 0 10px">帰りに乗るICを選ぶと、江東営業所の近く（首都高の錦糸町）までの高速代の目安と、今日の会社負担の上限で足りるか（乗る・乗らない）が出ます。乗務距離（上限365km）から除ける距離も、研修マニュアル27〜28ページの表で出ます。</p>
+  <p class="hint" style="margin:0 0 10px">帰りに乗るICを選ぶと、営業区域（23区・武蔵野市・三鷹市）に入る最初の出口までの高速代の目安と、今日の会社負担の上限で足りるか（乗る・乗らない）が出ます。乗務距離（上限365km）から除ける距離も、研修マニュアル27〜28ページの表で出ます。</p>
   <button type="button" class="mprev" id="mp-open"><svg id="map-mini" aria-hidden="true"></svg><span class="go">マップを開いて、帰りに乗るICを選ぶ<span aria-hidden="true">›</span></span></button>
 </div></div>
 
@@ -440,7 +440,7 @@ svg .icd.vd.to,svg .icd.vd.from{stroke:var(--ink)}
       <div class="icl" id="jr-list"></div>
       <p class="hint" style="margin:0">● 緑＝乗ってOK（全額会社負担の見込み）　● 黄＝ギリギリ　● 赤＝自己負担　―：表から出せない</p>
       <details class="nt"><summary>この路線の数え方</summary><p class="hint" id="jr-note"></p></details>
-      <details class="nt"><summary>高速代の目安の出し方</summary><p class="hint">錦糸町（江東営業所の近く）で首都高を降りるとして、いちばん安い道順で計算します。NEXCOの高速は（150円＋1kmあたり29.52円〔大都市近郊区間〕・24.6円〔その先・圏央道〕）×1.1、首都高は（150円＋1kmあたり32.472円）×1.1（300〜2,130円）。京葉道路・第三京浜・横浜新道・横横・千葉東金は全線の料金を距離で割った目安です。深夜割引（0〜4時）はNEXCO3割引（京葉道路・第三京浜・横浜新道・横横・アクアラインを除く）、首都高2割引。NEXCOの深夜割引は2026年度内に「22〜5時に走った分だけ」に変わる予定です。目安なので、上限との差が150円以内は「ギリギリ」にしています。</p></details>
+      <details class="nt"><summary>高速代の目安の出し方</summary><p class="hint">営業区域（23区・武蔵野市・三鷹市）に入って最初に降りられる出口まで（東名は東京IC、中央道は高井戸IC、関越は練馬IC、京葉道路は篠崎IC、第三京浜は玉川IC、外環は大泉IC、首都高は上りで降りられる扇大橋・加平・葛西・空港中央）、いちばん安い道順で計算します。NEXCOの高速は（150円＋1kmあたり29.52円〔大都市近郊区間〕・24.6円〔その先・圏央道〕）×1.1、首都高は（150円＋1kmあたり32.472円）×1.1（300〜2,130円）。京葉道路・第三京浜・横浜新道・横横・千葉東金は全線の料金を距離で割った目安です。深夜割引（0〜4時）はNEXCO3割引（京葉道路・第三京浜・横浜新道・横横・アクアラインを除く）、首都高2割引。NEXCOの深夜割引は2026年度内に「22〜5時に走った分だけ」に変わる予定です。目安なので、上限との差が150円以内は「ギリギリ」にしています。</p></details>
     </div>
     <div class="msum" id="ms" hidden>
       <h3>除ける距離の合計<b class="num" id="ms-k"></b></h3>
@@ -478,7 +478,7 @@ svg .icd.vd.to,svg .icd.vd.from{stroke:var(--ink)}
 
 <script>
 {
-const KVER='k5';
+const KVER='k6';
 const $=id=>document.getElementById(id);
 const pad2=n=>String(n).padStart(2,'0');
 const yen=n=>Math.round(n||0).toLocaleString('ja-JP');
@@ -988,7 +988,7 @@ const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.s
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
 svg.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false;return}
   const t=e.target.closest('[data-i],[data-o],[data-r]');if(!t)return;
-  if(t.dataset.i!=null)pickIC(+t.dataset.i);else if(t.dataset.o!=null){if(S.pick==='off')pickOff({o:+t.dataset.o})}else if(t.dataset.r!==S.rid)pickRoute(t.dataset.r)},true);
+  if(t.dataset.i!=null)pickIC(+t.dataset.i);else if(t.dataset.r!==S.rid)pickRoute(t.dataset.r)},true);
 
 /* ---- 首都圏に帰る：乗るICを選ぶと、帰りの高速代の目安・判断・除ける距離が出る ---- */
 const KEY='kiro-kosoku-jogai-v1';
@@ -1021,9 +1021,12 @@ const r10=x=>Math.round(x/10)*10;
 const nx=(sub,rur)=>r10((150+29.52*sub+24.6*(rur||0))*1.1);
 const shY=km=>Math.min(2130,Math.max(300,r10((32.472*km+150)*1.1)));
 const pro=(full,len,k,min)=>Math.max(min||100,r10(full*k/len));
-/* 首都高の入口（接続部）から錦糸町までの料金距離の目安（km） */
-const SH={yoga:['用賀',23.6],takaido:['高井戸',22.6],kawaguchi:['川口JCT',26.0],misato:['三郷JCT',19.5],shinozaki:['一之江',7.9],koya:['高谷JCT',20.3],ukishima:['川崎浮島JCT',24.6],bijogi:['美女木JCT',29.0],yogaIn:['用賀入口',23.3],namiki:['並木',56]};
-const shLeg=key=>({n:'首都高 '+SH[key][0]+' → 錦糸町',y:shY(SH[key][1]),d:'s',km:0});
+/* 営業区域（23区・武蔵野市・三鷹市）に入って最初に降りられる出口。首都高は上り方向に出口がある所、料金距離は目安（km） */
+const EX={tokyo:['東京IC','世田谷区'],takaido:['高井戸IC','杉並区'],nerima:['練馬IC','練馬区'],shinozaki:['篠崎IC','江戸川区'],tamagawa:['玉川IC','世田谷区'],oizumi:['大泉IC','練馬区'],
+  ogi:['首都高 扇大橋','足立区','川口JCT',12.4],kahei:['首都高 加平','足立区','三郷JCT',7.5],kasai:['首都高 葛西','江戸川区','高谷JCT',9.9],kuko:['首都高 空港中央','大田区','川崎浮島JCT',4.2],kuko2:['首都高 空港中央','大田区','並木',29]};
+const exN=k=>EX[k][0]+'（'+EX[k][1]+'）';
+const shLeg=key=>({n:'首都高 '+EX[key][2]+' → '+EX[key][0].replace('首都高 ',''),y:shY(EX[key][3]),d:'s',km:0});
+const P_=(legs,ex,note)=>({legs,ex,note});
 const SUBEND={tomei:35.0,chuo:25.8,kanetsu:39.4,tohoku:33.4,joban:30.3,higashikanto:44.9};
 const KYO=k=>pro(870,36.7,k,130),DSK=k=>pro(390,16.4,k),YSN=k=>pro(320,9.0,k),YYK=k=>pro(950,33.9,k),TGN=k=>pro(410,16.1,k);
 const isKen=b=>b.indexOf('圏央道')===0;
@@ -1034,43 +1037,42 @@ function radY(r,A,B,col){col=col||0;const lim=(SUBEND[r.id]!=null?SUBEND[r.id]:I
   return nx(sub,(hi-lo-sub)+Math.abs(a.e-b.e))}
 const GX=()=>RI.gaikan;
 const gxIdx=n=>GK(GX()).indexOf(n);
-/* 外環のある所（fi）から首都高への出口を全部ためす */
+/* 外環のある所（fi）から営業区域への出口を全部ためす */
 function gxPlans(fi,pre){const G=GX(),ks=GK(G),out=[];
-  for(const [n,key] of [['美女木JCT','bijogi'],['川口JCT','kawaguchi'],['三郷JCT','misato'],['京葉JCT','keiyo'],['高谷JCT','koya']]){
+  for(const [n,key] of [['大泉JCT','oizumi'],['川口JCT','ogi'],['三郷JCT','kahei'],['京葉JCT','shinozaki'],['高谷JCT','kasai']]){
     const e=ks.indexOf(n),legs=pre.slice();
-    if(e!==fi){const d=gxDist(G,fi,e);if(!d||d.err)continue;legs.push({n:'外環 '+ks[fi]+' → '+n,y:nx(d.d,0),d:'n',km:d.d})}
-    if(key==='keiyo'){legs.push({n:'京葉道路 京葉JCT → 篠崎',y:KYO(2.2),d:'',km:2.2});legs.push(shLeg('shinozaki'))}else legs.push(shLeg(key));
-    out.push({legs})}
+    if(e!==fi){const d=gxDist(G,fi,e);if(!d||d.err)continue;legs.push({n:'外環 '+ks[fi]+' → '+(key==='oizumi'?'大泉':n),y:nx(d.d,0),d:'n',km:d.d})}
+    if(key==='shinozaki')legs.push({n:'京葉道路 京葉JCT → 篠崎',y:KYO(2.2),d:'',km:2.2});else if(key!=='oizumi')legs.push(shLeg(key));
+    out.push(P_(legs,key))}
   return out}
-/* このICから乗って、錦糸町（江東営業所の近く）まで高速で帰る道順の候補 */
+/* このICから乗って、23区・武蔵野市・三鷹市に入る所まで高速で帰る道順の候補 */
 function plans(r,i){
   if(r.gx)return gxPlans(i,[]);
   const c=r.ic[i],L=clean(c.n),k=c.k[0];
+  const DS=[{n:'第三京浜 保土ヶ谷 → 玉川',y:DSK(15.3),d:'',km:15.3}],YS={n:'横浜新道 新保土ヶ谷 → 保土ヶ谷',y:YSN(4.5),d:'',km:4.5};
   switch(r.id){
-    case 'tomei':return [{legs:[{n:'東名 '+L+' → 東京',y:radY(r,c,null),d:'n',km:k},shLeg('yoga')]}];
-    case 'chuo':return [{legs:[{n:'中央道 '+L+' → 高井戸',y:radY(r,c,null),d:'n',km:k},shLeg('takaido')]}];
-    case 'tohoku':{const l={n:'東北道 '+L+' → 川口JCT',y:radY(r,c,null),d:'n',km:k};return [{legs:[l,shLeg('kawaguchi')]}].concat(gxPlans(gxIdx('川口JCT'),[l]))}
-    case 'joban':{const l={n:'常磐道 '+L+' → 三郷JCT',y:radY(r,c,null),d:'n',km:k};return [{legs:[l,shLeg('misato')]}].concat(gxPlans(gxIdx('三郷JCT'),[l]))}
-    case 'kanetsu':{if(c.k[1]==null)return gxPlans(gxIdx('大泉JCT'),[]);const l={n:'関越 '+L+' → 大泉JCT',y:radY(r,c,null,1),d:'n',km:c.k[1]};return gxPlans(gxIdx('大泉JCT'),[l])}
-    case 'keiyo':{const legs=k<=33.2?[{n:'京葉道路 '+L+' → 篠崎',y:KYO(k),d:'',km:k}]:[{n:'館山道 '+L+' → 蘇我',y:nx(0,k-33.2),d:'n',km:Math.round((k-33.2)*10)/10},{n:'京葉道路 蘇我 → 篠崎',y:KYO(33.2),d:'',km:33.2}];
-      return [{legs:legs.concat([shLeg('shinozaki')])}]}
-    case 'higashikanto':{const out=[{legs:[{n:'東関道 '+L+' → 高谷JCT',y:radY(r,c,null),d:'n',km:k},shLeg('koya')]}];
-      if(k>16.7){const mi=r.ic.find(x=>clean(x.n)==='宮野木JCT'),km2=Math.round((k-16.7)*10)/10;
-        out.push({legs:[{n:'東関道 '+L+' → 宮野木JCT',y:radY(r,c,mi),d:'n',km:km2},{n:'京葉道路 宮野木JCT → 篠崎',y:KYO(20.4),d:'',km:20.4},shLeg('shinozaki')]})}
+    case 'tomei':return [P_([{n:'東名 '+L+' → 東京',y:radY(r,c,null),d:'n',km:k}],'tokyo')];
+    case 'chuo':return [P_([{n:'中央道 '+L+' → 高井戸',y:radY(r,c,null),d:'n',km:k}],'takaido')];
+    case 'kanetsu':return [P_([{n:'関越 '+L+' → 練馬',y:radY(r,c,null),d:'n',km:k}],'nerima')];
+    case 'tohoku':{const l={n:'東北道 '+L+' → 川口JCT',y:radY(r,c,null),d:'n',km:k};return [P_([l,shLeg('ogi')],'ogi','首都高川口線の上りは、加賀・鹿浜橋では降りられません')].concat(gxPlans(gxIdx('川口JCT'),[l]))}
+    case 'joban':{const l={n:'常磐道 '+L+' → 三郷JCT',y:radY(r,c,null),d:'n',km:k};return [P_([l,shLeg('kahei')],'kahei')].concat(gxPlans(gxIdx('三郷JCT'),[l]))}
+    case 'keiyo':return [P_(k<=33.2?[{n:'京葉道路 '+L+' → 篠崎',y:KYO(k),d:'',km:k}]:[{n:'館山道 '+L+' → 蘇我',y:nx(0,k-33.2),d:'n',km:Math.round((k-33.2)*10)/10},{n:'京葉道路 蘇我 → 篠崎',y:KYO(33.2),d:'',km:33.2}],'shinozaki')];
+    case 'higashikanto':{const out=[P_([{n:'東関道 '+L+' → 高谷JCT',y:radY(r,c,null),d:'n',km:k},shLeg('kasai')],'kasai')];
+      if(k>16.7){const mi=r.ic.find(x=>clean(x.n)==='宮野木JCT');out.push(P_([{n:'東関道 '+L+' → 宮野木JCT',y:radY(r,c,mi),d:'n',km:Math.round((k-16.7)*10)/10},{n:'京葉道路 宮野木JCT → 篠崎',y:KYO(20.4),d:'',km:20.4}],'shinozaki'))}
       return out}
     case 'aqua':{const legs=[];if(k>23.75)legs.push({n:c.br+' '+L+' → 木更津JCT',y:nx(0,k-23.7),d:'n',km:Math.round((k-23.7)*10)/10});
-      legs.push({n:'アクアライン '+(k>23.75?'木更津JCT':L)+' → 浮島JCT',y:800,d:'',km:Math.min(k,23.7)},shLeg('ukishima'));
-      return [{legs,note:'アクアラインは土日祝の上りの昼すぎ〜夜は料金が高くなります'}]}
-    case 'daisan':return [{legs:[{n:'第三京浜 '+L+' → 玉川',y:DSK(k),d:'',km:k},shLeg('yogaIn')],note:'玉川で降りて環八を通り、用賀から首都高に乗る道順'}];
-    case 'yokoshin':{const a=Math.round((k-15.3)*10)/10;return [{legs:[{n:'横浜新道 '+L+' → 保土ヶ谷',y:YSN(a),d:'',km:a},{n:'第三京浜 保土ヶ谷 → 玉川',y:DSK(15.3),d:'',km:15.3},shLeg('yogaIn')],note:'第三京浜の玉川で降りて環八を通り、用賀から首都高に乗る道順'}]}
-    case 'yokoyoko':{const a=Math.round((k-19.8)*10)/10;return [{legs:[{n:'横横 '+L+' → 新保土ヶ谷',y:YYK(a),d:'',km:a},{n:'横浜新道 新保土ヶ谷 → 保土ヶ谷',y:YSN(4.5),d:'',km:4.5},{n:'第三京浜 保土ヶ谷 → 玉川',y:DSK(15.3),d:'',km:15.3},shLeg('yogaIn')],note:'横浜新道・第三京浜を通って玉川で降り、用賀から首都高に乗る道順'}]}
-    case 'hodogaya':return [{legs:[{n:'保土ヶ谷BP '+L+' → 横浜町田（無料）',y:0,d:'',km:Math.round((10.2-k)*10)/10},{n:'東名 横浜町田 → 東京',y:nx(19.7,0),d:'n',km:19.7},shLeg('yoga')]},
-      {legs:[{n:'保土ヶ谷BP '+L+' → 新保土ヶ谷（無料）',y:0,d:'',km:k},{n:'横浜新道 新保土ヶ谷 → 保土ヶ谷',y:YSN(4.5),d:'',km:4.5},{n:'第三京浜 保土ヶ谷 → 玉川',y:DSK(15.3),d:'',km:15.3},shLeg('yogaIn')],note:'玉川で降りて環八を通り、用賀から首都高に乗る道順'}];
-    case 'togane':return [{legs:[{n:'千葉東金道路 '+L+' → 千葉東JCT',y:TGN(k),d:'n',km:k},{n:'京葉道路 千葉東JCT → 篠崎',y:KYO(28.8),d:'',km:28.8},shLeg('shinozaki')]}];
-    case 'odaatsu':return [{legs:[{n:'小田原厚木道路 '+L+' → 厚木',y:null,d:'',km:k},{n:'東名 厚木 → 東京',y:nx(35,0),d:'n',km:35},shLeg('yoga')]}];
-    case 'seisho':return [{legs:[{n:'西湘バイパス '+L+' → 小田原西JCT',y:null,d:'',km:Math.round(Math.abs(20-k)*10)/10},{n:'小田原厚木道路 小田原西JCT → 厚木',y:null,d:'',km:31.9},{n:'東名 厚木 → 東京',y:nx(35,0),d:'n',km:35},shLeg('yoga')]}];
-    case 'honcho':return [{legs:[{n:'本町山中有料道路 '+L+' → 横須賀IC',y:null,d:'',km:k},{n:'横横 横須賀 → 新保土ヶ谷',y:YYK(22.5),d:'',km:22.5},{n:'横浜新道 新保土ヶ谷 → 保土ヶ谷',y:YSN(4.5),d:'',km:4.5},{n:'第三京浜 保土ヶ谷 → 玉川',y:DSK(15.3),d:'',km:15.3},shLeg('yogaIn')]}];
-    case 'kanazawa':return [{legs:[{n:'横横 釜利谷線 釜利谷JCT → 並木',y:null,d:'',km:4.2},shLeg('namiki')]}];
+      legs.push({n:'アクアライン '+(k>23.75?'木更津JCT':L)+' → 浮島JCT',y:800,d:'',km:Math.min(k,23.7)},shLeg('kuko'));
+      return [P_(legs,'kuko','アクアラインは土日祝の上りの昼すぎ〜夜は料金が高くなります')]}
+    case 'daisan':return [P_([{n:'第三京浜 '+L+' → 玉川',y:DSK(k),d:'',km:k}],'tamagawa')];
+    case 'yokoshin':{const a=Math.round((k-15.3)*10)/10;return [P_([{n:'横浜新道 '+L+' → 保土ヶ谷',y:YSN(a),d:'',km:a}].concat(DS),'tamagawa')]}
+    case 'yokoyoko':{const a=Math.round((k-19.8)*10)/10;return [P_([{n:'横横 '+L+' → 新保土ヶ谷',y:YYK(a),d:'',km:a},YS].concat(DS),'tamagawa')]}
+    case 'hodogaya':return [P_([{n:'保土ヶ谷BP '+L+' → 横浜町田（無料）',y:0,d:'',km:Math.round((10.2-k)*10)/10},{n:'東名 横浜町田 → 東京',y:nx(19.7,0),d:'n',km:19.7}],'tokyo'),
+      P_([{n:'保土ヶ谷BP '+L+' → 新保土ヶ谷（無料）',y:0,d:'',km:k},YS].concat(DS),'tamagawa')];
+    case 'togane':return [P_([{n:'千葉東金道路 '+L+' → 千葉東JCT',y:TGN(k),d:'n',km:k},{n:'京葉道路 千葉東JCT → 篠崎',y:KYO(28.8),d:'',km:28.8}],'shinozaki')];
+    case 'odaatsu':return [P_([{n:'小田原厚木道路 '+L+' → 厚木',y:null,d:'',km:k},{n:'東名 厚木 → 東京',y:nx(35,0),d:'n',km:35}],'tokyo')];
+    case 'seisho':return [P_([{n:'西湘バイパス '+L+' → 小田原西JCT',y:null,d:'',km:Math.round(Math.abs(20-k)*10)/10},{n:'小田原厚木道路 小田原西JCT → 厚木',y:null,d:'',km:31.9},{n:'東名 厚木 → 東京',y:nx(35,0),d:'n',km:35}],'tokyo')];
+    case 'honcho':return [P_([{n:'本町山中有料道路 '+L+' → 横須賀IC',y:null,d:'',km:k},{n:'横横 横須賀 → 新保土ヶ谷',y:YYK(22.5),d:'',km:22.5},YS].concat(DS),'tamagawa')];
+    case 'kanazawa':return [P_([{n:'横横 釜利谷線 釜利谷JCT → 並木',y:null,d:'',km:4.2},shLeg('kuko2')],'kuko2')];
   }
   return []}
 /* 途中のICで降りるとき（その区間だけ） */
@@ -1082,15 +1084,12 @@ function segY(r,A,B){switch(r.id){case 'tomei':case 'chuo':case 'tohoku':case 'j
 const night=()=>S.night!=null?S.night:(h=>h<4)(new Date().getHours());
 const legY=l=>l.y==null?null:night()?(l.d==='n'?r10(l.y*0.7):l.d==='s'?r10(l.y*0.8):l.y):l.y;
 function sumPlan(p){let t=0,part=false,km=0;for(const l of p.legs){const y=legY(l);if(y==null)part=true;else t+=y;km+=l.km||0}return {t,part,km:Math.round(km*10)/10,p}}
-/* 錦糸町まで帰るいちばん安い道順 */
+/* 営業区域に入るまでのいちばん安い道順 */
 function best(r,i){let b=null;for(const p of plans(r,i)){const s=sumPlan(p);if(!b||s.t<b.t)b=s}return b}
 /* 降りる所を選んだときの1区間 */
 function custom(r,i,off){
   if(r.gx){const d=gxDist(r,i,off.i);if(!d||d.err)return {err:'表から出せない組み合わせです'};const ks=GK(r);return sumPlan({legs:[{n:'外環 '+ks[i]+' → '+ks[off.i],y:nx(d.d,0),d:'n',km:d.d}]})}
   const c=r.ic[i];
-  if(off.o!=null){const v=c.k[0];if(v==null)return {err:'表から出せない組み合わせです'};
-    const y=['tomei','chuo','kanetsu'].includes(r.id)?radY(r,c,null):r.id==='keiyo'?(v<=33.2?KYO(v):null):r.id==='daisan'?DSK(v):null;
-    return sumPlan({legs:[{n:r.lab+' '+clean(c.n)+' → '+r.cols[0][1],y,d:r.id==='keiyo'||r.id==='daisan'?'':'n',km:v}]})}
   const B=r.ic[off.i];if(off.i===i)return null;if(!okPair(r,c,B))return {err:'本線の先と乗り継ぎ先なので、表から出せません'};
   let km=null;for(let j=0;j<r.cols.length;j++)if(c.k[j]!=null&&B.k[j]!=null){km=Math.round(Math.abs(c.k[j]-B.k[j])*10)/10;break}
   if(km==null)return {err:'表から出せない組み合わせです'};const s=segY(r,c,B);
@@ -1133,7 +1132,7 @@ function drawSel(s){const g=$('mp-sel');if(!g)return;s=s||scaleOf(svg,vb);
     items.push({i,q,dx,dy,t,on:isOn||isOff,cls:isOn?' on':isOff?' fr':''});
     h+='<circle class="icd vd v-'+(j?j.c:'na')+(isOn?' to':'')+(isOff?' from':'')+'" cx="'+q[0].toFixed(3)+'" cy="'+q[1].toFixed(3)+'" r="'+(isOn||isOff?R6*1.4:R6).toFixed(3)+'" stroke-width="'+(2.5/s).toFixed(3)+'"/>'});
   if(!r.gx){const a=r.b.main.a[0],q=P(a[1],a[2]),isO=!!S.off&&S.off.o===0;h+='<circle class="icd org0'+(isO?' from':'')+'" cx="'+q[0].toFixed(3)+'" cy="'+q[1].toFixed(3)+'" r="'+R6.toFixed(3)+'" stroke-width="'+(2.5/s).toFixed(3)+'"/>';
-    place(q[0],q[1],.7,-.7,(isO?'降 ':'')+r.cols[0][1]+(r.o?'（首都圏側）':''),' fr',true);if(r.ox)h+='<circle class="ich" data-o="0" cx="'+q[0].toFixed(3)+'" cy="'+q[1].toFixed(3)+'" r="'+HIT.toFixed(3)+'"/>'}
+    place(q[0],q[1],.7,-.7,r.cols[0][1]+(r.o?'（都内側）':''),' fr',true)}
   items.sort((a,b)=>(b.on-a.on)||(a.i-b.i)).forEach(it=>place(it.q[0],it.q[1],it.dx,it.dy,it.t,it.cls,it.on));
   items.forEach(it=>{h+='<circle class="ich" data-i="'+it.i+'" cx="'+it.q[0].toFixed(3)+'" cy="'+it.q[1].toFixed(3)+'" r="'+HIT.toFixed(3)+'"/>'});
   g.innerHTML=h+lab}
@@ -1148,8 +1147,8 @@ function search(){const q=$('jr-q').value.normalize('NFKC').replace(/\s/g,''),bo
 $('jr-q').addEventListener('input',search);
 $('jr-qr').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;pickRoute(b.dataset.r);pickOn(+b.dataset.i)});
 const btn=(k,name,sub,val,cls,dis,v)=>'<button type="button" data-k="'+k+'" class="'+(cls||'')+'"'+(dis?' disabled':'')+'>'+(v?'<i class="vdot v-'+v+'"></i>':'')+'<span>'+esc(name)+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+(val?'<b class="num">'+esc(val)+'</b>':'')+'</button>';
-function offName(){const r=cur();if(!r)return '';if(!S.off)return '錦糸町';if(S.off.o!=null)return r.cols[S.off.o][1];return r.gx?GK(r)[S.off.i]:label(r.ic[S.off.i])}
-function offSub(){const r=cur();if(!r)return '';if(!S.off){const e=S.on!=null?best(r,S.on):null;return e?e.p.legs[e.p.legs.length-1].n.replace(/^首都高 | → 錦糸町$/g,'')+'から首都高で':'首都高で江東営業所の近くまで'}return '一般道で帰る'}
+function offName(){const r=cur();if(!r)return '';if(!S.off){const e=S.on!=null?best(r,S.on):null;return e?exN(e.p.ex):'23区・武蔵野・三鷹'}return r.gx?GK(r)[S.off.i]:label(r.ic[S.off.i])}
+function offSub(){if(S.off)return '途中で降りて一般道';return '23区・武蔵野市・三鷹市に入って最初の出口'}
 function renderCap(){const f=KK.formNow(),cap=capNow(),b=$('tl-cap');
   if(cap==null){b.innerHTML='<span>営収が入っていません</span><button type="button" class="btn sm" id="tl-sales">営収を入れる</button>';$('tl-sales').onclick=()=>{close();$('f-sales').click()};return}
   b.innerHTML='<span>上限</span><b class="num">'+yn(cap)+'<small>円</small></b><small>営収 '+yn(f.sales)+'円'+(f.incl?'':'（税抜）')+'</small>'}
@@ -1159,17 +1158,16 @@ function render(){
   if(!r){$('jr-pick').hidden=false;chips();$('mr').hidden=true;drawSel();renderSum();return}
   $('jr-name').textContent=r.n;$('jr-note').textContent=r.note;
   $('ff-n').textContent=S.on!=null?(r.gx?GK(r)[S.on]:label(r.ic[S.on])):'押して選ぶ';$('ff-s').textContent='';
-  $('ft-n').textContent=S.on!=null||S.off?offName():'錦糸町';$('ft-s').textContent=offSub();
+  $('ft-n').textContent=offName();$('ft-s').textContent=offSub();
   $('f-from').classList.toggle('on',S.pick==='on');$('f-to').classList.toggle('on',S.pick==='off');
   $('f-from').classList.toggle('empty',S.on==null);$('f-to').classList.toggle('empty',false);
   $('f-from').setAttribute('aria-pressed',S.pick==='on');$('f-to').setAttribute('aria-pressed',S.pick==='off');
   $('jr-step').className='step '+(S.pick==='off'?'to':'from');
-  $('jr-step').textContent=S.pick==='off'?'降りる所を押してください':'帰りに乗るICを押してください（右は錦糸町までの高速代の目安）';
+  $('jr-step').textContent=S.pick==='off'?'降りる所を押してください':'帰りに乗るICを押してください（右は23区・武蔵野・三鷹までの高速代の目安）';
   let h='';
   if(S.pick==='off'){
-    h+=btn('d','錦糸町まで高速で帰る','首都高で江東営業所の近くまで（おすすめ）','',!S.off?'to':'');
-    if(!r.gx){if(r.ox)h+=btn('o0',r.cols[0][1]+'で降りる','そこから一般道','',S.off&&S.off.o===0?'to':'');
-      h+='<h4>途中のICで降りる</h4>';r.ic.forEach((c,i)=>{if(i===S.on)return;const e=S.on!=null?custom(r,S.on,{i}):null;h+=btn('i'+i,c.n,'',e&&!e.err?(e.part?'':'約'+yn(e.t)+'円'):'―',S.off&&S.off.i===i?'to':'',!e||!!e.err)})}
+    h+=btn('d','23区・武蔵野・三鷹まで高速で帰る',S.on!=null?exN(best(r,S.on).p.ex)+'で降りる（おすすめ）':'','',!S.off?'to':'');
+    if(!r.gx){h+='<h4>途中のICで降りる（その先は一般道）</h4>';r.ic.forEach((c,i)=>{if(i===S.on)return;const e=S.on!=null?custom(r,S.on,{i}):null;h+=btn('i'+i,c.n,'',e&&!e.err?(e.part?'':'約'+yn(e.t)+'円'):'―',S.off&&S.off.i===i?'to':'',!e||!!e.err)})}
     else{h+='<h4>途中で降りる</h4>';GK(r).forEach((n,i)=>{if(i===S.on)return;const e=S.on!=null?custom(r,S.on,{i}):null;h+=btn('i'+i,n,'',e&&!e.err?'約'+yn(e.t)+'円':'―',S.off&&S.off.i===i?'to':'',!e||!!e.err)})}
   }else{const names=r.gx?GK(r):r.ic.map(c=>c.n);let last=null;
     names.forEach((n,i)=>{const br=r.gx?'main':r.ic[i].br;if(br!==last){h+='<h4>'+(r.gx?'外環のIC・JCT':brTitle(br))+'</h4>';last=br}
@@ -1179,7 +1177,7 @@ function render(){
   const e=S.on!=null?estOf(r,S.on):null,m=$('mr');m.hidden=!e;
   if(e){const j=judge(e);m.className='mres v2'+(e.err?' err':'');
     if(e.err){$('mr-t').textContent=e.err;$('mr-k').textContent='';$('mr-j').textContent='';$('mr-legs').innerHTML='';$('mr-jg').textContent=''}
-    else{$('mr-t').textContent=$('ff-n').textContent+' → '+offName()+(S.off?'':'（首都高）');
+    else{$('mr-t').textContent=$('ff-n').textContent+' → '+offName();
       $('mr-k').innerHTML='約'+yn(e.t)+'<small>円</small>'+(e.part?'<em>＋一部の料金</em>':'');
       const jj=$('mr-j');jj.className='judge v-'+(j?j.c:'na');jj.textContent=j?j.t:'';
       $('mr-more').hidden=!(j&&j.more);if(j&&j.more)$('mr-more').textContent='営収があと約'+yn(j.more)+'円（'+(KK.formNow().incl?'税込':'税抜')+'）増えれば、全額会社負担';
