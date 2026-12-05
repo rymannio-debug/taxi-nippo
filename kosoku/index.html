@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>帰路高速 会社負担</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="帰路高速">
+<meta name="theme-color" content="#00704a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Barlow+Condensed:wght@600&display=swap">
+<style>
+/* VOICE work: a money tool used at the end of a shift, in a parked car, often at night
+   IDEA an expressway sign: green field, white letters, the amount you may still spend shown like a toll board
+   PICTURE the live toll bar: the return toll drawn against the company cap, white for what the company pays, amber for what you pay
+   COLOUR sign green ground for the result, white panels, ink, amber for your own share; deep green-black at night
+   TYPE Barlow Condensed for the figures + BIZ UDPGothic for Japanese text
+   LAYOUT laptop: result board left, entry form right, month list and rules below; phone: title, board, form, then the month.
+   The number pad docks at the bottom of the screen, under the thumb, like the 日報 app's. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1511);--ink:light-dark(#0f1a15,#e8f1ec);--muted:light-dark(#53605a,#9fb0a7);--line:light-dark(#d5ddd8,#26362e);--panel:light-dark(#f4f7f5,#13211b);--sign:light-dark(#00704a,#0c5a3d);--sign-sub:#c9eadb;--amber:light-dark(#b86a00,#f2a93b);--green:light-dark(#00704a,#3fc48c);--field:light-dark(#ffffff,#0f1a15);--danger:light-dark(#b3261e,#ff8a80);--key:light-dark(#eef2f0,#1a2a23)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+body.pad-open{padding-bottom:var(--padh,330px)}
+.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.band{padding-block:clamp(18px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.band.first{padding-top:max(18px,env(safe-area-inset-top,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 4px}
+.lead{color:var(--muted);margin:0 0 16px;font-size:15px}
+h2{font-size:22px;margin:0 0 12px;line-height:1.25}
+.tip{font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 14px}
+.tip a{color:var(--green)}
+.top{display:grid;gap:16px}
+@media(min-width:760px){.top{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+.sign{background:var(--sign);color:#fff;border-radius:14px;padding:18px 18px 16px;border:3px solid #fff;outline:2px solid var(--sign)}
+.sign .k{font-size:14px;color:var(--sign-sub)}
+.sign .cap{font-size:clamp(56px,16vw,88px);line-height:.95;font-weight:600;margin:2px 0 6px}
+.sign .cap small{font-size:.38em;margin-left:4px}
+.sign .sub{font-size:14px;color:var(--sign-sub)}
+.sign .shuto{margin-top:10px;font-size:15px;background:rgba(255,255,255,.1);border-radius:10px;padding:8px 10px}
+.sign .shuto b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:24px;font-weight:600;margin:0 2px}
+.sign .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.sign .split div{background:rgba(255,255,255,.1);border-radius:10px;padding:8px 10px}
+.sign .split b{display:block;font-size:34px;line-height:1.05;font-weight:600}
+.sign .split .self b{color:#ffd27a}
+.bar{position:relative;height:30px;background:rgba(255,255,255,.16);border-radius:8px;margin-top:14px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;left:0}
+.bar .co{background:#fff;border-radius:8px 0 0 8px}
+.bar .me{background:#ffbe3d}
+.bar .tick{position:absolute;top:-2px;bottom:-2px;width:3px;background:#ffbe3d}
+.barl{display:flex;justify-content:space-between;font-size:13px;color:var(--sign-sub);margin-top:4px;gap:8px}
+.ex{display:inline-block;font-size:12px;border:1px solid var(--sign-sub);border-radius:5px;padding:0 6px;margin-left:6px;color:var(--sign-sub)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+label.f input{font:inherit;font-size:20px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;height:52px;padding:0 12px;width:100%;-webkit-appearance:none;appearance:none}
+label.f input[type=date]{font-size:17px;line-height:50px;text-align:left}
+label.f input.padf{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:26px;caret-color:transparent;cursor:pointer}
+label.f input.on{border:2px solid var(--green);background:color-mix(in srgb,var(--green) 8%,var(--field))}
+label.f input:focus{outline:3px solid color-mix(in srgb,var(--green) 40%,transparent);border-color:var(--green)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--field);gap:3px}
+.seg button{font:inherit;font-size:14px;border:0;background:none;color:var(--muted);border-radius:999px;padding:5px 12px;min-height:34px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sign);color:#fff;font-weight:700}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-weight:700;font-size:17px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:0 16px;cursor:pointer;flex:1 1 auto}
+.btn.pri{background:var(--sign);border-color:var(--sign);color:#fff;flex:2 1 auto}
+.btn.del{color:var(--danger);flex:0 0 auto}
+.btn.del.armed{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.sm{min-height:44px;font-size:15px;flex:0 0 auto}
+.btn:disabled{opacity:.5}
+.btn:active{transform:translateY(1px)}
+.mic{display:flex;align-items:center;justify-content:center;gap:8px}
+.mic svg{width:22px;height:22px}
+.chk{display:flex;align-items:center;gap:10px;font-size:16px;min-height:44px;cursor:pointer}
+.chk input{width:24px;height:24px;accent-color:var(--sign)}
+.photos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ph{position:relative;width:76px;height:76px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--field)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+.ph button{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
+.addph{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:1px dashed var(--line);border-radius:10px;font-size:15px;cursor:pointer;background:var(--field)}
+.addph input{display:none}
+.choice{border:2px solid var(--amber);background:color-mix(in srgb,var(--amber) 12%,var(--field));border-radius:12px;padding:12px;display:grid;gap:10px}
+.choice p{margin:0;font-weight:700}
+.msg{min-height:1.4em;font-size:14px;color:var(--green);margin:0}
+.msg.err{color:var(--danger)}
+.mhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.mhead h2{margin:0;flex:1 1 auto}
+.ib{font:inherit;min-width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:18px;cursor:pointer}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-bottom:14px}
+.figs div{border-top:3px solid var(--line);padding-top:6px}
+.figs div.co{border-color:var(--green)}
+.figs div.me{border-color:var(--amber)}
+.figs span{font-size:13px;color:var(--muted)}
+.figs b{display:block;font-size:32px;line-height:1.1;font-weight:600;white-space:nowrap}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:13px;color:var(--muted);font-weight:700;text-align:right;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td.n{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:19px;font-variant-numeric:tabular-nums}
+#list tr{cursor:pointer}
+#list tr:hover td{background:var(--panel)}
+tr.sel td{background:color-mix(in srgb,var(--green) 14%,transparent)}
+td.me{color:var(--amber);font-weight:700}
+td small{display:block;font-size:12px;color:var(--muted);white-space:normal;font-family:"BIZ UDPGothic",sans-serif}
+td small.paid{color:var(--green);font-weight:700}
+td small.wait{color:var(--amber);font-weight:700}
+tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--line)}
+.empty{color:var(--muted);padding:14px 0}
+.rules{display:grid;gap:20px}
+@media(min-width:760px){.rules{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.rules p{margin:0 0 10px}
+.rules ol{margin:0 0 10px;padding-left:1.4em}
+.status{font-size:13px;color:var(--muted);margin-top:14px}
+.status.warn{color:var(--amber);font-weight:700}
+details.bk{margin-top:12px;font-size:15px}
+details.bk summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted)}
+details.bk textarea{width:100%;height:90px;font:13px monospace;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);padding:8px}
+/* number pad */
+.pad{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(0,0,0,.22);padding:10px max(10px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+.pad-in{max-width:560px;margin:0 auto;display:grid;gap:8px}
+.pad-h{display:flex;align-items:baseline;gap:10px;padding:0 4px}
+.pad-h span{font-size:15px;font-weight:700;color:var(--muted);white-space:nowrap}
+.pad-h b{margin-left:auto;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:34px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:3px solid var(--green)}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.keys button{min-height:58px;border:1px solid var(--line);border-radius:12px;background:var(--key);color:var(--ink);font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:28px;font-weight:600;touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer}
+.keys button:active{filter:brightness(.9)}
+.keys .fn{font-family:inherit;font-size:16px;font-weight:700;color:var(--muted)}
+.keys .ok{grid-row:span 2;background:var(--sign);border-color:var(--sign);color:#fff;font-family:inherit;font-size:22px;font-weight:700}
+.keys button:disabled{opacity:.35}
+/* voice and photo sheets */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(5,12,9,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:12px;max-height:92vh;overflow:auto}
+.sheet h3{margin:0;font-size:19px}
+.live{min-height:2.6em;font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.live.dim{color:var(--muted);font-weight:400;font-size:16px}
+.vres{display:grid;gap:6px}
+.vres div{display:flex;justify-content:space-between;gap:10px;background:var(--panel);border-radius:10px;padding:8px 12px}
+.vres b{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:26px;font-weight:600}
+.vres .miss{color:var(--muted)}
+.vtype{display:flex;gap:8px}
+.vtype input{flex:1;font:inherit;font-size:17px;height:48px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--field);color:var(--ink)}
+.big{max-width:100%;max-height:75vh;border-radius:10px;justify-self:center}
+/* 除外高速マップ */
+.mprev{display:grid;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;cursor:pointer;font:inherit;color:inherit;text-align:left}
+.mprev svg{width:100%;height:clamp(210px,56vw,380px);display:block}
+.mprev .go{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--line);font-weight:700;font-size:17px;color:var(--green);min-height:52px}
+svg .sea path{fill:light-dark(#dcebf3,#0c1f2c)}
+svg .shuto{fill:light-dark(#dfe4e1,#26322c);stroke:light-dark(#aab6af,#43534b);stroke-width:1.5}
+svg .kenou{fill:none;stroke:light-dark(#8d9b94,#5d6e65);stroke-width:2.5;stroke-dasharray:6 5}
+svg .rt{fill:none;stroke:var(--green);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+svg .rt.minor{stroke-width:2.5}
+svg .rt.dim{opacity:.3}
+svg .rt.sel{stroke:var(--amber);stroke-width:7;opacity:1}
+svg .hit{fill:none;stroke:transparent;stroke-width:26;cursor:pointer;pointer-events:stroke}
+svg .org{fill:#fff;stroke:#0f1a15;stroke-width:1.5;vector-effect:non-scaling-stroke}
+svg .icd{fill:var(--bg);stroke:var(--amber)}
+svg .icd.to{fill:var(--amber)}
+svg .icd.from{fill:var(--green);stroke:var(--green)}
+svg .ich{fill:transparent;cursor:pointer}
+svg .lbl{font-family:"BIZ UDPGothic","Hiragino Sans",sans-serif;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-linejoin:round;pointer-events:none}
+svg .lbl.rl{fill:var(--green)}
+svg .lbl.sh,svg .lbl.kn{fill:var(--muted)}
+svg .lbl.icl{font-weight:400}
+svg .lbl.icl.on{font-weight:700;fill:var(--amber)}
+body.mv-open{overflow:hidden}
+.mv{position:fixed;inset:0;z-index:45;background:var(--bg);display:grid;grid-template-rows:auto minmax(200px,43vh) minmax(0,1fr)}
+@media(min-width:760px){.mv{grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr);grid-template-rows:auto minmax(0,1fr)}.mv-top{grid-column:1 / -1}.mv-map{border-bottom:0;border-right:1px solid var(--line)}}
+.mv-top{display:flex;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.mv-top b{font-size:18px;white-space:nowrap}
+.mv-top .hint{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-map{position:relative;background:var(--panel);overflow:hidden;border-bottom:1px solid var(--line)}
+.mv-map svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
+.mv-z{position:absolute;right:8px;top:8px;display:grid;gap:6px}
+.mv-z .ib{background:color-mix(in srgb,var(--field) 92%,transparent);font-weight:700;font-size:15px;padding:0 6px}
+.mv-leg{position:absolute;left:6px;bottom:6px;right:auto;max-width:calc(100% - 12px);margin:0;font-size:11px;color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:8px;padding:3px 8px}
+.mv-panel{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+.mv-panel::after{content:"";flex:0 0 calc(10px + env(safe-area-inset-bottom,0px))}
+.rchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.6em,1fr));gap:6px}
+.rchips button{font:inherit;font-size:15px;font-weight:700;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);cursor:pointer;padding:0 6px}
+.rchips button.mi{font-weight:400;font-size:14px}
+.rchips button[aria-pressed=true]{border:2px solid var(--amber)}
+.rhead{display:flex;align-items:center;gap:8px}
+.rhead h3{margin:0;font-size:20px;flex:1}
+#jr-note{margin:0}
+.ttl{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.seg.wrap{display:flex;flex-wrap:wrap;border-radius:14px}
+.step{margin:0;font-weight:700;font-size:15px;color:var(--green)}
+.icl{display:grid;gap:5px}
+.icl h4{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.icl button{display:flex;justify-content:space-between;align-items:center;gap:10px;font:inherit;font-size:16px;min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);text-align:left;cursor:pointer}
+.icl button b{font-size:22px;font-weight:600;white-space:nowrap}
+.icl button.to{border:2px solid var(--amber);background:color-mix(in srgb,var(--amber) 18%,var(--field))}
+.icl button.from{border:2px solid var(--green);background:color-mix(in srgb,var(--green) 14%,var(--field))}
+.icl button em{font-style:normal;font-size:12px;color:var(--green);font-weight:700;margin-left:6px}
+.icl button:disabled{opacity:.4;cursor:default}
+.icl .orow{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;background:var(--panel);color:var(--muted);font-size:15px}
+.icl .orow span{font-size:12px;font-weight:700;color:var(--green)}
+.msum{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+.msum h3{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.msum h3 b{font-size:30px;font-weight:600}
+.msum h3 small,.mres .k small{font-size:.45em;margin-left:3px}
+.msum ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.msum li{display:flex;align-items:center;gap:8px;font-size:14px}
+.msum li span{flex:1}
+.msum li b{font-size:19px;font-weight:600;white-space:nowrap}
+.msum .ib{min-width:40px;height:40px}
+.mres{position:sticky;bottom:0;z-index:2;background:var(--sign);color:#fff;border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;box-shadow:0 -6px 20px rgba(0,0,0,.18)}
+.mres.err{background:var(--danger)}
+.mres .t{font-size:14px;line-height:1.35}
+.mres .k{font-size:44px;line-height:1;font-weight:600}
+.mres .s{font-size:13px;color:var(--sign-sub)}
+.mres-b{display:grid;gap:2px}
+.mres .chk{color:#fff;min-height:36px;font-size:15px}
+.mres .btn.pri{background:#fff;color:var(--sign);border-color:#fff;min-height:46px;font-size:16px}
+.mres .w{grid-column:1 / -1;margin:0;font-size:13px;color:#ffd27a}
+.mres.err .mres-b,.mres.err .s{display:none}
+/* 乗った所 → 降りた所 */
+.mv-step{position:absolute;left:8px;top:8px;margin:0;background:var(--sign);color:#fff;font-weight:700;font-size:15px;border-radius:999px;padding:6px 14px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+.mv-step.to{background:var(--amber);color:light-dark(#fff,#1d1300)}
+.qbox{display:grid;gap:2px}
+.qbox input{font:inherit;font-size:17px;height:50px;border:2px solid var(--green);border-radius:12px;padding:0 12px;background:var(--field);color:var(--ink);width:100%}
+.rchips{grid-template-columns:repeat(auto-fill,minmax(9.6em,1fr))}
+.rchips button{display:grid;align-content:center;gap:1px;text-align:left;padding:6px 10px;min-height:56px}
+.rchips button b{font-size:16px}
+.rchips button.mi b{font-weight:400}
+.rchips small{font-size:12px;font-weight:400;color:var(--muted);line-height:1.3}
+.ft{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:stretch}
+.fld{display:grid;gap:1px;align-content:start;text-align:left;font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);padding:8px 10px;min-height:68px;cursor:pointer}
+.fld span{font-size:12px;color:var(--muted);font-weight:700}
+#f-from span::before{content:"● ";color:var(--green)}
+#f-to span::before{content:"● ";color:var(--amber)}
+.fld b{font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.fld small{font-size:12px;color:var(--muted);line-height:1.3}
+.fld.empty b{color:var(--muted);font-weight:400;font-size:15px}
+#f-from.on{border:3px solid var(--green);background:color-mix(in srgb,var(--green) 8%,var(--field))}
+#f-to.on{border:3px solid var(--amber);background:color-mix(in srgb,var(--amber) 10%,var(--field))}
+.arw{align-self:center;font-size:20px;color:var(--muted)}
+.step.from{color:var(--green)}
+.step.to{color:var(--amber)}
+.icl h4.sub{margin-top:4px}
+.icl button span{display:grid;gap:1px}
+.icl button small{font-size:12px;color:var(--muted)}
+#jr-qr button b{font-size:22px;color:var(--muted)}
+details.nt summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:40px;display:flex;align-items:center}
+details.nt p{margin:0}
+svg .icd.off{opacity:.35}
+svg .lbl.icl.fr{font-weight:700;fill:var(--green)}
+.mres .seg{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35)}
+.mres .seg button{color:#fff;min-height:38px;font-size:15px;padding:4px 14px}
+.mres .seg button[aria-pressed=true]{background:#fff;color:var(--sign)}
+.mres-b{display:grid;gap:6px;justify-items:stretch}
+.mres .btn.pri:disabled{opacity:.75}
+/* 帰りの判断 */
+.sign .verdict{margin:12px 0 0;font-weight:700;font-size:16px;border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.16)}
+.sign .verdict.ok::before{content:"✓ "}
+.sign .verdict.ng{background:#ffd27a;color:#3a2600}
+.sign .verdict.ng::before{content:"! "}
+.sign .mapbtn{display:block;width:100%;margin-top:12px;font:inherit;font-weight:700;font-size:15px;text-align:left;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:10px 12px;min-height:46px;cursor:pointer}
+svg .vd{stroke:var(--panel);stroke-width:.4}
+svg .vd.v-ok,svg .icd.vd.v-ok,.vdot.v-ok{fill:light-dark(#1f9d55,#3fc48c);background:light-dark(#1f9d55,#3fc48c)}
+svg .vd.v-mid,svg .icd.vd.v-mid,.vdot.v-mid{fill:light-dark(#d99a00,#f2c14e);background:light-dark(#d99a00,#f2c14e)}
+svg .vd.v-ng,svg .icd.vd.v-ng,.vdot.v-ng{fill:light-dark(#d64545,#ff7b72);background:light-dark(#d64545,#ff7b72)}
+svg .vd.v-na,svg .icd.vd.v-na,.vdot.v-na{fill:var(--muted);background:var(--muted)}
+svg .icd.vd{stroke:var(--bg)}
+svg .icd.vd.to,svg .icd.vd.from{stroke:var(--ink)}
+.vdot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;flex:0 0 auto}
+.mv-leg .vdot{width:9px;height:9px;margin:0 3px 0 6px}
+.tl-top{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:12px;padding:4px 12px;background:var(--panel)}
+.icl button>span{flex:1 1 auto}
+.tl-top .btn.sm{min-height:40px;font-size:14px}
+.tl-cap{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted);min-width:0}
+.tl-cap b{font-size:24px;font-weight:600;color:var(--ink)}
+.tl-cap b small{font-size:.5em;margin-left:2px}
+.chk.sm{font-size:14px;min-height:40px}
+.chk.sm input{width:20px;height:20px}
+.mres.v2{position:static;box-shadow:none;display:grid;grid-template-columns:none;gap:8px;padding:12px 14px}
+.mres.v2 .t{font-size:15px;font-weight:700}
+.mres.v2 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mres.v2 .k{font-size:40px;line-height:1}
+.mres.v2 .k em{font-style:normal;font-size:13px;margin-left:6px;color:#ffd27a}
+.judge{font-weight:700;font-size:15px;border-radius:10px;padding:6px 10px;background:rgba(255,255,255,.16);flex:1 1 12em}
+.judge.v-ok::before{content:"✓ "}
+.judge.v-mid{background:#ffd27a;color:#3a2600}
+.judge.v-ng{background:#ff8a80;color:#3a0b08}
+.judge.v-ng::before,.judge.v-mid::before{content:"! "}
+.judge.v-na{background:rgba(255,255,255,.1);font-weight:400}
+.mres .more{margin:0;font-size:14px;color:#ffe3a3}
+.mres details.legs summary{cursor:pointer;font-size:14px;color:var(--sign-sub);min-height:32px;display:flex;align-items:center}
+.mres details.legs ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px;font-size:14px}
+.mres details.legs li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid rgba(255,255,255,.18);padding-top:4px}
+.mres details.legs li small{display:block;font-size:12px;color:var(--sign-sub)}
+.mres details.legs li b{font-size:18px;font-weight:600;white-space:nowrap}
+.mres details.legs li.nt{display:block;color:var(--sign-sub);font-size:13px}
+.mres .row2{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.25);padding-top:8px}
+.mres .jg{font-size:14px}
+.mres .jg b{font-size:24px;font-weight:600}
+.mres .jg small{color:var(--sign-sub)}
+.mres .btns .btn{min-height:46px;font-size:15px}
+.mres .btns .btn.pri{background:#fff;color:var(--sign);border-color:#fff}
+.mres .btns .btn.sm{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.mres.err .row2,.mres.err .btns,.mres.err details,.mres.err .row{display:none}
+svg .dot{fill:none;stroke-width:6;stroke-linecap:round}
+svg .dot.halo{stroke:var(--panel);stroke-width:9.5}
+#mp-all{pointer-events:none}
+svg .dot.v-ok{stroke:light-dark(#1f9d55,#3fc48c)}
+svg .dot.v-mid{stroke:light-dark(#d99a00,#f2c14e)}
+svg .dot.v-ng{stroke:light-dark(#d64545,#ff7b72)}
+svg .dot.v-na{stroke:var(--muted)}
+</style>
+</head>
+<body>
+<div class="band first"><div class="wrap">
+  <h1>帰路高速の会社負担</h1>
+  <p class="lead">江東・自動車・王子の営業所は、帰りの高速代を税抜営収の4%まで会社が負担します。営収と高速代を入れると、会社負担と自己負担がすぐに出ます。</p>
+  <p class="tip" id="tip" hidden></p>
+  <div class="top">
+    <section class="sign" aria-live="polite">
+      <div class="k">会社負担の上限<span class="ex" id="ex">例</span></div>
+      <div class="cap num" id="o-cap">2,400<small>円</small></div>
+      <div class="sub" id="o-base">税抜営収 60,000円 → 60,000円 × 4%</div>
+      <div class="shuto" id="o-shuto"></div>
+      <div class="bar" aria-hidden="true"><i class="co" id="b-co"></i><i class="me" id="b-me"></i><span class="tick" id="b-tick"></span></div>
+      <div class="barl"><span id="bl-l">高速代 0円</span><span id="bl-r">上限 2,400円</span></div>
+      <div class="split">
+        <div><span class="k">会社負担</span><b class="num" id="o-co">0円</b></div>
+        <div class="self"><span class="k">自己負担</span><b class="num" id="o-me">0円</b></div>
+      </div>
+      <p class="verdict" id="o-verdict" hidden></p>
+      <button type="button" class="mapbtn" id="b-map">帰りに乗るICで、高速代の目安と判断を見る ›</button>
+    </section>
+    <section class="panel" aria-label="記録する">
+      <button type="button" class="btn mic" id="b-voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>話して入れる</button>
+      <div class="row2">
+        <label class="f">出番の日<input type="date" id="f-date"></label>
+        <div style="display:grid;gap:4px;align-content:end"><span style="font-size:14px;color:var(--muted)">営収の入れ方</span>
+          <div class="seg" role="group" aria-label="営収の入れ方"><button type="button" id="t-incl" aria-pressed="true">税込</button><button type="button" id="t-excl" aria-pressed="false">税抜</button></div></div>
+      </div>
+      <label class="f"><span id="l-sales">営収（税込）円</span><input type="text" id="f-sales" class="padf" inputmode="none" readonly autocomplete="off" placeholder="66,000"></label>
+      <label class="f">帰路の高速代 円<input type="text" id="f-toll" class="padf" inputmode="none" readonly autocomplete="off" placeholder="1,320"></label>
+      <p class="hint">2区間に分かれたときは、数字キーの「＋」で「930+390」のように足せます。</p>
+      <label class="f">区間のメモ（なくてもよい）<input type="text" id="f-memo" autocomplete="off" maxlength="40" placeholder="湾岸市川 → 新木場" list="memo-list"></label>
+      <datalist id="memo-list"></datalist>
+      <div class="photos" id="photos"><label class="addph" id="addph"><input type="file" id="f-photo" accept="image/*">領収書・明細の写真を付ける</label></div>
+      <label class="chk"><input type="checkbox" id="f-paid">精算済み（会社から受け取った）</label>
+      <div class="choice" id="choice" hidden>
+        <p id="choice-t"></p>
+        <div class="btns"><button type="button" class="btn pri" id="c-add">高速代を足す</button><button type="button" class="btn" id="c-rep">置き換える</button><button type="button" class="btn sm" id="c-no">やめる</button></div>
+      </div>
+      <div class="btns">
+        <button type="button" class="btn pri" id="b-save">記録する</button>
+        <button type="button" class="btn" id="b-cancel" hidden>直すのをやめる</button>
+        <button type="button" class="btn del" id="b-del" hidden>消す</button>
+      </div>
+      <p class="msg" id="msg" role="status"></p>
+    </section>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <div class="mhead">
+    <button type="button" class="ib" id="m-prev" aria-label="前の月">‹</button>
+    <h2 id="m-title">12月分</h2>
+    <button type="button" class="ib" id="m-next" aria-label="次の月">›</button>
+    <button type="button" class="btn sm" id="b-copy">この月をコピー</button>
+  </div>
+  <div class="figs">
+    <div><span>帰路高速を使った回数</span><b class="num" id="s-n">0回</b></div>
+    <div><span>高速代の合計</span><b class="num" id="s-toll">0円</b></div>
+    <div class="co"><span>会社負担の合計</span><b class="num" id="s-co">0円</b></div>
+    <div class="me"><span>自己負担の合計</span><b class="num" id="s-me">0円</b></div>
+    <div class="me"><span>まだ精算していない会社負担</span><b class="num" id="s-wait">0円</b></div>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>出番の日</th><th>税抜営収</th><th>上限</th><th>高速代</th><th>会社</th><th>自己</th></tr></thead>
+    <tbody id="list"></tbody>
+    <tfoot id="foot"></tfoot>
+  </table></div>
+  <p class="empty" id="empty" hidden>この月の記録はまだありません。上で営収と高速代を入れて「記録する」を押すと、ここに並びます。行を押すと直せます。</p>
+  <div class="btns" style="margin-top:10px"><button type="button" class="btn sm" id="b-paidall">この月の分を全部「精算済み」にする</button></div>
+  <p class="status" id="status">記録を読み込んでいます…</p>
+  <details class="bk"><summary>記録のバックアップ・移し替え</summary>
+    <p class="hint">「コピー」で記録を文字にしてコピーします。別の端末やClaude版のこの画面で、下の欄に貼り付けて「戻す」を押すと移せます（同じ日の記録は置き換わります）。写真は入りません。</p>
+    <div class="btns" style="margin:8px 0"><button type="button" class="btn sm" id="bk-copy">記録をコピー</button><button type="button" class="btn sm" id="bk-in">貼り付けた記録を戻す</button></div>
+    <textarea id="bk-text" placeholder="ここに貼り付ける"></textarea>
+  </details>
+</div></div>
+
+<div class="band" id="jg-band" style="padding-top:0"><div class="wrap">
+  <h2>帰りの高速道路マップ</h2>
+  <p class="hint" style="margin:0 0 10px">帰りに乗るICを選ぶと、営業区域（23区・武蔵野市・三鷹市）に入る最初の出口までの高速代の目安と、今日の会社負担の上限で足りるか（乗る・乗らない）が出ます。乗務距離（上限365km）から除ける距離も、研修マニュアル27〜28ページの表で出ます。</p>
+  <button type="button" class="mprev" id="mp-open"><svg id="map-mini" aria-hidden="true"></svg><span class="go">マップを開いて、帰りに乗るICを選ぶ<span aria-hidden="true">›</span></span></button>
+</div></div>
+
+<div class="band" style="background:var(--panel);border-top:1px solid var(--line)"><div class="wrap rules">
+  <div>
+    <h2>計算の決まり（研修マニュアル26ページ）</h2>
+    <p>条件を満たせば、帰りの高速代を会社が負担します。江東・自動車・王子の営業所は、<b>税抜営収の4%まで</b>です。決まりは事業所で違うので、配属先で確かめてください。</p>
+    <ol>
+      <li>税抜営収の1,000円未満を切り捨てる</li>
+      <li>4%をかける</li>
+      <li>100円未満を切り捨てる → 会社負担の上限</li>
+    </ol>
+    <p>例：税抜62,300円 → 62,000円 × 0.04 ＝ 2,480円 → <b>2,400円</b></p>
+    <p class="hint">営収を税込で入れたときは、税込 ÷ 1.1（円未満切り捨て）を税抜営収にします。月の区切りは給与と同じ15日締め（1月は14日、2月は13日）です。高速代が上限を超えた分が自己負担です。</p>
+  </div>
+  <div>
+    <h2>早見表</h2>
+    <div class="scroll"><table><thead><tr><th>税抜営収</th><th>会社負担の上限</th></tr></thead><tbody id="quick"></tbody></table></div>
+    <h2 style="margin-top:20px">首都高の料金の目安（普通車・ETC）</h2>
+    <div class="scroll"><table><thead><tr><th>走る距離</th><th>料金</th></tr></thead><tbody id="shuto"></tbody></table></div>
+    <p class="hint" style="margin-top:8px">2026年10月からの料金の式（1kmあたり32.472円 × 距離 ＋ 150円）× 1.1、10円単位で四捨五入、300円〜2,130円。深夜割引などで実際の料金は変わります。首都高以外の高速は別料金です。</p>
+  </div>
+</div></div>
+
+<div class="mv" id="mv" hidden role="dialog" aria-label="帰りの高速道路マップ">
+  <div class="mv-top"><b>帰りの高速道路</b><span class="hint" id="mv-sub"></span><button type="button" class="btn sm" id="mv-close">閉じる</button></div>
+  <div class="mv-map"><svg id="map" role="img" aria-label="首都圏の高速道路の路線図"></svg><p class="mv-step" id="mv-step" aria-hidden="true"></p>
+    <div class="mv-z"><button type="button" class="ib" id="z-in" aria-label="大きくする">＋</button><button type="button" class="ib" id="z-out" aria-label="小さくする">－</button><button type="button" class="ib" id="z-all">全体</button></div>
+    <p class="mv-leg"><i class="vdot v-ok"></i>乗ってOK <i class="vdot v-mid"></i>ギリギリ <i class="vdot v-ng"></i>自己負担　灰色＝首都高　目安の路線図</p></div>
+  <div class="mv-panel" id="mv-panel">
+    <div class="tl-top"><div class="tl-cap" id="tl-cap"></div><label class="chk sm"><input type="checkbox" id="tl-night">深夜（0〜4時）</label></div>
+    <div id="jr-pick">
+      <label class="qbox"><span class="ttl">帰りに乗るICの名前で探す</span><input type="search" id="jr-q" placeholder="例：町田、成田、所沢" autocomplete="off" enterkeyhint="search"></label>
+      <div class="icl" id="jr-qr" hidden></div>
+      <p class="ttl" style="margin:12px 0 6px">または、路線を選ぶ（地図の線や点を押しても選べます）</p>
+      <div class="rchips" id="rchips"></div>
+    </div>
+    <div id="jr-sel" hidden style="display:grid;gap:10px">
+      <div class="rhead"><h3 id="jr-name"></h3><button type="button" class="btn sm" id="jr-change">路線を変える</button></div>
+      <div class="ft"><button type="button" class="fld" id="f-from"><span>帰りに乗るIC</span><b id="ff-n"></b><small id="ff-s"></small></button><span class="arw" aria-hidden="true">→</span><button type="button" class="fld" id="f-to"><span>降りる所</span><b id="ft-n"></b><small id="ft-s"></small></button></div>
+      <div class="mres v2" id="mr" hidden aria-live="polite">
+        <div class="t" id="mr-t"></div>
+        <div class="row"><div class="k num" id="mr-k"></div><div class="judge" id="mr-j"></div></div>
+        <p class="more" id="mr-more" hidden></p>
+        <details class="legs"><summary>内訳（目安・ETC普通車）</summary><ul id="mr-legs"></ul></details>
+        <div class="row2"><span class="jg">乗務距離から除ける距離 <b class="num" id="mr-jg"></b> <small id="mr-jgs"></small></span><div class="seg" role="group" aria-label="帰りだけか往復か"><button type="button" id="mr-ow" aria-pressed="true">帰りだけ</button><button type="button" id="mr-rt" aria-pressed="false">往復</button></div></div>
+        <div class="btns"><button type="button" class="btn pri" id="mr-use">この目安を高速代に入れる</button><button type="button" class="btn sm" id="mr-add">距離を合計に足す</button></div>
+      </div>
+      <p class="step" id="jr-step"></p>
+      <div class="icl" id="jr-list"></div>
+      <p class="hint" style="margin:0">● 緑＝乗ってOK（全額会社負担の見込み）　● 黄＝ギリギリ　● 赤＝自己負担　―：表から出せない</p>
+      <details class="nt"><summary>この路線の数え方</summary><p class="hint" id="jr-note"></p></details>
+      <details class="nt"><summary>高速代の目安の出し方</summary><p class="hint">営業区域（23区・武蔵野市・三鷹市）に入って最初に降りられる出口まで（東名は東京IC、中央道は高井戸IC、関越は練馬IC、京葉道路は篠崎IC、第三京浜は玉川IC、外環は大泉IC、首都高は上りで降りられる扇大橋・加平・葛西・空港中央）、いちばん安い道順で計算します。NEXCOの高速は（150円＋1kmあたり29.52円〔大都市近郊区間〕・24.6円〔その先・圏央道〕）×1.1、首都高は（150円＋1kmあたり32.472円）×1.1（300〜2,130円）。京葉道路・第三京浜・横浜新道・横横・千葉東金は全線の料金を距離で割った目安です。深夜割引（0〜4時）はNEXCO3割引（京葉道路・第三京浜・横浜新道・横横・アクアラインを除く）、首都高2割引。NEXCOの深夜割引は2026年度内に「22〜5時に走った分だけ」に変わる予定です。目安なので、上限との差が150円以内は「ギリギリ」にしています。</p></details>
+    </div>
+    <div class="msum" id="ms" hidden>
+      <h3>除ける距離の合計<b class="num" id="ms-k"></b></h3>
+      <ul id="ms-l"></ul>
+      <div class="btns"><button type="button" class="btn sm" id="ms-memo">区間のメモに入れる</button><button type="button" class="btn sm" id="ms-copy">コピー</button><button type="button" class="btn sm del" id="ms-clr">合計を消す</button></div>
+      <p class="msg" id="ms-msg" role="status"></p>
+    </div>
+  </div>
+</div>
+
+<div class="pad" id="pad" hidden>
+  <div class="pad-in">
+    <div class="pad-h"><span id="pad-l">営収</span><b id="pad-v">0</b></div>
+    <div class="keys" id="keys">
+      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button><button type="button" class="fn" data-k="bs" aria-label="1文字消す">⌫</button>
+      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button><button type="button" class="fn" data-k="plus" id="k-plus">＋</button>
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button><button type="button" class="ok" data-k="ok" id="k-ok">次へ</button>
+      <button type="button" data-k="0">0</button><button type="button" data-k="00">00</button><button type="button" class="fn" data-k="clr">消す</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="vs" hidden>
+  <div class="sheet" role="dialog" aria-label="話して入れる">
+    <h3 id="vs-t">話してください</h3>
+    <p class="hint">例：「営収6万6000、高速930と390」「水揚げ5万2300 首都高1320 昨日」</p>
+    <div class="live dim" id="vs-live">聞いています…</div>
+    <div class="vtype" id="vs-type" hidden><input type="text" id="vs-in" placeholder="キーボードのマイクで話す"><button type="button" class="btn sm" id="vs-read">読み取る</button></div>
+    <div class="vres" id="vs-res"></div>
+    <div class="btns"><button type="button" class="btn" id="vs-no">やめる</button><button type="button" class="btn" id="vs-again">もう一度</button><button type="button" class="btn pri" id="vs-ok" disabled>これで入れる</button></div>
+  </div>
+</div>
+
+<div class="ov" id="pv" hidden><div class="sheet"><img class="big" id="pv-img" alt="領収書・明細の写真"><button type="button" class="btn" id="pv-close">閉じる</button></div></div>
+
+<script>
+{
+const KVER='k7';
+const $=id=>document.getElementById(id);
+const pad2=n=>String(n).padStart(2,'0');
+const yen=n=>Math.round(n||0).toLocaleString('ja-JP');
+const ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const digits=s=>{const v=String(s||'').normalize('NFKC').replace(/[^\d]/g,'');return v?+v:0};
+const sumOf=s=>String(s||'').normalize('NFKC').split('+').reduce((a,p)=>a+digits(p),0);
+const toBase=(v,incl)=>incl?Math.floor(v*10/11):v;
+const capOf=base=>Math.floor(Math.floor(base/1000)*40/100)*100;
+/* 首都高（普通車・ETC、2026年10月から）：(32.472円 × km ＋ 150円) × 1.1、10円単位で四捨五入、300〜2,130円 */
+const shutoToll=km=>Math.min(2130,Math.max(300,Math.round((32.472*km+150)*1.1/10)*10));
+function shutoKm(cap){if(cap>=2130)return Infinity;if(cap<300)return 0;let k=0;for(let d=0;d<=55.05;d+=0.1){const r=Math.round(d*10)/10;if(shutoToll(r)<=cap)k=r;else break}return k}
+const closeOf=(y,m)=>{m=((m-1)%12+12)%12+1;return m===1?14:m===2?13:15};
+function monthOf(k){const y=+k.slice(0,4),m=+k.slice(5,7),d=+k.slice(8,10);if(d<=closeOf(y,m))return k.slice(0,7);const n=new Date(y,m,1);return n.getFullYear()+'-'+pad2(n.getMonth()+1)}
+function periodOf(ym){const y=+ym.slice(0,4),m=+ym.slice(5,7),py=m===1?y-1:y,pm=m===1?12:m-1;return [ymd(new Date(py,pm-1,closeOf(py,pm)+1)),ymd(new Date(y,m-1,closeOf(y,m)))]}
+const md=k=>(+k.slice(5,7))+'/'+(+k.slice(8,10));
+const shiftM=(ym,n)=>{const d=new Date(+ym.slice(0,4),+ym.slice(5,7)-1+n,1);return d.getFullYear()+'-'+pad2(d.getMonth()+1)};
+const wd=k=>'日月火水木金土'[new Date(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10)).getDay()];
+function calc(r){const base=r.base!=null?r.base:toBase(r.sales||0,r.incl!==false),cap=capOf(base),toll=r.toll||0,co=Math.min(toll,cap);return {base,cap,toll,co,me:toll-co}}
+/* the shift that ended after midnight belongs to the day before */
+function defaultDate(){const n=new Date();if(n.getHours()<12)n.setDate(n.getDate()-1);return ymd(n)}
+
+/* ---------- speech: 「営収6万6000、高速930と390」→ 営収66,000・高速代1,320 ---------- */
+function jnum(s){
+  s=s.normalize('NFKC');const D={'〇':0,'零':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  if(/^\d+$/.test(s))return +s;
+  let total=0,sec=0,cur=null;
+  for(const ch of s){
+    if(/\d/.test(ch)||ch in D){const v=/\d/.test(ch)?+ch:D[ch];cur=cur==null?v:cur*10+v}
+    else if(ch==='十'||ch==='百'||ch==='千'){const u=ch==='十'?10:ch==='百'?100:1000;sec+=(cur==null?1:cur)*u;cur=null}
+    else if(ch==='万'){sec+=cur||0;total+=(sec||1)*10000;sec=0;cur=null}
+  }
+  return total+sec+(cur||0);
+}
+function parseSpeech(text,today){
+  let t=String(text||'').normalize('NFKC').replace(/[,，、。\s円]/g,' ');
+  const out={sales:0,toll:0,incl:null,date:null};
+  const base=today||new Date(),dd=n=>{const d=new Date(base);d.setDate(d.getDate()-n);return ymd(d)};
+  if(/一昨日|おととい/.test(t)){out.date=dd(2);t=t.replace(/一昨日|おととい/g,' ')}
+  else if(/昨日|きのう/.test(t)){out.date=dd(1);t=t.replace(/昨日|きのう/g,' ')}
+  else if(/今日|きょう/.test(t)){out.date=dd(0);t=t.replace(/今日|きょう/g,' ')}
+  const dm=t.match(/(\d{1,2}|[一二三四五六七八九十]{1,3})月(\d{1,2}|[一二三四五六七八九十]{1,3})日/);
+  if(dm){const m=jnum(dm[1]),d=jnum(dm[2]);let y=base.getFullYear();if(m>base.getMonth()+1)y--;out.date=y+'-'+pad2(m)+'-'+pad2(d);t=t.replace(dm[0],' ')}
+  if(/税抜/.test(t))out.incl=false;else if(/税込/.test(t))out.incl=true;
+  const KW=/(営収|売上|売り上げ|水揚げ|水揚|税込|税抜)|(高速代|高速|首都高|通行料)/g,marks=[];let m;
+  while((m=KW.exec(t)))marks.push({i:m.index,k:m[1]?'s':'t'});
+  const NUM=/[\d〇零一二三四五六七八九十百千万]+/g,nums=[];
+  while((m=NUM.exec(t))){const v=jnum(m[0]);if(v>0){const prev=marks.filter(x=>x.i<m.index).pop();nums.push({v,k:prev?prev.k:null})}}
+  nums.forEach(n=>{if(n.k==='s'&&!out.sales)out.sales=n.v;else if(n.k==='t')out.toll+=n.v});
+  const free=nums.filter(n=>!n.k);
+  free.forEach(n=>{if(!out.sales&&n.v>=10000)out.sales=n.v;else if(n.v<10000)out.toll+=n.v});
+  return out;
+}
+
+/* ---------- storage ---------- */
+const LS='kiro-kosoku-v1',LP='kiro-kosoku-pending-v1';
+const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'')||d}catch(e){return d}};
+const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let mode='local',col=null,assets=null,dbRecs=[],localRecs=jget(LS,[]),pending=jget(LP,{}),flushing=false,loaded=false;
+function recsNow(){
+  if(mode!=='db')return localRecs;
+  const m=new Map(dbRecs.map(r=>[r.id,r]));
+  Object.entries(pending).forEach(([id,p])=>{if(p.op==='del')m.delete(id);else m.set(id,Object.assign({id},p.body,{_wait:true}))});
+  return [...m.values()];
+}
+const pendN=()=>Object.keys(pending).length;
+function setStatus(){
+  const s=$('status');s.classList.toggle('warn',mode==='db'&&pendN()>0);
+  if(mode==='db')s.textContent=pendN()?'電波が届かないため、'+pendN()+'件の記録をこの端末に残しています。電波が戻ると自動で送ります。':loaded?'記録はClaudeに保存しています。Claudeを開けば、どの端末でも同じ記録が見られます。':'記録を読み込んでいます…';
+  else s.textContent='記録はこのiPhone（この端末のブラウザ）に保存しています。ほかの端末とは別です。ときどき「記録のバックアップ」でコピーしておくと安心です。';
+}
+const timeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
+async function flush(){
+  if(mode!=='db'||flushing||!pendN())return;flushing=true;
+  try{for(const [id,p] of Object.entries(pending)){
+    try{if(p.op==='del')await timeout(col.doc(id).delete(),8000);else await timeout(col.doc(id).set(p.body),8000);delete pending[id];jset(LP,pending)}
+    catch(e){break}
+  }}finally{flushing=false;setStatus();render()}
+}
+async function put(r){
+  const body=Object.assign({},r);delete body.id;delete body._wait;
+  if(mode==='db'){pending[r.id]={op:'set',body};jset(LP,pending);render();await flush();return}
+  localRecs=localRecs.filter(x=>x.id!==r.id).concat([Object.assign({id:r.id},body)]);jset(LS,localRecs);render();
+}
+async function remove(id,keep){
+  const r=recsNow().find(x=>x.id===id),k=new Set((keep||[]).map(p=>p.id));
+  if(r&&r.photos)for(const p of r.photos)if(!k.has(p.id))await dropPhoto(p);
+  if(mode==='db'){pending[id]={op:'del'};jset(LP,pending);render();await flush();return}
+  localRecs=localRecs.filter(x=>x.id!==id);jset(LS,localRecs);render();
+}
+async function startStore(){
+  let db=null;
+  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
+  if(!db){mode='local';loaded=true;setStatus();render();return}
+  mode='db';col=db.collection('kosoku');
+  try{assets=await window.claude.use('assets')}catch(e){assets=null}
+  photoUi();
+  const timer=setTimeout(()=>{if(!loaded){$('status').textContent='記録の読み込みに時間がかかっています。電波のよい所で開き直してください。'}},10000);
+  col.onSnapshot(s=>{
+    dbRecs=s.docs.filter(d=>d.exists).map(d=>Object.assign({id:d.id},d.data()));
+    if(!s.metadata.fromCache){clearTimeout(timer);loaded=true}
+    setStatus();render();flush();
+  },e=>{clearTimeout(timer);$('status').textContent='記録を読み込めませんでした（'+e.code+'）。開き直してください。'});
+}
+window.addEventListener('online',()=>flush());
+setInterval(()=>{if(pendN())flush()},30000);
+
+/* ---------- photos: this device's IndexedDB, or the artifact's assets in Claude ---------- */
+let idb=null;
+function openIdb(){if(idb)return idb;idb=new Promise((ok,no)=>{try{const q=indexedDB.open('kiro-kosoku',1);q.onupgradeneeded=()=>q.result.createObjectStore('photos');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});return idb}
+async function idbDo(fn){const d=await openIdb();return new Promise((ok,no)=>{const tx=d.transaction('photos','readwrite'),st=tx.objectStore('photos');const q=fn(st);tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)})}
+const urlCache=new Map();
+async function photoUrl(p){
+  if(p.k==='a')return '/_blob/'+p.id;
+  if(urlCache.has(p.id))return urlCache.get(p.id);
+  try{const v=await idbDo(st=>st.get(p.id));if(!v)return '';const b=v instanceof Blob?v:new Blob([v.d],{type:v.t||'image/jpeg'});const u=URL.createObjectURL(b);urlCache.set(p.id,u);return u}catch(e){return ''}
+}
+async function dropPhoto(p){try{if(p.k==='a'){if(assets)await assets.delete(p.id)}else await idbDo(st=>st.delete(p.id))}catch(e){}}
+function shrink(file){return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',.72)};img.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};img.src=u})}
+function photoUi(){$('addph').hidden=(mode==='db'&&!assets)}
+let draftPhotos=[];
+async function drawPhotos(){
+  const box=$('photos');[...box.querySelectorAll('.ph')].forEach(n=>n.remove());
+  for(const p of draftPhotos){const d=document.createElement('div');d.className='ph';const im=document.createElement('img');im.alt='写真';im.src=await photoUrl(p);im.addEventListener('click',()=>{$('pv-img').src=im.src;$('pv').hidden=false});
+    const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','写真を外す');x.addEventListener('click',()=>{draftPhotos=draftPhotos.filter(q=>q!==p);drawPhotos()});
+    d.append(im,x);box.insertBefore(d,$('addph'))}
+}
+$('f-photo').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const b=await shrink(f);let p;
+    if(mode==='db'){if(!assets)throw new Error('no assets');const a=await timeout(assets.upload(b),20000);p={k:'a',id:a.id}}
+    else{const id='p'+Date.now()+Math.random().toString(36).slice(2,6);const d=await b.arrayBuffer();await idbDo(st=>st.put({t:b.type,d},id));p={k:'l',id}}
+    draftPhotos.push(p);drawPhotos();say('写真を付けました。「記録する」で保存します')}
+  catch(err){window.__phErr=String(err&&err.message||err);say(mode==='db'?'写真を送れませんでした。電波のある所でもう一度付けてください':'写真を保存できませんでした',1)}
+});
+$('pv-close').addEventListener('click',()=>{$('pv').hidden=true});
+$('pv').addEventListener('click',e=>{if(e.target===$('pv'))$('pv').hidden=true});
+
+/* ---------- form, board ---------- */
+let incl=true,editing=null,curM=null,armed=0,armedAll=0,pendingSave=null;
+$('f-date').value=defaultDate();curM=monthOf($('f-date').value);
+function form(){return {date:$('f-date').value,sales:digits($('f-sales').value),incl,toll:sumOf($('f-toll').value),memo:$('f-memo').value.trim(),paid:$('f-paid').checked}}
+function board(){
+  const f=form(),ex=!f.sales,r=ex?{sales:66000,incl:true,toll:f.toll}:f,c=calc(r);
+  $('ex').hidden=!ex;
+  $('o-cap').innerHTML=yen(c.cap)+'<small>円</small>';
+  $('o-base').textContent=(ex?'例：営収66,000円（税込）→ ':'')+'税抜営収 '+yen(c.base)+'円 → '+yen(Math.floor(c.base/1000)*1000)+'円 × 4%';
+  const km=shutoKm(c.cap),sh=$('o-shuto');sh.textContent='';
+  if(km===Infinity)sh.textContent='首都高（普通車ETC）は上限2,130円なので、どこまで乗っても全額会社負担です。';
+  else if(km===0)sh.textContent='首都高のいちばん安い料金（300円）にも届きません。使えば自己負担です。';
+  else{sh.append('首都高（普通車ETC）なら 約');const b=document.createElement('b');b.textContent=km.toFixed(1)+'km';sh.append(b,'まで（'+yen(shutoToll(km))+'円）全額会社負担')}
+  $('o-co').textContent=yen(c.co)+'円';$('o-me').textContent=yen(c.me)+'円';
+  const max=Math.max(c.cap,c.toll,1)*1.12;
+  $('b-co').style.width=(c.co/max*100)+'%';
+  $('b-me').style.left=(c.co/max*100)+'%';$('b-me').style.width=(c.me/max*100)+'%';$('b-me').style.borderRadius=c.co?'0 8px 8px 0':'8px';
+  $('b-tick').style.left='calc('+(c.cap/max*100)+'% - 1px)';
+  $('bl-l').textContent=c.toll?'高速代 '+yen(c.toll)+'円':'高速代がこの額までなら全額会社負担';
+  $('bl-r').textContent='上限 '+yen(c.cap)+'円';
+  const v=$('o-verdict');v.hidden=ex||!c.toll;
+  if(!v.hidden){const m=c.cap-c.toll;v.className='verdict '+(c.me?'ng':'ok');
+    v.textContent=c.me?'自己負担 '+yen(c.me)+'円。営収があと約'+yen(needMore(c.toll,f))+'円（'+(f.incl?'税込':'税抜')+'）増えれば全額会社負担':'全額会社負担です（上限まであと '+yen(m)+'円）'}
+}
+/* 高速代を全額会社負担にするのに足りない営収（上限は税抜営収の1,000円ごとに40円ずつ、100円単位で上がる） */
+function needMore(toll,f){f=f||form();const want=Math.ceil(toll/100),base=Math.ceil(want*5/2)*1000,need=f.incl?Math.ceil(base*11/10):base;return Math.max(0,need-f.sales)}
+['f-memo','f-date'].forEach(id=>$(id).addEventListener('input',()=>{$('msg').textContent='';board()}));
+function setIncl(v){incl=v;$('t-incl').setAttribute('aria-pressed',String(v));$('t-excl').setAttribute('aria-pressed',String(!v));$('l-sales').textContent='営収（'+(v?'税込':'税抜')+'）円';$('f-sales').placeholder=v?'66,000':'60,000';board()}
+$('t-incl').addEventListener('click',()=>setIncl(true));
+$('t-excl').addEventListener('click',()=>setIncl(false));
+
+/* ---------- number pad ---------- */
+let padF=null,padAt=0;
+function padShow(id){
+  padF=$(id);padAt=Date.now();['f-sales','f-toll'].forEach(x=>$(x).classList.toggle('on',x===id));
+  $('pad').hidden=false;document.body.classList.add('pad-open');
+  $('pad-l').textContent=id==='f-sales'?$('l-sales').textContent:'帰路の高速代 円';
+  $('k-plus').disabled=id!=='f-toll';$('k-ok').textContent=id==='f-sales'?'次へ':'確定';
+  document.documentElement.style.setProperty('--padh',$('pad').offsetHeight+16+'px');padDraw();
+  setTimeout(()=>padF&&padF.scrollIntoView({block:'center',behavior:'smooth'}),50);
+}
+function padHide(){padF=null;$('pad').hidden=true;document.body.classList.remove('pad-open');['f-sales','f-toll'].forEach(x=>$(x).classList.remove('on'))}
+function padDraw(){if(!padF)return;$('pad-v').textContent=padF.value||'0'}
+function padSet(v){if(!padF)return;if(padF.id==='f-sales'){const n=digits(v);padF.value=n?yen(n):''}else padF.value=v;padDraw();$('msg').textContent='';board()}
+function padKey(k){
+  if(!padF)return;const raw=padF.id==='f-sales'?String(digits(padF.value)||''):padF.value;
+  if(k==='ok'){if(padF.id==='f-sales')padShow('f-toll');else padHide();return}
+  if(k==='bs')return padSet(raw.slice(0,-1));
+  if(k==='clr')return padSet('');
+  if(k==='plus'){if(padF.id!=='f-toll'||!raw||raw.endsWith('+'))return;return padSet(raw+'+')}
+  const last=raw.split('+').pop();if(last.length>=7)return;
+  padSet((last==='0'?raw.slice(0,-1):raw)+k);
+}
+['f-sales','f-toll'].forEach(id=>{$(id).addEventListener('click',()=>padShow(id));$(id).addEventListener('focus',()=>padShow(id))});
+$('keys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.disabled)return;if(Date.now()-padAt<250)return;padKey(b.dataset.k)});
+document.addEventListener('keydown',e=>{if(!padF)return;if(/^\d$/.test(e.key)){padKey(e.key);e.preventDefault()}else if(e.key==='Backspace'){padKey('bs');e.preventDefault()}else if(e.key==='+'){padKey('plus');e.preventDefault()}else if(e.key==='Enter'){padKey('ok');e.preventDefault()}else if(e.key==='Escape')padHide()});
+document.addEventListener('pointerdown',e=>{if(padF&&!e.target.closest('#pad')&&!e.target.closest('.padf'))padHide()},true);
+
+/* ---------- voice ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let VK=SR?'web':'',dict=null,rec=null,vbuf='',vlive='',vres=null,vtimer=0,vAt=0,vDeny=false;
+if(window.claude&&window.claude.use)window.claude.use('dictation').then(d=>{if(d){dict=d;VK='claude';d.onPartial(({text})=>{vlive=text||'';vDraw()});d.onFinal(({text})=>{vbuf+=text||'';vlive='';vDraw();vKick()});d.onState(({state})=>{if(state==='idle'&&Date.now()-vAt>500)vDone()})}}).catch(()=>{});
+function vShow(){$('vs').hidden=false;padHide()}
+function vDraw(){const t=(vbuf+vlive).trim(),el=$('vs-live');el.textContent=t||'聞いています…';el.classList.toggle('dim',!t)}
+function vKick(){clearTimeout(vtimer);vtimer=setTimeout(()=>vStop(),2200)}
+function vStart(){
+  vAt=Date.now();vDeny=false;vbuf='';vlive='';vres=null;$('vs-res').textContent='';$('vs-ok').disabled=true;$('vs-t').textContent='話してください';vShow();
+  if(!VK){$('vs-type').hidden=false;$('vs-live').textContent='キーボードのマイクを押して話し、「読み取る」を押してください';$('vs-live').classList.add('dim');setTimeout(()=>$('vs-in').focus(),50);return}
+  $('vs-type').hidden=true;vDraw();
+  if(VK==='claude'){dict.start().catch(()=>{VK=SR?'web':'';vStart()});return}
+  try{rec=new SR();rec.lang='ja-JP';rec.interimResults=true;rec.continuous=false;
+    rec.onresult=e=>{let f='',i='';for(let k=e.resultIndex;k<e.results.length;k++){const x=e.results[k][0].transcript;if(e.results[k].isFinal)f+=x;else i+=x}if(f)vbuf+=f;vlive=i;vDraw();vKick()};
+    rec.onerror=e=>{if(/not-allowed|service-not-allowed|audio-capture/.test(e.error||'')){VK='';vDeny=true}};rec.onend=()=>{rec=null;vDone()};rec.start();vKick();
+  }catch(e){VK='';vStart()}
+}
+function vStop(){clearTimeout(vtimer);if(VK==='claude'&&dict)dict.stop().catch(()=>{});else if(rec)try{rec.stop()}catch(e){vDone()}}
+function vDone(){if($('vs').hidden)return;if(vDeny){vDeny=false;vStart();return}vRead((vbuf+vlive).trim())}
+function vRead(text){
+  $('vs-t').textContent=text?'聞き取った内容':'聞き取れませんでした';
+  vres=parseSpeech(text);const box=$('vs-res');box.textContent='';
+  const row=(l,v)=>{const d=document.createElement('div'),s=document.createElement('span'),b=document.createElement('b');s.textContent=l;if(v)b.textContent=v;else{b.textContent='聞き取れず';b.className='miss'}d.append(s,b);box.append(d)};
+  row('営収'+(vres.incl===false?'（税抜）':''),vres.sales?yen(vres.sales)+'円':'');row('帰路の高速代',vres.toll?yen(vres.toll)+'円':'');if(vres.date)row('出番の日',md(vres.date)+'（'+wd(vres.date)+'）');
+  $('vs-ok').disabled=!(vres.sales||vres.toll);
+}
+$('b-voice').addEventListener('click',vStart);
+$('vs-no').addEventListener('click',()=>{vStop();$('vs').hidden=true});
+$('vs-again').addEventListener('click',()=>{vStop();setTimeout(vStart,150)});
+$('vs-read').addEventListener('click',()=>vRead($('vs-in').value));
+$('vs-ok').addEventListener('click',()=>{if(!vres)return;if(vres.incl!=null)setIncl(vres.incl);if(vres.sales)$('f-sales').value=yen(vres.sales);if(vres.toll)$('f-toll').value=String(vres.toll);if(vres.date)$('f-date').value=vres.date;$('vs').hidden=true;$('vs-in').value='';board();say('入れました。よければ「記録する」を押してください')});
+
+/* ---------- save, overwrite check, edit, delete ---------- */
+function say(t,err){const m=$('msg');m.textContent=t;m.classList.toggle('err',!!err)}
+function resetForm(keepDate){editing=null;$('f-sales').value='';$('f-toll').value='';$('f-memo').value='';$('f-paid').checked=false;draftPhotos=[];drawPhotos();if(!keepDate)$('f-date').value=defaultDate();$('b-save').textContent='記録する';$('b-cancel').hidden=true;$('b-del').hidden=true;$('choice').hidden=true;disarm();board();render()}
+function disarm(){armed=0;$('b-del').classList.remove('armed');$('b-del').textContent='消す'}
+async function doSave(r,note){
+  try{$('b-save').disabled=true;if(editing&&editing!==r.id)await remove(editing,r.photos);await put(r);const c=calc(r);curM=monthOf(r.id);
+    say(note+'会社負担 '+yen(c.co)+'円・自己負担 '+yen(c.me)+'円'+(mode==='db'&&pending[r.id]?'（電波が戻ったら送ります）':''));resetForm(true)}
+  catch(e){say('保存できませんでした。もう一度押してください',1)}
+  finally{$('b-save').disabled=false}
+}
+$('b-save').addEventListener('click',()=>{
+  padHide();const f=form();
+  if(!f.date){say('出番の日を入れてください',1);return}
+  if(!f.sales){say('営収を入れてください',1);padShow('f-sales');return}
+  if(!f.toll){say('帰路の高速代を入れてください',1);padShow('f-toll');return}
+  const r={id:f.date,date:f.date,sales:f.sales,incl:f.incl,base:toBase(f.sales,f.incl),toll:f.toll,memo:f.memo,paid:f.paid,photos:draftPhotos.slice(),ts:Date.now(),v:KVER};
+  const was=recsNow().find(x=>x.id===r.id);
+  if(was&&editing!==r.id){pendingSave={r,was};$('choice-t').textContent=md(r.id)+'（'+wd(r.id)+'）はもう記録があります（高速代 '+yen(was.toll)+'円）。';$('choice').hidden=false;$('c-add').focus();return}
+  doSave(r,md(r.id)+(editing?'の記録を直しました。':'を記録しました。'));
+});
+$('c-add').addEventListener('click',()=>{const p=pendingSave;if(!p)return;$('choice').hidden=true;
+  const r=Object.assign({},p.r,{toll:p.was.toll+p.r.toll,memo:[p.was.memo,p.r.memo].filter(Boolean).join(' ／ '),photos:(p.was.photos||[]).concat(p.r.photos),paid:p.r.paid&&p.was.paid});
+  pendingSave=null;doSave(r,md(r.id)+'の高速代を足しました（合計 '+yen(r.toll)+'円）。')});
+$('c-rep').addEventListener('click',async()=>{const p=pendingSave;if(!p)return;$('choice').hidden=true;pendingSave=null;
+  for(const ph of (p.was.photos||[]))if(!p.r.photos.some(q=>q.id===ph.id))await dropPhoto(ph);
+  doSave(p.r,md(p.r.id)+'の記録を置き換えました。')});
+$('c-no').addEventListener('click',()=>{$('choice').hidden=true;pendingSave=null;say('記録していません')});
+$('b-cancel').addEventListener('click',()=>{resetForm();say('')});
+$('b-del').addEventListener('click',async()=>{
+  if(!editing)return;
+  if(!armed){armed=1;$('b-del').classList.add('armed');$('b-del').textContent='もう一度押すと消す';setTimeout(disarm,4000);return}
+  const id=editing;try{await remove(id);say(md(id)+'の記録を消しました');resetForm()}catch(e){say('消せませんでした。もう一度押してください',1)}
+});
+function edit(id){
+  const r=recsNow().find(x=>x.id===id);if(!r)return;
+  editing=id;$('f-date').value=r.date;setIncl(r.incl!==false);$('f-sales').value=yen(r.sales);$('f-toll').value=String(r.toll);$('f-memo').value=r.memo||'';$('f-paid').checked=!!r.paid;
+  draftPhotos=(r.photos||[]).slice();drawPhotos();$('choice').hidden=true;
+  $('b-save').textContent='直して保存';$('b-cancel').hidden=false;$('b-del').hidden=false;disarm();board();render();say(md(id)+'の記録を直せます');
+  $('f-sales').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+/* ---------- the month ---------- */
+function monthRecs(){const [a,b]=periodOf(curM);return recsNow().filter(r=>r.date>=a&&r.date<=b).sort((x,y)=>y.date<x.date?-1:1)}
+function render(){
+  const [a,b]=periodOf(curM),list=monthRecs();
+  $('m-title').textContent=(+curM.slice(5))+'月分（'+md(a)+'〜'+md(b)+'）';
+  const t={n:0,toll:0,co:0,me:0,wait:0},tb=$('list');tb.textContent='';
+  list.forEach(r=>{const c=calc(r);t.n++;t.toll+=c.toll;t.co+=c.co;t.me+=c.me;if(!r.paid)t.wait+=c.co;
+    const tr=document.createElement('tr');if(r.id===editing)tr.className='sel';
+    [[md(r.date)+'（'+wd(r.date)+'）',''],[yen(c.base),'n'],[yen(c.cap),'n'],[yen(c.toll),'n'],[yen(c.co),'n'],[yen(c.me),'n'+(c.me?' me':'')]].forEach(([v,cl],i)=>{
+      const td=document.createElement('td');td.className=cl;td.textContent=v;
+      if(i===0){const add=(txt,k)=>{const s=document.createElement('small');s.textContent=txt;if(k)s.className=k;td.appendChild(s)};
+        if(r.paid)add('精算済み','paid');if(r._wait)add('未送信','wait');if(r.photos&&r.photos.length)add('写真'+r.photos.length);if(r.memo)add(r.memo)}
+      tr.appendChild(td)});
+    tr.addEventListener('click',()=>edit(r.id));tb.appendChild(tr)});
+  $('empty').hidden=list.length>0;$('b-paidall').hidden=!list.some(r=>!r.paid);
+  $('foot').innerHTML=list.length?'<tr><td>合計</td><td></td><td></td><td class="n">'+yen(t.toll)+'</td><td class="n">'+yen(t.co)+'</td><td class="n'+(t.me?' me':'')+'">'+yen(t.me)+'</td></tr>':'';
+  $('s-n').textContent=t.n+'回';$('s-toll').textContent=yen(t.toll)+'円';$('s-co').textContent=yen(t.co)+'円';$('s-me').textContent=yen(t.me)+'円';$('s-wait').textContent=yen(t.wait)+'円';
+  const dl=$('memo-list');dl.textContent='';[...new Set(recsNow().map(r=>r.memo).filter(Boolean))].slice(0,20).forEach(m=>{const o=document.createElement('option');o.value=m;dl.appendChild(o)});
+  setStatus();
+}
+$('m-prev').addEventListener('click',()=>{curM=shiftM(curM,-1);render()});
+$('m-next').addEventListener('click',()=>{curM=shiftM(curM,1);render()});
+$('b-paidall').addEventListener('click',async()=>{
+  const list=monthRecs().filter(r=>!r.paid);if(!list.length)return;
+  if(!armedAll){armedAll=1;$('b-paidall').textContent='もう一度押すと'+list.length+'件を精算済みにする';setTimeout(()=>{armedAll=0;$('b-paidall').textContent='この月の分を全部「精算済み」にする'},4000);return}
+  armedAll=0;$('b-paidall').textContent='この月の分を全部「精算済み」にする';
+  for(const r of list){const x=Object.assign({},r,{paid:true});await put(x)}
+  say(list.length+'件を精算済みにしました');
+});
+function monthText(){
+  const [a,b]=periodOf(curM),list=monthRecs().slice().reverse();let co=0,me=0,toll=0;
+  const lines=list.map(r=>{const c=calc(r);co+=c.co;me+=c.me;toll+=c.toll;return md(r.date)+' 税抜営収'+yen(c.base)+'円 高速代'+yen(c.toll)+'円（会社'+yen(c.co)+'円・自己'+yen(c.me)+'円）'+(r.paid?' 精算済み':'')+(r.memo?' '+r.memo:'')});
+  return '帰路高速 '+(+curM.slice(5))+'月分（'+md(a)+'〜'+md(b)+'）\n'+lines.join('\n')+'\n合計 '+list.length+'回 高速代'+yen(toll)+'円 会社負担'+yen(co)+'円 自己負担'+yen(me)+'円';
+}
+async function copyText(t,okMsg){try{await navigator.clipboard.writeText(t);say(okMsg)}catch(e){$('bk-text').value=t;$('bk-text').closest('details').open=true;$('bk-text').select();say('自動でコピーできなかったので、下の欄に出しました。長押しでコピーしてください',1)}}
+$('b-copy').addEventListener('click',()=>copyText(monthText(),'この月の記録をコピーしました'));
+
+/* ---------- backup and moving records between devices ---------- */
+function backupText(){return JSON.stringify({app:'kiro-kosoku',v:KVER,at:new Date().toISOString(),records:recsNow().map(r=>{const x=Object.assign({},r);delete x._wait;delete x.photos;return x})})}
+async function restoreText(t){
+  let j;try{j=JSON.parse(t)}catch(e){return -1}
+  if(!j||j.app!=='kiro-kosoku'||!Array.isArray(j.records))return -1;
+  let n=0;for(const r of j.records){if(!r||!/^\d{4}-\d\d-\d\d$/.test(r.date||'')||!(r.toll>0))continue;
+    const keep=recsNow().find(x=>x.id===r.date);
+    await put({id:r.date,date:r.date,sales:+r.sales||0,incl:r.incl!==false,base:r.base!=null?+r.base:toBase(+r.sales||0,r.incl!==false),toll:+r.toll,memo:String(r.memo||'').slice(0,40),paid:!!r.paid,photos:keep&&keep.photos||[],ts:+r.ts||Date.now(),v:KVER});n++}
+  return n;
+}
+$('bk-copy').addEventListener('click',()=>copyText(backupText(),'記録をコピーしました。移したい端末で貼り付けて「戻す」を押してください'));
+$('bk-in').addEventListener('click',async()=>{const n=await restoreText($('bk-text').value);if(n<0)say('貼り付けた文字が記録の形になっていません',1);else{$('bk-text').value='';say(n+'件の記録を戻しました')}});
+
+/* quick tables */
+$('quick').innerHTML=[50000,55000,60000,65000,70000,75000,80000,90000,100000].map(v=>'<tr><td class="n">'+yen(v)+'円</td><td class="n">'+yen(capOf(v))+'円</td></tr>').join('');
+$('shuto').innerHTML=[5,10,15,20,25,30,40,50,55].map(k=>'<tr><td class="n">'+k+'km</td><td class="n">'+yen(shutoToll(k))+'円</td></tr>').join('');
+
+/* where this page runs: Claude (records in Claude) or the stand-alone page on the iPhone's home screen */
+const SOLO=/github\.io$/.test(location.hostname)||/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+const INCLAUDE=!!(window.claude&&window.claude.use);
+if(!INCLAUDE&&SOLO&&!standalone){$('tip').hidden=false;$('tip').textContent='Safariの共有ボタン（□に↑）→「ホーム画面に追加」で、次からホーム画面のアイコン1回で開けます。'}
+else if(INCLAUDE){$('tip').hidden=false;$('tip').innerHTML='iPhoneのホーム画面から1回で開ける版：<a href="https://rymannio-debug.github.io/taxi-nippo/kosoku/" target="_blank" rel="noopener">rymannio-debug.github.io/taxi-nippo/kosoku/</a>（記録はiPhoneに保存。Claude版の記録は「記録のバックアップ」で移せます）'}
+if(!INCLAUDE&&SOLO&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+window.KK={padHide:()=>padHide(),formNow:()=>form(),refresh:()=>board(),needMore:(t)=>needMore(t),parseSpeech,jnum,capOf,shutoToll,shutoKm,monthOf,periodOf,backupText,restoreText,calc,recsNow:()=>recsNow(),pending:()=>pending};
+board();render();drawPhotos();startStore();
+}
+</script>
+<script>
+/* ---------- 除外高速マップ：路線と降りたICを選ぶと、乗務距離から除ける距離（研修マニュアル27〜28ページの表）が出る ---------- */
+{
+const $=id=>document.getElementById(id);
+const P=(la,lo)=>[(lo-139.76)*90.4,(35.68-la)*111.0];
+const f1=v=>(Math.round(v*10)/10).toFixed(1);
+const clean=n=>n.replace(/（→[^）]*）/g,'').replace(/[▶◀]/g,'').trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KN='圏央道（内）',KG='圏央道（外）';
+/* 路線のデータ。ic：[IC名, 起点からkm（列が2つの路線は [列1, 列2]、null は表にない）, 乗り継ぎ先の線]
+   b：地図の線を描く目安の点 [km, 緯度, 経度]。from は本線から分かれる所のkm。地図は目安の路線図で、距離は表の数字で出す */
+const R=[
+{id:'tomei',ox:1,go:'横浜・厚木・御殿場',n:'東名高速道路',lab:'東名',lp:[35.265,139.03],o:1,cols:[['首都高3号から','東京']],note:'起点：首都高3号渋谷線から東名に入る所（東京IC）',
+ b:{main:{a:[[0,35.626,139.633],[7.6,35.588,139.594],[13.3,35.553,139.535],[19.7,35.513,139.47],[28.8,35.455,139.425],[33.9,35.43,139.395],[35,35.428,139.383],[40,35.41,139.32],[50.1,35.36,139.24],[57.9,35.33,139.14],[81.1,35.32,138.98],[83.7,35.30,138.95]]},
+  [KN]:{from:33.9,a:[[33.9,35.43,139.395],[38.2,35.395,139.39],[41.4,35.36,139.385]]},
+  [KG]:{from:33.9,a:[[33.9,35.43,139.395],[35.8,35.445,139.39],[40.7,35.47,139.36],[41.8,35.48,139.355],[45.9,35.52,139.33]]}},
+ ic:[['東名川崎',7.6],['横浜青葉',13.3],['横浜町田',19.7],['綾瀬SIC',28.8],['海老名JCT（→圏央道）',33.9],['厚木（→小田原厚木道路）',35.0],['伊勢原JCT（→新東名）',40.0],['秦野中井',50.1],['大井松田',57.9],['足柄SIC',81.1],['御殿場',83.7],
+  ['寒川北',38.2,KN],['▶寒川南◀',41.4,KN],['海老名',35.8,KG],['圏央厚木',40.7,KG],['厚木SIC',41.8,KG],['相模原愛川',45.9,KG]]},
+{id:'chuo',ox:1,go:'調布・八王子・大月',n:'中央自動車道',lab:'中央道',lp:[35.655,138.985],o:1,cols:[['首都高4号から','高井戸']],note:'起点：首都高4号新宿線から中央道に入る所（高井戸）',
+ b:{main:{a:[[0,35.683,139.615],[7.7,35.66,139.53],[10,35.655,139.505],[17,35.665,139.44],[25.8,35.67,139.35],[36,35.645,139.295],[45.4,35.62,139.19],[50.3,35.62,139.12],[57.7,35.615,139.03],[70.4,35.60,138.93]]},
+  [KN]:{from:36,a:[[36,35.645,139.295],[38,35.63,139.28],[41.4,35.59,139.30],[50.3,35.52,139.33]]},
+  [KG]:{from:36,a:[[36,35.645,139.295],[40.4,35.675,139.285],[45.6,35.72,139.28],[47.6,35.745,139.275],[56.3,35.80,139.29]]}},
+ ic:[['調布',7.7],['稲城',10.0],['国立府中',17.0],['八王子',25.8],['八王子JCT（→圏央道）',36.0],['相模湖',45.4],['上野原',50.3],['談合坂SIC',57.7],['大月',70.4],
+  ['高尾山',38.0,KN],['相模原',41.4,KN],['相模原愛川',50.3,KN],['八王子西',40.4,KG],['あきる野',45.6,KG],['日の出',47.6,KG],['青梅',56.3,KG]]},
+{id:'kanetsu',ox:1,go:'所沢・川越・東松山',n:'関越自動車道',lab:'関越',lp:[36.15,139.27],o:1,cols:[['練馬から','練馬'],['外環 大泉JCTから','大泉JCT']],note:'起点：目白通りから入る練馬IC、または外環の大泉JCT。どちらから乗ったかで「乗った所」を選ぶ',
+ b:{main:{a:[[0,35.75,139.62],[0.8,35.755,139.605],[9.4,35.79,139.525],[13.9,35.82,139.51],[21.2,35.885,139.465],[27.8,35.93,139.41],[29.6,35.94,139.40],[32.5,35.965,139.37],[39.4,36.03,139.385],[47.4,36.07,139.30],[56.1,36.13,139.21]]},
+  [KN]:{from:[27.8,27.0],a:[[27.8,35.93,139.41],[30.0,35.92,139.395],[36.8,35.885,139.375],[42.8,35.85,139.36],[47.6,35.80,139.29]]},
+  [KG]:{from:[27.8,27.0],a:[[27.8,35.93,139.41],[33.0,35.955,139.43],[35.5,35.98,139.47],[41.2,36.02,139.53]]}},
+ ic:[['大泉JCT（→外環道）',[0.8,null]],['所沢',[9.4,8.6]],['三芳SIC',[13.9,13.1]],['川越',[21.2,20.4]],['鶴ヶ島JCT（→圏央道）',[27.8,27.0]],['鶴ヶ島',[29.6,28.8]],['坂戸西SIC',[32.5,31.7]],['東松山',[39.4,38.6]],['嵐山小川',[47.4,46.6]],['花園',[56.1,55.3]],
+  ['圏央鶴ヶ島',[30.0,29.2],KN],['狭山日高',[36.8,36.0],KN],['入間',[42.8,42.0],KN],['青梅',[47.6,46.8],KN],['坂戸',[33.0,32.2],KG],['川島',[35.5,34.7],KG],['桶川北本',[41.2,40.4],KG]]},
+{id:'tohoku',go:'浦和・岩槻・久喜',n:'東北自動車道',lab:'東北道',lp:[36.245,139.60],o:1,cols:[['川口JCTから','川口JCT']],note:'起点：首都高川口線・外環から入る川口JCT',
+ b:{main:{a:[[0,35.835,139.75],[3.2,35.86,139.725],[4.8,35.87,139.72],[10.5,35.935,139.71],[18.1,36.0,139.67],[24.1,36.055,139.675],[25.5,36.07,139.67],[33.4,36.13,139.62],[39.4,36.18,139.57],[46,36.23,139.53]]},
+  [KN]:{from:24.1,a:[[24.1,36.055,139.675],[27.4,36.05,139.64],[33.5,36.04,139.58],[38.2,36.02,139.53]]},
+  [KG]:{from:24.1,a:[[24.1,36.055,139.675],[27.4,36.08,139.725],[31.6,36.10,139.755],[38.5,36.11,139.80],[47.6,36.06,139.90],[56.5,36.03,139.985]]}},
+ ic:[['浦和（下り）',3.2],['浦和（上り）',4.8],['岩槻',10.5],['蓮田SIC',18.1],['久喜白岡JCT（→圏央道）',24.1],['久喜',25.5],['加須',33.4],['羽生',39.4],['館林',46.0],
+  ['白岡菖蒲',27.4,KN],['桶川加須',33.5,KN],['桶川北本',38.2,KN],['幸手',27.4,KG],['五霞',31.6,KG],['境古河',38.5,KG],['坂東',47.6,KG],['常総',56.5,KG]]},
+{id:'joban',go:'柏・つくば・土浦',n:'常磐自動車道',lab:'常磐道',lp:[36.14,140.13],o:1,cols:[['三郷JCTから','三郷JCT']],note:'起点：首都高6号三郷線・外環から入る三郷JCT',
+ b:{main:{a:[[0,35.83,139.87],[4.2,35.85,139.88],[6.1,35.865,139.895],[10.8,35.89,139.945],[19.1,35.965,139.995],[22.8,35.99,140.02],[30.3,36.03,140.07],[34.6,36.05,140.115],[38.7,36.07,140.15],[46.6,36.12,140.19]]},
+  [KN]:{from:34.6,a:[[34.6,36.05,140.115],[38.9,36.07,140.08],[42.4,36.065,140.045],[49.4,36.03,139.985]]},
+  [KG]:{from:34.6,a:[[34.6,36.05,140.115],[36.1,36.0,140.16],[42.2,35.975,140.20],[48.1,35.97,140.27],[54.1,35.94,140.33]]}},
+ ic:[['三郷SIC',4.2],['流山',6.1],['柏',10.8],['谷和原',19.1],['つくばみらいSIC',22.8],['谷田部',30.3],['つくばJCT（→圏央道）',34.6],['桜土浦',38.7],['土浦北',46.6],
+  ['つくば中央',38.9,KN],['つくば西SIC',42.4,KN],['常総',49.4,KN],['つくば牛久',36.1,KG],['牛久阿見',42.2,KG],['阿見東',48.1,KG],['稲敷',54.1,KG]]},
+{id:'keiyo',ox:1,go:'船橋・幕張・千葉',n:'京葉道路',lab:'京葉道路',lp:[35.715,140.055],o:1,cols:[['篠崎から','篠崎'],['東関道から','宮野木JCT']],note:'起点：首都高7号小松川線から入る篠崎。湾岸線・東関道から宮野木JCTで入ったときは「東関道から」',
+ b:{main:{a:[[0,35.71,139.90],[2.2,35.716,139.918],[4.8,35.70,139.945],[6.3,35.70,139.97],[9.7,35.69,140.01],[13.8,35.665,140.055],[17,35.65,140.085],[20.4,35.63,140.115],[23,35.62,140.13],[26.1,35.60,140.15],[28.8,35.58,140.17],[30.2,35.57,140.15],[33.2,35.555,140.13],[42.8,35.50,140.115],[52.8,35.43,140.05]]}},
+ ic:[['京葉JCT（→外環道）',[2.2,null]],['京葉市川',[2.4,null]],['原木',[4.8,null]],['▶船橋◀',[6.3,null]],['花輪',[9.7,null]],['幕張',[13.8,null]],['武石',[17.0,null]],['宮野木JCT',[20.4,16.7]],['穴川',[23.0,19.3]],['▶貝塚◀',[26.1,22.4]],['千葉東JCT（→千葉東金道路）',[28.8,25.1]],['松ヶ丘',[30.2,26.5]],['蘇我',[33.2,29.5]],['館山道 市原',[42.8,39.1]],['館山道 姉崎袖ケ浦',[52.8,49.1]]]},
+{id:'higashikanto',go:'湾岸千葉・佐倉・成田',n:'東関東自動車道',lab:'東関道',lp:[35.69,140.30],o:1,cols:[['高谷JCTから','高谷JCT'],['京葉道路から','宮野木JCT']],note:'起点：首都高湾岸線・外環から入る高谷JCT。京葉道路から宮野木JCTで入ったときは「京葉道路から」',
+ b:{main:{a:[[0,35.69,139.95],[1,35.685,139.96],[5.5,35.68,140.0],[7.9,35.665,140.03],[11.6,35.635,140.07],[16.7,35.63,140.115],[18.8,35.645,140.145],[24.6,35.67,140.185],[30,35.70,140.24],[39.5,35.745,140.33],[44,35.77,140.36],[50.5,35.81,140.43],[56.6,35.84,140.48]]},
+  '新空港道':{from:[39.5,43.2],a:[[39.5,35.745,140.33],[44.9,35.775,140.345],[48.8,35.77,140.38]]},
+  [KN]:{from:[50.5,54.2],a:[[50.5,35.81,140.43],[56.4,35.85,140.43],[60.2,35.88,140.40]]}},
+ ic:[['◀湾岸市川▶',[1.0,null]],['▶谷津船橋◀',[5.5,null]],['▶湾岸習志野◀',[7.9,null]],['◀湾岸千葉▶',[11.6,null]],['宮野木JCT',[16.7,20.4]],['千葉北',[18.8,22.5]],['四街道',[24.6,28.3]],['佐倉',[30.0,33.7]],['富里',[39.5,43.2]],['大栄JCT（→圏央道）',[50.5,54.2]],['大栄',[56.6,60.3]],
+  ['成田',[44.9,48.6],'新空港道'],['新空港',[48.8,52.5],'新空港道'],['下総',[56.4,60.1],KN],['神崎',[60.2,63.9],KN]]},
+{id:'aqua',go:'木更津・君津',n:'東京湾アクアライン',lab:'アクアライン',lp:[35.475,139.93],o:1,cols:[['浮島JCTから','浮島JCT']],note:'起点：首都高湾岸線から入る浮島JCT',
+ b:{main:{a:[[0,35.515,139.80],[9.5,35.464,139.873],[15.1,35.405,139.92],[19,35.40,139.965],[23.7,35.385,139.985]]},
+  '木更津支線':{from:23.7,a:[[23.7,35.385,139.985],[31.9,35.355,139.955]]},
+  '館山道（下）':{from:23.7,a:[[23.7,35.385,139.985],[31.6,35.33,139.93],[36,35.30,139.905],[40.4,35.265,139.875],[47.9,35.20,139.855]]},
+  '館山道（上）':{from:23.7,a:[[23.7,35.385,139.985],[25.5,35.40,140.0],[32.5,35.43,140.05],[42.5,35.50,140.115]]},
+  [KN]:{from:23.7,a:[[23.7,35.385,139.985],[30.8,35.37,140.03],[43.3,35.36,140.18],[53.9,35.37,140.28]]}},
+ ic:[['木更津金田',15.1],['袖ケ浦',19.0],['木更津JCT',23.7],['木更津南',31.9,'木更津支線'],['君津',31.6,'館山道（下）'],['君津SIC',36.0,'館山道（下）'],['富津中央',40.4,'館山道（下）'],['富津竹岡',47.9,'館山道（下）'],
+  ['木更津北',25.5,'館山道（上）'],['姉崎袖ケ浦',32.5,'館山道（上）'],['市原',42.5,'館山道（上）'],['木更津東',30.8,KN],['市原舞鶴',43.3,KN],['茂原長南',53.9,KN]]},
+{id:'daisan',ox:1,go:'川崎・港北・保土ヶ谷',n:'第三京浜道路',lab:'第三京浜',lp:[35.555,139.655],o:1,cols:[['玉川から','玉川']],note:'起点：環八通りから入る玉川IC。港北で首都高K7横浜北西線とつながる',
+ b:{main:{a:[[0,35.60,139.64],[2.2,35.585,139.625],[7.6,35.54,139.59],[10.7,35.52,139.585],[14.9,35.48,139.585],[15.3,35.475,139.585]]}},
+ ic:[['京浜川崎',2.2],['都筑',7.6],['港北・横浜港北JCT（→首都高K7）',10.7],['羽沢',14.9]]},
+{id:'yokoshin',go:'保土ヶ谷・今井',n:'横浜新道',lab:'横浜新道',lp:[35.455,139.535],mi:1,cols:[['第三京浜から続けて','玉川'],['首都高K2から','K2三ツ沢']],note:'第三京浜から続けて走ったときは、玉川からの通しの距離で数えます。今井〜戸塚は一般道扱いで除けません',
+ b:{main:{a:[[15.3,35.475,139.585],[17.2,35.46,139.575],[19.6,35.445,139.565],[19.8,35.44,139.565],[21.0,35.425,139.555]]}},
+ ic:[['保土ヶ谷',[15.3,0.0]],['峰岡',[17.2,1.9]],['藤塚',[19.6,4.3]],['新保土ヶ谷JCT（→横横）',[19.8,4.5]],['今井',[21.0,5.7]]]},
+{id:'yokoyoko',go:'逗子・横須賀',n:'横浜横須賀道路',lab:'横横',lp:[35.30,139.665],o:0,cols:[['第三京浜・横浜新道から続けて','玉川'],['首都高K2から','K2三ツ沢']],note:'第三京浜・横浜新道から続けて走ったときは、玉川からの通しの距離で数えます',
+ b:{main:{a:[[19.8,35.44,139.565],[21.0,35.43,139.58],[24.3,35.41,139.595],[28.7,35.385,139.585],[30.1,35.37,139.585],[32.4,35.345,139.61],[34.6,35.33,139.585],[40.1,35.30,139.60],[42.3,35.275,139.64],[47.6,35.25,139.66],[49.4,35.235,139.68],[53.7,35.235,139.715]]}},
+ ic:[['新保土ヶ谷',[19.8,3.8]],['狩場JCT',[21.0,5.0]],['別所',[24.3,8.3]],['日野',[28.7,12.7]],['港南台',[30.1,14.1]],['釜利谷JCT',[32.4,16.4]],['朝比奈',[34.6,18.6]],['逗子',[40.1,24.1]],['横須賀',[42.3,26.3]],['衣笠',[47.6,31.6]],['佐原',[49.4,33.4]],['馬堀海岸',[53.7,37.7]]]},
+{id:'gaikan',go:'和光・草加・松戸・市川',n:'東京外環自動車道',lab:'外環',lp:[35.868,139.80],o:0,gx:1,note:'乗った所と降りた所を選ぶと、向き（外回り・内回り）は自動で決まります。距離は、乗った所から見て手前のいちばん近いJCTの列で「降りた所の数字 − 乗った所の数字」（研修マニュアルの例と同じ数え方）',
+ pts:{'大泉JCT':[35.755,139.605],'和光':[35.785,139.61],'和光北':[35.80,139.615],'戸田西':[35.815,139.62],'美女木JCT':[35.82,139.625],'戸田東':[35.825,139.645],'外環浦和':[35.835,139.67],'川口西':[35.84,139.69],'川口中央':[35.84,139.725],'川口JCT':[35.835,139.75],'川口東':[35.835,139.765],'草加':[35.83,139.80],'三郷西':[35.83,139.845],'三郷JCT':[35.83,139.87],'三郷南':[35.80,139.885],'松戸':[35.765,139.905],'市川北':[35.745,139.91],'市川中央':[35.73,139.915],'京葉JCT':[35.716,139.918],'市川南':[35.70,139.93],'高谷JCT':[35.69,139.95]},
+ T:[{n:'外回り（大泉→高谷）',cols:['大泉JCT','美女木JCT','川口JCT','三郷JCT','京葉JCT'],rows:[['和光',3.4],['和光北',5.5],['▶戸田西',7.6],['美女木JCT（→首都高大宮線）',8.5,'乗'],['戸田東▶',9.9,1.4],['外環浦和▶',12.3,3.8],['▶川口西',14.0,5.5],['川口中央▶',16.8,8.3],['川口JCT（→東北道）',17.6,9.1,'乗'],['川口東▶',19.0,10.5,1.4],['草加',22.4,13.9,4.8],['▶三郷西',26.4,17.9,8.8],['三郷JCT（→常磐道）',29.6,21.1,12.0,'乗'],['▶三郷南',33.7,25.2,16.1,4.1],['松戸▶',39.1,30.6,21.5,9.5],['▶市川北',41.2,32.7,23.6,'6.2*'],['市川中央▶',44.6,36.1,27.0,'9.6*'],['京葉JCT（→京葉道路）',45.8,37.3,26.8,14.8,'乗'],['▶市川南',47.6,39.1,28.6,16.6,1.8],['高谷JCT（→東関道）',49.2,40.7,30.2,18.2,3.4]]},
+    {n:'内回り（高谷→大泉）',cols:['高谷JCT','京葉JCT','三郷JCT','川口JCT','美女木JCT'],rows:[['▶市川南',1.6],['京葉JCT（→京葉道路）',3.4,'乗'],['▶市川中央',4.6,1.2],['市川北▶',8.0,4.6],['▶松戸',10.1,6.7],['三郷南▶',15.5,12.1],['三郷JCT（→常磐道）',19.6,16.2,'乗'],['三郷西▶',22.8,19.4,3.2],['草加',26.8,23.4,7.2],['▶川口東',30.2,26.8,10.6],['川口JCT（→東北道）',31.6,28.2,12.0,'乗'],['▶川口中央',32.4,29.0,12.8,0.8],['川口西▶',35.2,31.8,15.6,3.6],['▶外環浦和',36.0,33.5,17.3,5.3],['▶戸田東',39.3,35.9,19.7,7.7],['美女木JCT（→首都高大宮線）',40.7,37.3,21.1,9.1,'乗'],['戸田西▶',41.6,38.2,22.0,10.0,0.9],['和光北',43.7,40.3,24.1,12.1,3.0],['和光',45.8,42.4,26.2,14.2,5.1],['大泉JCT（→関越道）',49.2,45.8,29.6,17.6,8.5]]}]},
+{id:'hodogaya',go:'保土ヶ谷〜横浜町田',n:'保土ヶ谷バイパス',lab:'保土ヶ谷BP',lp:[35.49,139.455],mi:1,cols:[['新保土ヶ谷JCTから','新保土ヶ谷JCT']],note:'起点：横浜新道・横横の新保土ヶ谷JCT。横浜新道などの分は別に足す',
+ b:{main:{a:[[0,35.44,139.565],[0.7,35.445,139.555],[2.6,35.455,139.54],[3.6,35.46,139.53],[6.0,35.485,139.505],[8.7,35.505,139.485],[10.2,35.513,139.47]]}},
+ ic:[['新桜ケ丘',0.7],['南本宿',2.6],['本村',3.6],['下川井',6.0],['上川井',8.7],['横浜町田JCT（→東名）',10.2]]},
+{id:'odaatsu',go:'平塚・小田原',n:'小田原厚木道路',lab:'小田原厚木',lp:[35.37,139.26],mi:1,cols:[['厚木JCTから','厚木JCT']],note:'起点：東名の厚木JCT。東名の分は別に足す',
+ b:{main:{a:[[0,35.428,139.383],[0.9,35.425,139.375],[4.9,35.40,139.33],[8.6,35.365,139.31],[14.6,35.32,139.285],[18.1,35.305,139.255],[25.2,35.28,139.19],[30.1,35.26,139.15],[31.9,35.245,139.13]]}},
+ ic:[['▶厚木西◀',0.9],['◀伊勢原▶',4.9],['平塚',8.6],['大磯',14.6],['二宮',18.1],['小田原東',25.2],['▶荻窪◀',30.1],['小田原西JCT（→西湘バイパス）',31.9]]},
+{id:'seisho',go:'大磯・小田原',n:'西湘バイパス',lab:'西湘BP',lp:[35.285,139.36],mi:1,cols:[['大磯東から','国道134号']],note:'起点：国道134号から入る大磯東',
+ b:{main:{a:[[0,35.315,139.345],[1.5,35.31,139.33],[3.9,35.30,139.30],[6.1,35.295,139.265],[11.6,35.275,139.205],[15.7,35.255,139.165],[18.3,35.24,139.145],[20.0,35.245,139.13],[20.8,35.235,139.125]]},
+  '石橋支線':{from:18.3,a:[[18.3,35.24,139.145],[19.6,35.228,139.14]]}},
+ ic:[['◀大磯東▶',1.5],['大磯西',3.9],['西湘二宮',6.1],['国府津',11.6],['▶小田原◀',15.7],['▶早川◀',18.3],['石橋',19.6,'石橋支線'],['小田原西JCT（→小田原厚木道路）',20.0],['箱根口',20.8]]},
+{id:'togane',go:'千葉東〜東金',n:'千葉東金道路',lab:'千葉東金',lp:[35.595,140.30],mi:1,cols:[['千葉東JCTから','千葉東JCT']],note:'起点：京葉道路の千葉東JCT。京葉道路の分は別に足す',
+ b:{main:{a:[[0,35.58,140.17],[3.2,35.58,140.205],[7.5,35.575,140.245],[11.4,35.57,140.285],[13.9,35.565,140.31],[16.1,35.56,140.335]]}},
+ ic:[['大宮',3.2],['高田',7.5],['中野',11.4],['山田',13.9],['東金（→圏央道）',16.1]]},
+{id:'honcho',go:'横須賀',n:'本町山中有料道路',lab:'本町山中',lp:[35.29,139.70],mi:1,cols:[['横横 横須賀ICから','横須賀IC']],note:'起点：横横の横須賀IC',
+ b:{main:{a:[[0,35.275,139.64],[2.6,35.28,139.665]]}},
+ ic:[['山中',0.0],['本町',2.6]]},
+{id:'kanazawa',go:'並木〜釜利谷',n:'横横 釜利谷線',lab:'釜利谷線',lp:[35.36,139.66],mi:1,cols:[['首都高並木から','並木']],note:'首都高湾岸線の並木から釜利谷JCTまで',
+ b:{main:{a:[[0,35.355,139.635],[4.2,35.345,139.61]]}},
+ ic:[['釜利谷JCT',4.2]]}
+];
+const RI={};R.forEach(r=>{RI[r.id]=r;if(r.ic)r.ic=r.ic.map(x=>({n:x[0],k:Array.isArray(x[1])?x[1]:[x[1]],br:x[2]||'main'}));
+  if(r.b)for(const k in r.b){const f=r.b[k].from;if(f!=null&&!Array.isArray(f))r.b[k].from=[f]}});
+/* 見た目だけの線：海・首都高・圏央道 */
+const SEA=[[[35.555,139.775],[35.62,139.78],[35.645,139.83],[35.64,139.88],[35.63,139.90],[35.668,139.95],[35.68,140.0],[35.64,140.04],[35.60,140.08],[35.55,140.07],[35.48,140.02],[35.42,139.95],[35.37,139.90],[35.31,139.80],[35.25,139.83],[35.05,139.83],[35.05,139.72],[35.24,139.74],[35.28,139.67],[35.33,139.645],[35.38,139.64],[35.42,139.67],[35.45,139.65],[35.49,139.70],[35.52,139.76]],
+ [[35.24,139.0],[35.25,139.16],[35.28,139.21],[35.29,139.25],[35.30,139.31],[35.31,139.35],[35.315,139.40],[35.30,139.48],[35.30,139.55],[35.29,139.57],[35.26,139.58],[35.18,139.61],[35.13,139.62],[35.05,139.62],[35.05,139.0]],
+ [[35.76,140.70],[35.62,140.48],[35.50,140.42],[35.40,140.40],[35.30,140.37],[35.05,140.35],[35.05,140.70]]];
+const SHUTO=[[35.875,139.625],[35.835,139.75],[35.83,139.87],[35.71,139.90],[35.69,139.95],[35.6,139.86],[35.515,139.80],[35.40,139.66],[35.355,139.635],[35.475,139.605],[35.52,139.585],[35.626,139.633],[35.683,139.615],[35.75,139.635]];
+const KENOU=[[[35.36,139.385],[35.43,139.395],[35.52,139.33],[35.59,139.30],[35.63,139.28],[35.645,139.295],[35.675,139.285],[35.72,139.28],[35.745,139.275],[35.80,139.29],[35.85,139.36],[35.885,139.375],[35.92,139.395],[35.93,139.41],[35.955,139.43],[35.98,139.47],[36.02,139.53],[36.04,139.58],[36.05,139.64],[36.055,139.675],[36.08,139.725],[36.10,139.755],[36.11,139.80],[36.06,139.90],[36.03,139.985],[36.065,140.045],[36.07,140.08],[36.05,140.115],[36.0,140.16],[35.975,140.20],[35.97,140.27],[35.94,140.33],[35.88,140.40],[35.85,140.43],[35.81,140.43]],
+ [[35.56,140.335],[35.45,140.31],[35.37,140.28],[35.36,140.18],[35.37,140.03],[35.385,139.985]]];
+/* ---- 点と線 ---- */
+function brOf(r){return r.gx?{main:{a:Object.values(r.pts).map(p=>[0,p[0],p[1]])}}:r.b}
+const dpath=pts=>pts.map((p,i)=>{const q=P(p[0],p[1]);return (i?'L':'M')+q[0].toFixed(2)+' '+q[1].toFixed(2)}).join('');
+const apath=a=>dpath(a.map(p=>[p[1],p[2]]));
+function smooth(pts){const q=pts.map(p=>P(p[0],p[1])),n=q.length;let d='M'+q[0][0].toFixed(2)+' '+q[0][1].toFixed(2);
+  for(let i=0;i<n;i++){const p0=q[(i-1+n)%n],p1=q[i],p2=q[(i+1)%n],p3=q[(i+2)%n];
+    d+='C'+(p1[0]+(p2[0]-p0[0])/6).toFixed(2)+' '+(p1[1]+(p2[1]-p0[1])/6).toFixed(2)+' '+(p2[0]-(p3[0]-p1[0])/6).toFixed(2)+' '+(p2[1]-(p3[1]-p1[1])/6).toFixed(2)+' '+p2[0].toFixed(2)+' '+p2[1].toFixed(2)}
+  return d+'Z'}
+function along(a,k){
+  for(let i=1;i<a.length;i++)if(k<=a[i][0]||i===a.length-1){const t=Math.max(0,Math.min(1,(k-a[i-1][0])/((a[i][0]-a[i-1][0])||1))),p0=P(a[i-1][1],a[i-1][2]),p1=P(a[i][1],a[i][2]);return [p0[0]+(p1[0]-p0[0])*t,p0[1]+(p1[1]-p0[1])*t,p1[0]-p0[0],p1[1]-p0[1]]}
+  return P(a[0][1],a[0][2]).concat([1,0]);
+}
+function icXY(r,i){const c=r.ic[i],k=c.k[0]!=null?c.k[0]:c.k.find(v=>v!=null);return along(r.b[c.br].a,k)}
+function gxXY(r,name){const p=r.pts[clean(name)];const q=P(p[0],p[1]);const ks=Object.keys(r.pts),j=ks.indexOf(clean(name)),a=r.pts[ks[Math.max(0,j-1)]],b=r.pts[ks[Math.min(ks.length-1,j+1)]],pa=P(a[0],a[1]),pb=P(b[0],b[1]);return [q[0],q[1],pb[0]-pa[0],pb[1]-pa[1]]}
+function bbox(list){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const [x,y] of list){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}return {x:x0,y:y0,w:x1-x0,h:y1-y0}}
+function routePts(r){const o=[];const B=brOf(r);for(const k in B)for(const p of B[k].a)o.push(P(p[1],p[2]));return o}
+const FULL=(()=>{const b=bbox(R.flatMap(routePts));const p=3;return {x:b.x-p,y:b.y-p,w:b.w+2*p,h:b.h+2*p}})();
+
+function baseSVG(mini){
+  let s='<g class="sea">'+SEA.map(z=>'<path d="'+dpath(z)+'Z"/>').join('')+'</g>';
+  s+=KENOU.map(z=>'<path class="kenou" vector-effect="non-scaling-stroke" d="'+dpath(z)+'"/>').join('');
+  s+='<path class="shuto" vector-effect="non-scaling-stroke" d="'+smooth(SHUTO)+'"/>';
+  s+='<g id="'+(mini?'mn':'mp')+'-rt">'+R.map(r=>{const B=brOf(r);return Object.keys(B).map(k=>'<path class="rt'+(r.mi?' minor':'')+'" data-rt="'+r.id+'" vector-effect="non-scaling-stroke" d="'+apath(B[k].a)+'"/>').join('')}).join('')+'</g>';
+  s+='<g>'+R.filter(r=>r.o).map(r=>{const a=r.b.main.a[0],q=P(a[1],a[2]);return '<circle class="org" data-o="1" cx="'+q[0].toFixed(2)+'" cy="'+q[1].toFixed(2)+'" r="1"/>'}).join('')+'</g>';
+  const L=[[35.665,139.765,'首都高','sh',13],[35.63,139.765,'（除けない）','sh',11],[35.70,139.235,'圏央道','kn',12]].concat(R.filter(r=>!mini||!r.mi).map(r=>[r.lp[0],r.lp[1],r.lab,'rl'+(r.mi?' mi':''),r.mi?11:13]));
+  s+='<g>'+L.map(l=>{const q=P(l[0],l[1]);return '<text class="lbl '+l[3]+'" data-px="'+l[4]+'" x="'+q[0].toFixed(2)+'" y="'+q[1].toFixed(2)+'" text-anchor="middle" dominant-baseline="middle">'+l[2]+'</text>'}).join('')+'</g>';
+  if(!mini)s+='<g id="mp-all"></g><g id="mp-hit">'+R.map(r=>{const B=brOf(r);return Object.keys(B).map(k=>'<path class="hit" data-r="'+r.id+'" d="'+apath(B[k].a)+'" vector-effect="non-scaling-stroke"/>').join('')}).join('')+'</g><g id="mp-sel"></g>';
+  return s;
+}
+function scaleOf(svg,vb){const b=svg.getBoundingClientRect();return Math.min((b.width||360)/vb.w,(b.height||300)/vb.h)||1}
+function sizeLabels(svg,s){
+  svg.querySelectorAll('text.lbl').forEach(t=>{const px=+t.dataset.px||12;t.setAttribute('font-size',(px/s).toFixed(3));t.setAttribute('stroke-width',(3.5/s).toFixed(3))});
+  svg.querySelectorAll('circle.org').forEach(c=>c.setAttribute('r',(4/s).toFixed(3)));
+  svg.querySelectorAll('text.mi').forEach(t=>t.style.display=s>7?'':'none');
+}
+
+/* ---- the small map on the page ---- */
+const mini=$('map-mini');
+mini.setAttribute('viewBox',[FULL.x,FULL.y,FULL.w,FULL.h].map(v=>v.toFixed(2)).join(' '));mini.innerHTML=baseSVG(true);
+const fitMini=()=>sizeLabels(mini,scaleOf(mini,FULL));fitMini();
+if(window.ResizeObserver)new ResizeObserver(fitMini).observe(mini);else addEventListener('resize',fitMini);
+
+/* ---- the big map ---- */
+const svg=$('map');svg.innerHTML=baseSVG(false);
+let vb=Object.assign({},FULL),anim=0;
+function setVB(v){vb=v;svg.setAttribute('viewBox',[v.x,v.y,v.w,v.h].map(n=>n.toFixed(3)).join(' '));const s=scaleOf(svg,vb);sizeLabels(svg,s);drawSel(s)}
+function fitBox(b,pad){const el=svg.getBoundingClientRect(),W=el.width||360,H=el.height||300;b={x:b.x-b.w*pad-1.5,y:b.y-b.h*pad-1.5,w:b.w*(1+2*pad)+3,h:b.h*(1+2*pad)+3};
+  const w=Math.max(b.w,b.h*W/H),h=w*H/W;return {x:b.x+b.w/2-w/2,y:b.y+b.h/2-h/2,w,h}}
+function goVB(t){cancelAnimationFrame(anim);const f=Object.assign({},vb),t0=performance.now();
+  const st=now=>{const k=Math.min(1,(now-t0)/220),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;setVB({x:f.x+(t.x-f.x)*e,y:f.y+(t.y-f.y)*e,w:f.w+(t.w-f.w)*e,h:f.h+(t.h-f.h)*e});if(k<1)anim=requestAnimationFrame(st)};anim=requestAnimationFrame(st)}
+function zoomBy(z,cx,cy){
+  if(cx==null){cx=vb.x+vb.w/2;cy=vb.y+vb.h/2}
+  const w=Math.max(4,Math.min(FULL.w*1.6,vb.w*z)),k=w/vb.w;return {x:cx-(cx-vb.x)*k,y:cy-(cy-vb.y)*k,w,h:vb.h*k}}
+function toSvg(x,y){const el=svg.getBoundingClientRect(),s=scaleOf(svg,vb),ox=(el.width-vb.w*s)/2,oy=(el.height-vb.h*s)/2;return [vb.x+(x-el.left-ox)/s,vb.y+(y-el.top-oy)/s]}
+$('z-in').addEventListener('click',()=>goVB(zoomBy(1/1.6)));
+$('z-out').addEventListener('click',()=>goVB(zoomBy(1.6)));
+$('z-all').addEventListener('click',()=>goVB(fitBox(FULL,0)));
+svg.addEventListener('wheel',e=>{e.preventDefault();const c=toSvg(e.clientX,e.clientY);setVB(zoomBy(e.deltaY>0?1.15:1/1.15,c[0],c[1]))},{passive:false});
+/* drag to move, two fingers to zoom */
+const ptrs=new Map();let start=null,moved=false;
+const snap=()=>{start={vb:Object.assign({},vb),pts:new Map([...ptrs].map(([k,v])=>[k,v.slice()]))}};
+svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===1)moved=false;snap()});
+addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!start)return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  const cur=[...ptrs.values()],old=[...start.pts.values()],s=scaleOf(svg,start.vb);
+  if(cur.length===1&&old.length===1){const dx=cur[0][0]-old[0][0],dy=cur[0][1]-old[0][1];if(!moved&&Math.hypot(dx,dy)<8)return;moved=true;cancelAnimationFrame(anim);setVB({x:start.vb.x-dx/s,y:start.vb.y-dy/s,w:start.vb.w,h:start.vb.h})}
+  else if(cur.length>=2&&old.length>=2){moved=true;cancelAnimationFrame(anim);const d0=Math.hypot(old[0][0]-old[1][0],old[0][1]-old[1][1])||1,d1=Math.hypot(cur[0][0]-cur[1][0],cur[0][1]-cur[1][1])||1;
+    const k=Math.max(4/start.vb.w,Math.min(FULL.w*1.6/start.vb.w,d0/d1));const m0=[(old[0][0]+old[1][0])/2,(old[0][1]+old[1][1])/2],m1=[(cur[0][0]+cur[1][0])/2,(cur[0][1]+cur[1][1])/2];
+    const el=svg.getBoundingClientRect(),ox=(el.width-start.vb.w*s)/2,oy=(el.height-start.vb.h*s)/2,c=[start.vb.x+(m0[0]-el.left-ox)/s,start.vb.y+(m0[1]-el.top-oy)/s];
+    setVB({x:c[0]-(m1[0]-el.left-ox)*k/s,y:c[1]-(m1[1]-el.top-oy)*k/s,w:start.vb.w*k,h:start.vb.h*k})}
+});
+const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size)snap();else start=null};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+svg.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false;return}
+  const t=e.target.closest('[data-i],[data-o],[data-r]');if(!t)return;
+  if(t.dataset.i!=null)pickIC(+t.dataset.i);else if(t.dataset.r!==S.rid)pickRoute(t.dataset.r)},true);
+
+/* ---- 首都圏に帰る：乗るICを選ぶと、帰りの高速代の目安・判断・除ける距離が出る ---- */
+const KEY='kiro-kosoku-jogai-v1';
+let S={rid:null,on:null,off:null,rt:false,pick:'on',added:'',night:null};
+let SUM=[];try{SUM=JSON.parse(localStorage.getItem(KEY)||'{}').items||[]}catch(e){SUM=[]}
+const saveSum=()=>{try{localStorage.setItem(KEY,JSON.stringify({items:SUM}))}catch(e){}};
+const cur=()=>RI[S.rid];
+const numOf=v=>v==null||v==='乗'?null:typeof v==='string'?parseFloat(v):v;
+const GK=r=>Object.keys(r.pts);
+const label=c=>(c.br&&c.br!=='main'?c.br+' ':'')+clean(c.n);
+const via=n=>{const m=n.match(/（→([^）]*)）/);return m?m[1]+'とつながる':''};
+const brTitle=b=>b==='main'?'本線':b.indexOf('圏央道')===0?b.replace('（内）','（内回り）').replace('（外）','（外回り）')+'から':b;
+const yn=n=>Math.round(n).toLocaleString('ja-JP');
+function okPair(r,A,B){if(A.br===B.br)return true;const c=A.k[0]!=null&&B.k[0]!=null?0:1;
+  const chk=(m,o)=>m.br==='main'&&m.k[c]!=null&&m.k[c]<=r.b[o.br].from[c];return chk(A,B)||chk(B,A)}
+/* 外環：乗った所から見て手前でいちばん近いJCTの列で、降りた数字 − 乗った数字（研修マニュアルの例と同じ数え方） */
+function gxDist(r,fi,ti){if(fi==null||ti==null||fi===ti)return null;const ks=GK(r),dir=ti>fi?0:1,T=r.T[dir],row=n=>T.rows.find(x=>clean(x[0])===n);
+  const cand=T.cols.map((c,j)=>({j,p:ks.indexOf(c)})).filter(x=>dir===0?x.p<=fi:x.p>=fi).sort((a,b)=>dir===0?b.p-a.p:a.p-b.p);
+  for(const {j,p} of cand){const rt=row(ks[ti]),rf=row(ks[fi]),a=rt&&rt[1+j],b=p===fi?0:rf&&rf[1+j],na=numOf(a),nb=p===fi?0:numOf(b);
+    if(na==null||nb==null)continue;const d=Math.round((na-nb)*10)/10;if(d<=0)return {err:1};
+    return {d,warn:typeof a==='string'||typeof b==='string',dir:T.n.replace(/（.*$/,'')}}
+  return {err:1}}
+
+/* ---------- 高速代の目安（ETC・普通車） ----------
+   NEXCOの高速道路：(150円 ＋ 29.52円/km（大都市近郊区間）＋ 24.6円/km（その先・圏央道）)× 1.1、10円単位
+   首都高：(32.472円/km × 料金距離 ＋ 150円)× 1.1、10円単位、300〜2,130円（2026年10月から）
+   京葉道路・第三京浜・横浜新道・横横・千葉東金は区間ごとの料金なので、全線の料金を距離で割った目安
+   深夜割引（0〜4時）：NEXCOは3割引（京葉道路・第三京浜・横浜新道・横横・アクアラインを除く）、首都高は2割引 */
+const r10=x=>Math.round(x/10)*10;
+const nx=(sub,rur)=>r10((150+29.52*sub+24.6*(rur||0))*1.1);
+const shY=km=>Math.min(2130,Math.max(300,r10((32.472*km+150)*1.1)));
+const pro=(full,len,k,min)=>Math.max(min||100,r10(full*k/len));
+/* 営業区域（23区・武蔵野市・三鷹市）に入って最初に降りられる出口。首都高は上り方向に出口がある所、料金距離は目安（km） */
+const EX={tokyo:['東京IC','世田谷区'],takaido:['高井戸IC','杉並区'],nerima:['練馬IC','練馬区'],shinozaki:['篠崎IC','江戸川区'],tamagawa:['玉川IC','世田谷区'],oizumi:['大泉IC','練馬区'],
+  ogi:['首都高 扇大橋','足立区','川口JCT',12.4],kahei:['首都高 加平','足立区','三郷JCT',7.5],kasai:['首都高 葛西','江戸川区','高谷JCT',9.9],kuko:['首都高 空港中央','大田区','川崎浮島JCT',4.2],kuko2:['首都高 空港中央','大田区','並木',29]};
+const exN=k=>EX[k][0]+'（'+EX[k][1]+'）';
+const shLeg=key=>({n:'首都高 '+EX[key][2]+' → '+EX[key][0].replace('首都高 ',''),y:shY(EX[key][3]),d:'s',km:0});
+const P_=(legs,ex,note)=>({legs,ex,note});
+const SUBEND={tomei:35.0,chuo:25.8,kanetsu:39.4,tohoku:33.4,joban:30.3,higashikanto:44.9};
+const KYO=k=>pro(870,36.7,k,130),DSK=k=>pro(390,16.4,k),YSN=k=>pro(320,9.0,k),YYK=k=>pro(950,33.9,k),TGN=k=>pro(410,16.1,k);
+const isKen=b=>b.indexOf('圏央道')===0;
+/* 放射の高速道路の、ICとICのあいだの料金（大都市近郊区間とその先、圏央道を分けて） */
+function radY(r,A,B,col){col=col||0;const lim=(SUBEND[r.id]!=null?SUBEND[r.id]:Infinity)-(col&&r.id==='kanetsu'?0.8:0);
+  const P=c=>{if(!c)return {m:0,e:0};const ken=isKen(c.br),f=c.br==='main'?null:r.b[c.br].from[col];return {m:ken?f:c.k[col],e:ken?c.k[col]-f:0}};
+  const a=P(A),b=P(B),lo=Math.min(a.m,b.m),hi=Math.max(a.m,b.m),sub=Math.max(0,Math.min(hi,lim)-Math.min(lo,lim));
+  return nx(sub,(hi-lo-sub)+Math.abs(a.e-b.e))}
+const GX=()=>RI.gaikan;
+const gxIdx=n=>GK(GX()).indexOf(n);
+/* 外環のある所（fi）から営業区域への出口を全部ためす */
+function gxPlans(fi,pre){const G=GX(),ks=GK(G),out=[];
+  for(const [n,key] of [['大泉JCT','oizumi'],['川口JCT','ogi'],['三郷JCT','kahei'],['京葉JCT','shinozaki'],['高谷JCT','kasai']]){
+    const e=ks.indexOf(n),legs=pre.slice();
+    if(e!==fi){const d=gxDist(G,fi,e);if(!d||d.err)continue;legs.push({n:'外環 '+ks[fi]+' → '+(key==='oizumi'?'大泉':n),y:nx(d.d,0),d:'n',km:d.d})}
+    if(key==='shinozaki')legs.push({n:'京葉道路 京葉JCT → 篠崎',y:KYO(2.2),d:'',km:2.2});else if(key!=='oizumi')legs.push(shLeg(key));
+    out.push(P_(legs,key))}
+  return out}
+/* このICから乗って、23区・武蔵野市・三鷹市に入る所まで高速で帰る道順の候補 */
+function plans(r,i){
+  if(r.gx)return gxPlans(i,[]);
+  const c=r.ic[i],L=clean(c.n),k=c.k[0];
+  const DS=[{n:'第三京浜 保土ヶ谷 → 玉川',y:DSK(15.3),d:'',km:15.3}],YS={n:'横浜新道 新保土ヶ谷 → 保土ヶ谷',y:YSN(4.5),d:'',km:4.5};
+  switch(r.id){
+    case 'tomei':return [P_([{n:'東名 '+L+' → 東京',y:radY(r,c,null),d:'n',km:k}],'tokyo')];
+    case 'chuo':return [P_([{n:'中央道 '+L+' → 高井戸',y:radY(r,c,null),d:'n',km:k}],'takaido')];
+    case 'kanetsu':return [P_([{n:'関越 '+L+' → 練馬',y:radY(r,c,null),d:'n',km:k}],'nerima')];
+    case 'tohoku':{const l={n:'東北道 '+L+' → 川口JCT',y:radY(r,c,null),d:'n',km:k};return [P_([l,shLeg('ogi')],'ogi','首都高川口線の上りは、加賀・鹿浜橋では降りられません')].concat(gxPlans(gxIdx('川口JCT'),[l]))}
+    case 'joban':{const l={n:'常磐道 '+L+' → 三郷JCT',y:radY(r,c,null),d:'n',km:k};return [P_([l,shLeg('kahei')],'kahei')].concat(gxPlans(gxIdx('三郷JCT'),[l]))}
+    case 'keiyo':return [P_(k<=33.2?[{n:'京葉道路 '+L+' → 篠崎',y:KYO(k),d:'',km:k}]:[{n:'館山道 '+L+' → 蘇我',y:nx(0,k-33.2),d:'n',km:Math.round((k-33.2)*10)/10},{n:'京葉道路 蘇我 → 篠崎',y:KYO(33.2),d:'',km:33.2}],'shinozaki')];
+    case 'higashikanto':{const out=[P_([{n:'東関道 '+L+' → 高谷JCT',y:radY(r,c,null),d:'n',km:k},shLeg('kasai')],'kasai')];
+      if(k>16.65){const mi=r.ic.find(x=>clean(x.n)==='宮野木JCT'),kl={n:'京葉道路 宮野木JCT → 篠崎',y:KYO(20.4),d:'',km:20.4};
+        out.push(P_(k>16.75?[{n:'東関道 '+L+' → 宮野木JCT',y:radY(r,c,mi),d:'n',km:Math.round((k-16.7)*10)/10},kl]:[kl],'shinozaki'))}
+      return out}
+    case 'aqua':{const legs=[];if(k>23.75)legs.push({n:c.br+' '+L+' → 木更津JCT',y:nx(0,k-23.7),d:'n',km:Math.round((k-23.7)*10)/10});
+      legs.push({n:'アクアライン '+(k>23.75?'木更津JCT':L)+' → 浮島JCT',y:800,d:'',km:Math.min(k,23.7)},shLeg('kuko'));
+      return [P_(legs,'kuko','アクアラインは土日祝の上りの昼すぎ〜夜は料金が高くなります')]}
+    case 'daisan':return [P_([{n:'第三京浜 '+L+' → 玉川',y:DSK(k),d:'',km:k}],'tamagawa')];
+    case 'yokoshin':{const a=Math.round((k-15.3)*10)/10;return [P_((a>0?[{n:'横浜新道 '+L+' → 保土ヶ谷',y:YSN(a),d:'',km:a}]:[]).concat(DS),'tamagawa')]}
+    case 'yokoyoko':{const a=Math.round((k-19.8)*10)/10;return [P_((a>0?[{n:'横横 '+L+' → 新保土ヶ谷',y:YYK(a),d:'',km:a}]:[]).concat([YS],DS),'tamagawa')]}
+    case 'hodogaya':return [P_([{n:'保土ヶ谷BP '+L+' → 横浜町田（無料）',y:0,d:'',km:Math.round((10.2-k)*10)/10},{n:'東名 横浜町田 → 東京',y:nx(19.7,0),d:'n',km:19.7}],'tokyo'),
+      P_([{n:'保土ヶ谷BP '+L+' → 新保土ヶ谷（無料）',y:0,d:'',km:k},YS].concat(DS),'tamagawa')];
+    case 'togane':return [P_([{n:'千葉東金道路 '+L+' → 千葉東JCT',y:TGN(k),d:'n',km:k},{n:'京葉道路 千葉東JCT → 篠崎',y:KYO(28.8),d:'',km:28.8}],'shinozaki')];
+    case 'odaatsu':return [P_([{n:'小田原厚木道路 '+L+' → 厚木',y:null,d:'',km:k},{n:'東名 厚木 → 東京',y:nx(35,0),d:'n',km:35}],'tokyo')];
+    case 'seisho':return [P_([{n:'西湘バイパス '+L+' → 小田原西JCT',y:null,d:'',km:Math.round(Math.abs(20-k)*10)/10},{n:'小田原厚木道路 小田原西JCT → 厚木',y:null,d:'',km:31.9},{n:'東名 厚木 → 東京',y:nx(35,0),d:'n',km:35}],'tokyo',k<15.7?'大磯・二宮の辺りからは、小田原西JCTまで戻らずに小田原厚木道路の大磯IC・二宮ICから乗る方が近道です（この目安は小田原西JCTを回る道順）':'')];
+    case 'honcho':return [P_([{n:'本町山中有料道路 '+L+' → 横須賀IC',y:null,d:'',km:k},{n:'横横 横須賀 → 新保土ヶ谷',y:YYK(22.5),d:'',km:22.5},YS].concat(DS),'tamagawa')];
+    case 'kanazawa':return [P_([{n:'横横 釜利谷線 釜利谷JCT → 並木',y:null,d:'',km:4.2},shLeg('kuko2')],'kuko2')];
+  }
+  return []}
+/* 途中のICで降りるとき（その区間だけ） */
+function segY(r,A,B){switch(r.id){case 'tomei':case 'chuo':case 'tohoku':case 'joban':case 'higashikanto':case 'kanetsu':return {y:radY(r,A,B),d:'n'};
+  case 'keiyo':case 'daisan':case 'yokoshin':case 'yokoyoko':case 'togane':{const km=Math.abs(A.k[0]-B.k[0]),f={keiyo:KYO,daisan:DSK,yokoshin:k=>YSN(k),yokoyoko:YYK,togane:TGN}[r.id];return {y:f(km),d:r.id==='togane'?'n':''}}
+  case 'hodogaya':return {y:0,d:''};
+  case 'aqua':return {y:A.br==='main'&&B.br==='main'?800:null,d:''};
+  default:return {y:null,d:''}}}
+const night=()=>S.night!=null?S.night:(h=>h<4)(new Date().getHours());
+const legY=l=>l.y==null?null:night()?(l.d==='n'?r10(l.y*0.7):l.d==='s'?r10(l.y*0.8):l.y):l.y;
+function sumPlan(p){let t=0,part=false,km=0;for(const l of p.legs){const y=legY(l);if(y==null)part=true;else t+=y;km+=l.km||0}return {t,part,km:Math.round(km*10)/10,p}}
+/* 営業区域に入るまでのいちばん安い道順 */
+const BC=new Map();let BCn=null;
+function best(r,i){const n=night();if(BCn!==n){BC.clear();BCn=n}const key=r.id+':'+i;if(BC.has(key))return BC.get(key);let b=null;for(const p of plans(r,i)){const s=sumPlan(p);if(!b||s.t<b.t)b=s}BC.set(key,b);return b}
+/* 降りる所を選んだときの1区間 */
+function custom(r,i,off){
+  if(r.gx){const d=gxDist(r,i,off.i);if(!d||d.err)return {err:'表から出せない組み合わせです'};const ks=GK(r);return sumPlan({legs:[{n:'外環 '+ks[i]+' → '+ks[off.i],y:nx(d.d,0),d:'n',km:d.d}]})}
+  const c=r.ic[i];
+  const B=r.ic[off.i];if(off.i===i)return null;if(!okPair(r,c,B))return {err:'本線の先と乗り継ぎ先なので、表から出せません'};
+  let km=null;for(let j=0;j<r.cols.length;j++)if(c.k[j]!=null&&B.k[j]!=null){km=Math.round(Math.abs(c.k[j]-B.k[j])*10)/10;break}
+  if(km==null)return {err:'表から出せない組み合わせです'};const s=segY(r,c,B);
+  return sumPlan({legs:[{n:r.lab+' '+clean(c.n)+' → '+clean(B.n),y:s.y,d:s.d,km}]})}
+function estOf(r,i){return S.off&&r.id===S.rid&&i===S.on?custom(r,i,S.off):best(r,i)}
+/* 判断：今の営収の上限とくらべる（目安なので±150円は「ギリギリ」） */
+function capNow(){const f=window.KK&&KK.formNow?KK.formNow():null;return f&&f.sales?KK.calc(f).cap:null}
+function judge(e){if(!e||e.err)return null;if(!e.p.legs.length)return {c:'ok',t:'高速代はかかりません（すぐ営業区域の出口です）',more:0,m:0};const cap=capNow();if(cap==null)return {c:'na',t:'営収を入れると、乗るかどうかの判断が出ます'};
+  const m=cap-e.t;let c=m>=150?'ok':m>=-150?'mid':'ng';if(e.part&&c==='ok')c='mid';
+  const more=m<0&&KK.needMore?KK.needMore(e.t):0;
+  const t=c==='ok'?'乗ってOK：全額会社負担の見込み（上限まであと '+yn(m)+'円）':c==='mid'?(m>=0?'ギリギリ：上限まであと '+yn(m)+'円':'ギリギリ：約'+yn(-m)+'円 自己負担になるかも'):'自己負担 約'+yn(-m)+'円';
+  return {c,t,more,m}}
+const keyNow=()=>[S.rid,S.on,JSON.stringify(S.off),S.rt].join('|');
+function pickRoute(id){const r=RI[id];S=Object.assign(S,{rid:id,on:null,off:null,pick:'on',added:''});$('jr-pick').hidden=true;$('jr-q').value='';search();render();
+  goVB(fitBox(bbox(routePts(r)),.2));$('mv-panel').scrollTop=0}
+function pickOn(i){S.on=i;if(S.off&&S.off.i===i)S.off=null;S.pick='on';S.added='';render();$('mv-panel').scrollTop=0}
+function pickOff(o){S.off=o;S.pick='on';S.added='';render();$('mv-panel').scrollTop=0}
+function pickIC(i){if(S.pick==='off'){if(i!==S.on)pickOff({i})}else pickOn(i)}
+
+/* ---- the map: every IC coloured by the judgement; the picked route named ---- */
+function drawSel(s){const g=$('mp-sel');if(!g)return;s=s||scaleOf(svg,vb);
+  svg.querySelectorAll('.rt').forEach(p=>{p.classList.toggle('dim',!!S.rid&&p.dataset.rt!==S.rid);p.classList.toggle('sel',p.dataset.rt===S.rid)});
+  const r=cur(),st=$('mv-step');
+  st.className='mv-step '+(r?S.pick:'');st.textContent=!r?'帰りに乗るIC（点）か路線を押す':S.pick==='off'?'降りる所を押す':'帰りに乗るICを押す';
+  let h='',lab='';const R6=6/s,HIT=16/s,fs=12/s,off=8/s,boxes=[];
+  if(!r){g.innerHTML=h;return}
+  const tw=t=>[...t].reduce((w,c)=>w+(c.charCodeAt(0)<256?.56:1),0)*fs;
+  const place=(x,y,dx,dy,t,cls,must)=>{const w=tw(t),hh=fs*1.25;
+    for(const sg of [1,-1]){const nx_=dx*sg,ny=dy*sg,anc=Math.abs(nx_)<.35?'middle':nx_>0?'start':'end',tx=x+nx_*off,ty=y+ny*off+(Math.abs(nx_)<.35?(ny>0?fs*.5:-fs*.5):0);
+      const bx=anc==='start'?tx:anc==='end'?tx-w:tx-w/2,box=[bx-1/s,ty-hh/2,bx+w+1/s,ty+hh/2];
+      if(!must&&boxes.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]))continue;
+      boxes.push(box);lab+='<text class="lbl icl'+cls+'" x="'+tx.toFixed(3)+'" y="'+ty.toFixed(3)+'" font-size="'+fs.toFixed(3)+'" stroke-width="'+(3.5/s).toFixed(3)+'" text-anchor="'+anc+'" dominant-baseline="middle">'+esc(t)+'</text>';return}};
+  const items=[],names=r.gx?GK(r):r.ic.map(c=>c.n);
+  names.forEach((n,i)=>{const q=r.gx?gxXY(r,n):icXY(r,i);let dx=-q[3],dy=q[2];const nl=Math.hypot(dx,dy)||1;dx/=nl;dy/=nl;if(i%2){dx=-dx;dy=-dy}
+    const isOn=i===S.on,isOff=!!S.off&&S.off.i===i,e=S.pick==='on'||isOn?estOf(r,i):null,j=judge(e);
+    const t=(isOn?'乗 ':isOff?'降 ':'')+clean(n)+(e&&!e.err&&S.pick==='on'?' '+yn(e.t)+'円':'');
+    items.push({i,q,dx,dy,t,on:isOn||isOff,cls:isOn?' on':isOff?' fr':''});
+    h+='<circle class="icd vd v-'+(j?j.c:'na')+(isOn?' to':'')+(isOff?' from':'')+'" cx="'+q[0].toFixed(3)+'" cy="'+q[1].toFixed(3)+'" r="'+(isOn||isOff?R6*1.4:R6).toFixed(3)+'" stroke-width="'+(2.5/s).toFixed(3)+'"/>'});
+  if(!r.gx){const a=r.b.main.a[0],q=P(a[1],a[2]),isO=!!S.off&&S.off.o===0;h+='<circle class="icd org0'+(isO?' from':'')+'" cx="'+q[0].toFixed(3)+'" cy="'+q[1].toFixed(3)+'" r="'+R6.toFixed(3)+'" stroke-width="'+(2.5/s).toFixed(3)+'"/>';
+    place(q[0],q[1],.7,-.7,r.cols[0][1]+(r.o?'（都内側）':''),' fr',true)}
+  items.sort((a,b)=>(b.on-a.on)||(a.i-b.i)).forEach(it=>place(it.q[0],it.q[1],it.dx,it.dy,it.t,it.cls,it.on));
+  items.forEach(it=>{h+='<circle class="ich" data-i="'+it.i+'" cx="'+it.q[0].toFixed(3)+'" cy="'+it.q[1].toFixed(3)+'" r="'+HIT.toFixed(3)+'"/>'});
+  g.innerHTML=h+lab}
+
+/* 全部のIC：色で判断（緑＝乗ってOK、黄＝ギリギリ、赤＝自己負担）。点は地図を大きくしても同じ大きさ */
+function drawAll(){const g=$('mp-all');if(!g)return;let h='';
+  for(const rr of R){if(rr.id===S.rid)continue;const names=rr.gx?GK(rr):rr.ic.map(c=>c.n);
+    names.forEach((n,i)=>{const q=rr.gx?gxXY(rr,n):icXY(rr,i),j=judge(best(rr,i));const d='d="M'+q[0].toFixed(2)+' '+q[1].toFixed(2)+'h0.01"';h+='<path class="dot halo" vector-effect="non-scaling-stroke" '+d+'/><path class="dot v-'+(j?j.c:'na')+'" vector-effect="non-scaling-stroke" '+d+'/>'})}
+  g.innerHTML=h}
+/* ---- the panel ---- */
+function chips(){$('rchips').innerHTML=R.map(r=>'<button type="button" data-id="'+r.id+'" class="'+(r.mi?'mi':'')+'" aria-pressed="'+(r.id===S.rid)+'"><b>'+r.lab+'</b><small>'+esc(r.go)+'</small></button>').join('')}
+$('rchips').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)pickRoute(b.dataset.id)});
+$('jr-change').addEventListener('click',()=>{$('jr-pick').hidden=false;chips();$('mv-panel').scrollTop=0});
+function search(){const q=$('jr-q').value.normalize('NFKC').replace(/\s/g,''),box=$('jr-qr');if(!q){box.innerHTML='';box.hidden=true;return}
+  const out=[];R.forEach(r=>{if(r.gx)GK(r).forEach((n,i)=>{if(n.includes(q))out.push({r,i,n,sub:r.n})});else r.ic.forEach((c,i)=>{const n=clean(c.n);if(n.includes(q))out.push({r,i,n,sub:r.n+(c.br!=='main'?' → '+c.br:'')})})});
+  box.hidden=false;box.innerHTML=out.length?out.slice(0,30).map(o=>{const e=best(o.r,o.i),j=judge(e);return '<button type="button" data-r="'+o.r.id+'" data-i="'+o.i+'"><i class="vdot v-'+(j?j.c:'na')+'"></i><span>'+esc(o.n)+'<small>'+esc(o.sub)+'</small></span><b class="num">'+(e?'約'+yn(e.t)+'円':'')+'</b></button>'}).join(''):'<p class="hint" style="margin:0">「'+esc(q)+'」のICは表にありません。下の路線から選んでください</p>'}
+$('jr-q').addEventListener('input',search);
+$('jr-qr').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;pickRoute(b.dataset.r);pickOn(+b.dataset.i)});
+const btn=(k,name,sub,val,cls,dis,v)=>'<button type="button" data-k="'+k+'" class="'+(cls||'')+'"'+(dis?' disabled':'')+'>'+(v?'<i class="vdot v-'+v+'"></i>':'')+'<span>'+esc(name)+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+(val?'<b class="num">'+esc(val)+'</b>':'')+'</button>';
+function offName(){const r=cur();if(!r)return '';if(!S.off){const e=S.on!=null?best(r,S.on):null;return e?exN(e.p.ex):'23区・武蔵野・三鷹'}return r.gx?GK(r)[S.off.i]:label(r.ic[S.off.i])}
+function offSub(){if(S.off)return '途中で降りて一般道';return '23区・武蔵野市・三鷹市に入って最初の出口'}
+function renderCap(){const f=KK.formNow(),cap=capNow(),b=$('tl-cap');
+  if(cap==null){b.innerHTML='<span>営収が入っていません</span><button type="button" class="btn sm" id="tl-sales">営収を入れる</button>';$('tl-sales').onclick=()=>{close();$('f-sales').click()};return}
+  b.innerHTML='<span>上限</span><b class="num">'+yn(cap)+'<small>円</small></b><small>営収 '+yn(f.sales)+'円'+(f.incl?'':'（税抜）')+'</small>'}
+function render(){
+  renderCap();$('tl-night').checked=night();
+  const r=cur();$('jr-sel').hidden=!r;$('mv-sub').textContent=r?r.n:'';
+  if(!r){$('jr-pick').hidden=false;chips();$('mr').hidden=true;drawAll();drawSel();renderSum();return}
+  $('jr-name').textContent=r.n;$('jr-note').textContent=r.note;
+  $('ff-n').textContent=S.on!=null?(r.gx?GK(r)[S.on]:label(r.ic[S.on])):'押して選ぶ';$('ff-s').textContent='';
+  $('ft-n').textContent=offName();$('ft-s').textContent=offSub();
+  $('f-from').classList.toggle('on',S.pick==='on');$('f-to').classList.toggle('on',S.pick==='off');
+  $('f-from').classList.toggle('empty',S.on==null);$('f-to').classList.toggle('empty',false);
+  $('f-from').setAttribute('aria-pressed',S.pick==='on');$('f-to').setAttribute('aria-pressed',S.pick==='off');
+  $('jr-step').className='step '+(S.pick==='off'?'to':'from');
+  $('jr-step').textContent=S.pick==='off'?'降りる所を押してください':'帰りに乗るICを押してください（右は23区・武蔵野・三鷹までの高速代の目安）';
+  let h='';
+  if(S.pick==='off'){
+    h+=btn('d','23区・武蔵野・三鷹まで高速で帰る',S.on!=null?exN(best(r,S.on).p.ex)+'で降りる（おすすめ）':'','',!S.off?'to':'');
+    if(!r.gx){h+='<h4>途中のICで降りる（その先は一般道）</h4>';r.ic.forEach((c,i)=>{if(i===S.on)return;const e=S.on!=null?custom(r,S.on,{i}):null;h+=btn('i'+i,c.n,'',e&&!e.err?(e.part?'':'約'+yn(e.t)+'円'):'―',S.off&&S.off.i===i?'to':'',!e||!!e.err)})}
+    else{h+='<h4>途中で降りる</h4>';GK(r).forEach((n,i)=>{if(i===S.on)return;const e=S.on!=null?custom(r,S.on,{i}):null;h+=btn('i'+i,n,'',e&&!e.err?'約'+yn(e.t)+'円':'―',S.off&&S.off.i===i?'to':'',!e||!!e.err)})}
+  }else{const names=r.gx?GK(r):r.ic.map(c=>c.n);let last=null;
+    names.forEach((n,i)=>{const br=r.gx?'main':r.ic[i].br;if(br!==last){h+='<h4>'+(r.gx?'外環のIC・JCT':brTitle(br))+'</h4>';last=br}
+      const e=best(r,i),j=judge(e);h+=btn('i'+i,n,r.gx?'':'',e?'約'+yn(e.t)+'円'+(e.part?'＋α':''):'',i===S.on?'to':'',false,j?j.c:'na')})}
+  $('jr-list').innerHTML=h;
+  /* 結果 */
+  const e=S.on!=null?estOf(r,S.on):null,m=$('mr');m.hidden=!e;
+  if(e){const j=judge(e);m.className='mres v2'+(e.err?' err':'');
+    if(e.err){$('mr-t').textContent=e.err;$('mr-k').textContent='';$('mr-j').textContent='';$('mr-legs').innerHTML='';$('mr-jg').textContent=''}
+    else{$('mr-t').textContent=$('ff-n').textContent+' → '+offName();
+      $('mr-k').innerHTML='約'+yn(e.t)+'<small>円</small>'+(e.part?'<em>＋一部の料金</em>':'');
+      const jj=$('mr-j');jj.className='judge v-'+(j?j.c:'na');jj.textContent=j?j.t:'';
+      $('mr-more').hidden=!(j&&j.more);if(j&&j.more)$('mr-more').textContent='営収があと約'+yn(j.more)+'円（'+(KK.formNow().incl?'税込':'税抜')+'）増えれば、全額会社負担';
+      $('mr-legs').innerHTML=e.p.legs.map(l=>{const y=legY(l);return '<li><span>'+esc(l.n)+(l.km?'<small>'+f1(l.km)+'km</small>':'')+'</span><b class="num">'+(y==null?'料金は入っていません':yn(y)+'円')+'</b></li>'}).join('')+(e.p.note?'<li class="nt">'+esc(e.p.note)+'</li>':'');
+      const km=S.rt?Math.round(e.km*20)/10:e.km;$('mr-jg').innerHTML=f1(km)+'<small>km</small>';$('mr-jgs').textContent=S.rt?'行きも高速（往復）':'帰りだけ';
+      const done=S.added===keyNow();$('mr-add').disabled=done||!e.km;$('mr-add').textContent=done?'足しました':'合計に足す'}}
+  $('mr-ow').setAttribute('aria-pressed',!S.rt);$('mr-rt').setAttribute('aria-pressed',S.rt);
+  drawAll();drawSel();renderSum()}
+function result(){const r=cur();if(!r||S.on==null)return null;const e=estOf(r,S.on);if(!e)return null;if(e.err)return {err:e.err};
+  const km=S.rt?Math.round(e.km*20)/10:e.km;return {t:e.t,part:e.part,km,d:e.km,legs:e.p.legs,judge:judge(e),text:r.lab+' '+$('ff-n').textContent+(S.rt?'⇄':'→')+offName()+(S.rt?'（往復）':'')}}
+$('jr-list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;
+  if(k==='d')pickOff(null);else if(k[0]==='o')pickOff({o:+k.slice(1)});else pickIC(+k.slice(1))});
+$('f-from').addEventListener('click',()=>{S.pick='on';render()});
+$('f-to').addEventListener('click',()=>{if(S.on==null)return;S.pick='off';render();$('jr-step').scrollIntoView({block:'nearest'})});
+$('tl-night').addEventListener('change',e=>{S.night=e.target.checked;search();render()});
+$('mr-ow').addEventListener('click',()=>{S.rt=false;render()});
+$('mr-rt').addEventListener('click',()=>{S.rt=true;render()});
+$('mr-use').addEventListener('click',()=>{const r=result();if(!r||r.err)return;const t=$('f-toll');t.value=String(r.t);if(KK.refresh)KK.refresh();close();
+  const g=$('msg');if(g){g.textContent='高速代の目安 '+yn(r.t)+'円を入れました。実際の料金がわかったら直してください';g.classList.remove('err')}t.scrollIntoView({block:'center'})});
+$('mr-add').addEventListener('click',()=>{const res=result();if(!res||res.err||!res.km||S.added===keyNow())return;SUM.push({t:res.text,km:res.km});saveSum();S.added=keyNow();render();$('ms-msg').textContent='足しました。合計 '+f1(total())+'km'});
+function total(){return Math.round(SUM.reduce((a,x)=>a+x.km,0)*10)/10}
+function renderSum(){$('ms').hidden=!SUM.length;$('ms-k').innerHTML=f1(total())+'<small>km</small>';
+  $('ms-l').innerHTML=SUM.map((x,i)=>'<li><span>'+esc(x.t)+'</span><b class="num">'+f1(x.km)+'km</b><button type="button" class="ib" data-del="'+i+'" aria-label="この行を消す">×</button></li>').join('')}
+$('ms-l').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){SUM.splice(+b.dataset.del,1);saveSum();S.added='';render();$('ms-msg').textContent=''}});
+let clrArm=0;
+$('ms-clr').addEventListener('click',()=>{if(Date.now()-clrArm>3000){clrArm=Date.now();$('ms-clr').textContent='もう一度押すと消えます';setTimeout(()=>{$('ms-clr').textContent='合計を消す'},3000);return}
+  SUM=[];saveSum();S.added='';render();$('ms-clr').textContent='合計を消す';clrArm=0;$('ms-msg').textContent=''});
+function sumText(){return SUM.map(x=>x.t+' '+f1(x.km)+'km').join('\n')+'\n除ける距離の合計 '+f1(total())+'km'}
+$('ms-copy').addEventListener('click',async()=>{const t=sumText();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+  if(!ok){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}
+  $('ms-msg').textContent=ok?'コピーしました':'コピーできませんでした'});
+$('ms-memo').addEventListener('click',()=>{if(!SUM.length)return;let t=SUM.length===1?SUM[0].t.replace('（往復）',' 往復')+' 除外'+f1(SUM[0].km)+'km':'除外高速 計'+f1(total())+'km';
+  if(t.length>40)t='除外高速 計'+f1(total())+'km';
+  const m=$('f-memo');m.value=t;m.dispatchEvent(new Event('input',{bubbles:true}));close();
+  const g=$('msg');if(g){g.textContent='区間のメモに入れました。「記録する」で保存します';g.classList.remove('err')}
+  m.scrollIntoView({block:'center'})});
+
+/* ---- open and close ---- */
+let lastFocus=null;
+function open(){if(!$('pad').hidden&&KK.padHide)KK.padHide();lastFocus=document.activeElement;$('mv').hidden=false;document.body.classList.add('mv-open');
+  requestAnimationFrame(()=>{if(S.rid)setVB(fitBox(bbox(routePts(cur())),.2));else setVB(fitBox(FULL,0));render()});$('mv-close').focus()}
+function close(){$('mv').hidden=true;document.body.classList.remove('mv-open');if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch(e){}}
+$('mp-open').addEventListener('click',open);$('b-map').addEventListener('click',open);$('mv-close').addEventListener('click',close);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mv').hidden)close()});
+addEventListener('resize',()=>{if(!$('mv').hidden)setVB(vb)});
+render();
+window.KM={R,state:()=>S,result,best:(id,i)=>best(RI[id],i),plans:(id,i)=>plans(RI[id],i),judge,total:()=>total(),sum:()=>SUM.slice(),open,close,shY,nx};
+}
+</script>
+</body>
+</html>
