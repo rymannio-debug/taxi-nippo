@@ -221,6 +221,42 @@ body.mv-open{overflow:hidden}
 .mres .btn.pri{background:#fff;color:var(--sign);border-color:#fff;min-height:46px;font-size:16px}
 .mres .w{grid-column:1 / -1;margin:0;font-size:13px;color:#ffd27a}
 .mres.err .mres-b,.mres.err .s{display:none}
+/* 乗った所 → 降りた所 */
+.mv-step{position:absolute;left:8px;top:8px;margin:0;background:var(--sign);color:#fff;font-weight:700;font-size:15px;border-radius:999px;padding:6px 14px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+.mv-step.to{background:var(--amber);color:light-dark(#fff,#1d1300)}
+.qbox{display:grid;gap:2px}
+.qbox input{font:inherit;font-size:17px;height:50px;border:2px solid var(--green);border-radius:12px;padding:0 12px;background:var(--field);color:var(--ink);width:100%}
+.rchips{grid-template-columns:repeat(auto-fill,minmax(9.6em,1fr))}
+.rchips button{display:grid;align-content:center;gap:1px;text-align:left;padding:6px 10px;min-height:56px}
+.rchips button b{font-size:16px}
+.rchips button.mi b{font-weight:400}
+.rchips small{font-size:12px;font-weight:400;color:var(--muted);line-height:1.3}
+.ft{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:stretch}
+.fld{display:grid;gap:1px;align-content:start;text-align:left;font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--ink);padding:8px 10px;min-height:68px;cursor:pointer}
+.fld span{font-size:12px;color:var(--muted);font-weight:700}
+#f-from span::before{content:"● ";color:var(--green)}
+#f-to span::before{content:"● ";color:var(--amber)}
+.fld b{font-size:18px;line-height:1.25;overflow-wrap:anywhere}
+.fld small{font-size:12px;color:var(--muted);line-height:1.3}
+.fld.empty b{color:var(--muted);font-weight:400;font-size:15px}
+#f-from.on{border:3px solid var(--green);background:color-mix(in srgb,var(--green) 8%,var(--field))}
+#f-to.on{border:3px solid var(--amber);background:color-mix(in srgb,var(--amber) 10%,var(--field))}
+.arw{align-self:center;font-size:20px;color:var(--muted)}
+.step.from{color:var(--green)}
+.step.to{color:var(--amber)}
+.icl h4.sub{margin-top:4px}
+.icl button span{display:grid;gap:1px}
+.icl button small{font-size:12px;color:var(--muted)}
+#jr-qr button b{font-size:22px;color:var(--muted)}
+details.nt summary{cursor:pointer;color:var(--muted);font-size:14px;min-height:40px;display:flex;align-items:center}
+details.nt p{margin:0}
+svg .icd.off{opacity:.35}
+svg .lbl.icl.fr{font-weight:700;fill:var(--green)}
+.mres .seg{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35)}
+.mres .seg button{color:#fff;min-height:38px;font-size:15px;padding:4px 14px}
+.mres .seg button[aria-pressed=true]{background:#fff;color:var(--sign)}
+.mres-b{display:grid;gap:6px;justify-items:stretch}
+.mres .btn.pri:disabled{opacity:.75}
 </style>
 </head>
 <body>
@@ -300,8 +336,8 @@ body.mv-open{overflow:hidden}
 
 <div class="band" id="jg-band" style="padding-top:0"><div class="wrap">
   <h2>除外高速マップ（乗務距離から除ける距離）</h2>
-  <p class="hint" style="margin:0 0 10px">1乗務の距離の上限は365km。高速道路・自動車専用道路を走った距離は、研修マニュアル27〜28ページの表の距離だけ乗務距離から除けます（首都高は除けません）。路線と降りたICを選ぶと、除ける距離が出ます。</p>
-  <button type="button" class="mprev" id="mp-open"><svg id="map-mini" aria-hidden="true"></svg><span class="go">マップを開いて、路線と降りたICを選ぶ<span aria-hidden="true">›</span></span></button>
+  <p class="hint" style="margin:0 0 10px">1乗務の距離の上限は365km。高速道路・自動車専用道路を走った距離は、研修マニュアル27〜28ページの表の距離だけ乗務距離から除けます（首都高は除けません）。降りたICの名前か路線を選ぶと、除ける距離が出ます。</p>
+  <button type="button" class="mprev" id="mp-open"><svg id="map-mini" aria-hidden="true"></svg><span class="go">マップを開いて、降りたICを選ぶ<span aria-hidden="true">›</span></span></button>
 </div></div>
 
 <div class="band" style="background:var(--panel);border-top:1px solid var(--line)"><div class="wrap rules">
@@ -327,20 +363,23 @@ body.mv-open{overflow:hidden}
 
 <div class="mv" id="mv" hidden role="dialog" aria-label="除外高速マップ">
   <div class="mv-top"><b>除外高速マップ</b><span class="hint" id="mv-sub"></span><button type="button" class="btn sm" id="mv-close">閉じる</button></div>
-  <div class="mv-map"><svg id="map" role="img" aria-label="首都圏の高速道路の路線図"></svg>
+  <div class="mv-map"><svg id="map" role="img" aria-label="首都圏の高速道路の路線図"></svg><p class="mv-step" id="mv-step" aria-hidden="true"></p>
     <div class="mv-z"><button type="button" class="ib" id="z-in" aria-label="大きくする">＋</button><button type="button" class="ib" id="z-out" aria-label="小さくする">－</button><button type="button" class="ib" id="z-all">全体</button></div>
     <p class="mv-leg">灰色＝首都高（除けない）　点線＝圏央道　目安の路線図です。距離は表の数字</p></div>
   <div class="mv-panel" id="mv-panel">
-    <div id="jr-pick"><p class="hint" style="margin:0 0 8px">路線を選んでください（地図の線を押しても選べます）</p><div class="rchips" id="rchips"></div></div>
+    <div id="jr-pick">
+      <label class="qbox"><span class="ttl">降りたICの名前で探す</span><input type="search" id="jr-q" placeholder="例：町田、成田、所沢" autocomplete="off" enterkeyhint="search"></label>
+      <div class="icl" id="jr-qr" hidden></div>
+      <p class="ttl" style="margin:12px 0 6px">または、路線を選ぶ（地図の線を押しても選べます）</p>
+      <div class="rchips" id="rchips"></div>
+    </div>
     <div id="jr-sel" hidden style="display:grid;gap:10px">
       <div class="rhead"><h3 id="jr-name"></h3><button type="button" class="btn sm" id="jr-change">路線を変える</button></div>
-      <p class="hint" id="jr-note"></p>
-      <div id="jr-dirw"><span class="ttl">向き</span><div class="seg wrap" id="jr-dir" role="group" aria-label="向き"></div></div>
-      <div><span class="ttl">乗った所</span><div class="seg wrap" id="jr-col" role="group" aria-label="乗った所"></div></div>
-      <label class="chk"><input type="checkbox" id="jr-mid">途中のICから乗った</label>
+      <div class="ft"><button type="button" class="fld" id="f-from"><span>乗った所</span><b id="ff-n"></b><small id="ff-s"></small></button><span class="arw" aria-hidden="true">→</span><button type="button" class="fld" id="f-to"><span>降りた所</span><b id="ft-n"></b></button></div>
       <p class="step" id="jr-step"></p>
       <div class="icl" id="jr-list"></div>
-      <p class="hint">▶◀：出口か入口の片方だけのIC　SIC：スマートIC</p>
+      <p class="hint" style="margin:0">―：表から出せない組み合わせ　▶◀：出口か入口の片方だけのIC　SIC：スマートIC</p>
+      <details class="nt"><summary>この路線の数え方</summary><p class="hint" id="jr-note"></p></details>
     </div>
     <div class="msum" id="ms" hidden>
       <h3>除ける距離の合計<b class="num" id="ms-k"></b></h3>
@@ -350,7 +389,7 @@ body.mv-open{overflow:hidden}
     </div>
     <div class="mres" id="mr" hidden aria-live="polite">
       <div class="mres-a"><div class="t" id="mr-t"></div><div class="k num" id="mr-k"></div><div class="s" id="mr-sub"></div></div>
-      <div class="mres-b"><label class="chk"><input type="checkbox" id="mr-rt">往復</label><button type="button" class="btn pri" id="mr-add">合計に足す</button></div>
+      <div class="mres-b"><div class="seg" role="group" aria-label="片道か往復か"><button type="button" id="mr-ow" aria-pressed="true">片道</button><button type="button" id="mr-rt" aria-pressed="false">往復</button></div><button type="button" class="btn pri" id="mr-add">合計に足す</button></div>
       <p class="w" id="mr-w" hidden>※の数字は原本で順番が合いません。使うときは研修マニュアルで確かめてください</p>
     </div>
   </div>
@@ -383,7 +422,7 @@ body.mv-open{overflow:hidden}
 
 <script>
 {
-const KVER='k3';
+const KVER='k4';
 const $=id=>document.getElementById(id);
 const pad2=n=>String(n).padStart(2,'0');
 const yen=n=>Math.round(n||0).toLocaleString('ja-JP');
@@ -725,46 +764,46 @@ const KN='圏央道（内）',KG='圏央道（外）';
 /* 路線のデータ。ic：[IC名, 起点からkm（列が2つの路線は [列1, 列2]、null は表にない）, 乗り継ぎ先の線]
    b：地図の線を描く目安の点 [km, 緯度, 経度]。from は本線から分かれる所のkm。地図は目安の路線図で、距離は表の数字で出す */
 const R=[
-{id:'tomei',n:'東名高速道路',lab:'東名',lp:[35.265,139.03],o:1,cols:[['首都高3号から','東京']],note:'起点：首都高3号渋谷線から東名に入る所（東京IC）',
+{id:'tomei',go:'横浜・厚木・御殿場',n:'東名高速道路',lab:'東名',lp:[35.265,139.03],o:1,cols:[['首都高3号から','東京']],note:'起点：首都高3号渋谷線から東名に入る所（東京IC）',
  b:{main:{a:[[0,35.626,139.633],[7.6,35.588,139.594],[13.3,35.553,139.535],[19.7,35.513,139.47],[28.8,35.455,139.425],[33.9,35.43,139.395],[35,35.428,139.383],[40,35.41,139.32],[50.1,35.36,139.24],[57.9,35.33,139.14],[81.1,35.32,138.98],[83.7,35.30,138.95]]},
   [KN]:{from:33.9,a:[[33.9,35.43,139.395],[38.2,35.395,139.39],[41.4,35.36,139.385]]},
   [KG]:{from:33.9,a:[[33.9,35.43,139.395],[35.8,35.445,139.39],[40.7,35.47,139.36],[41.8,35.48,139.355],[45.9,35.52,139.33]]}},
  ic:[['東名川崎',7.6],['横浜青葉',13.3],['横浜町田',19.7],['綾瀬SIC',28.8],['海老名JCT（→圏央道）',33.9],['厚木（→小田原厚木道路）',35.0],['伊勢原JCT（→新東名）',40.0],['秦野中井',50.1],['大井松田',57.9],['足柄SIC',81.1],['御殿場',83.7],
   ['寒川北',38.2,KN],['▶寒川南◀',41.4,KN],['海老名',35.8,KG],['圏央厚木',40.7,KG],['厚木SIC',41.8,KG],['相模原愛川',45.9,KG]]},
-{id:'chuo',n:'中央自動車道',lab:'中央道',lp:[35.655,138.985],o:1,cols:[['首都高4号から','高井戸']],note:'起点：首都高4号新宿線から中央道に入る所（高井戸）',
+{id:'chuo',go:'調布・八王子・大月',n:'中央自動車道',lab:'中央道',lp:[35.655,138.985],o:1,cols:[['首都高4号から','高井戸']],note:'起点：首都高4号新宿線から中央道に入る所（高井戸）',
  b:{main:{a:[[0,35.683,139.615],[7.7,35.66,139.53],[10,35.655,139.505],[17,35.665,139.44],[25.8,35.67,139.35],[36,35.645,139.295],[45.4,35.62,139.19],[50.3,35.62,139.12],[57.7,35.615,139.03],[70.4,35.60,138.93]]},
   [KN]:{from:36,a:[[36,35.645,139.295],[38,35.63,139.28],[41.4,35.59,139.30],[50.3,35.52,139.33]]},
   [KG]:{from:36,a:[[36,35.645,139.295],[40.4,35.675,139.285],[45.6,35.72,139.28],[47.6,35.745,139.275],[56.3,35.80,139.29]]}},
  ic:[['調布',7.7],['稲城',10.0],['国立府中',17.0],['八王子',25.8],['八王子JCT（→圏央道）',36.0],['相模湖',45.4],['上野原',50.3],['談合坂SIC',57.7],['大月',70.4],
   ['高尾山',38.0,KN],['相模原',41.4,KN],['相模原愛川',50.3,KN],['八王子西',40.4,KG],['あきる野',45.6,KG],['日の出',47.6,KG],['青梅',56.3,KG]]},
-{id:'kanetsu',n:'関越自動車道',lab:'関越',lp:[36.15,139.27],o:1,cols:[['練馬から','練馬'],['外環 大泉JCTから','大泉JCT']],note:'起点：目白通りから入る練馬IC、または外環の大泉JCT。どちらから乗ったかで「乗った所」を選ぶ',
+{id:'kanetsu',go:'所沢・川越・東松山',n:'関越自動車道',lab:'関越',lp:[36.15,139.27],o:1,cols:[['練馬から','練馬'],['外環 大泉JCTから','大泉JCT']],note:'起点：目白通りから入る練馬IC、または外環の大泉JCT。どちらから乗ったかで「乗った所」を選ぶ',
  b:{main:{a:[[0,35.75,139.62],[0.8,35.755,139.605],[9.4,35.79,139.525],[13.9,35.82,139.51],[21.2,35.885,139.465],[27.8,35.93,139.41],[29.6,35.94,139.40],[32.5,35.965,139.37],[39.4,36.03,139.385],[47.4,36.07,139.30],[56.1,36.13,139.21]]},
   [KN]:{from:[27.8,27.0],a:[[27.8,35.93,139.41],[30.0,35.92,139.395],[36.8,35.885,139.375],[42.8,35.85,139.36],[47.6,35.80,139.29]]},
   [KG]:{from:[27.8,27.0],a:[[27.8,35.93,139.41],[33.0,35.955,139.43],[35.5,35.98,139.47],[41.2,36.02,139.53]]}},
  ic:[['大泉JCT（→外環道）',[0.8,null]],['所沢',[9.4,8.6]],['三芳SIC',[13.9,13.1]],['川越',[21.2,20.4]],['鶴ヶ島JCT（→圏央道）',[27.8,27.0]],['鶴ヶ島',[29.6,28.8]],['坂戸西SIC',[32.5,31.7]],['東松山',[39.4,38.6]],['嵐山小川',[47.4,46.6]],['花園',[56.1,55.3]],
   ['圏央鶴ヶ島',[30.0,29.2],KN],['狭山日高',[36.8,36.0],KN],['入間',[42.8,42.0],KN],['青梅',[47.6,46.8],KN],['坂戸',[33.0,32.2],KG],['川島',[35.5,34.7],KG],['桶川北本',[41.2,40.4],KG]]},
-{id:'tohoku',n:'東北自動車道',lab:'東北道',lp:[36.245,139.60],o:1,cols:[['川口JCTから','川口JCT']],note:'起点：首都高川口線・外環から入る川口JCT',
+{id:'tohoku',go:'浦和・岩槻・久喜',n:'東北自動車道',lab:'東北道',lp:[36.245,139.60],o:1,cols:[['川口JCTから','川口JCT']],note:'起点：首都高川口線・外環から入る川口JCT',
  b:{main:{a:[[0,35.835,139.75],[3.2,35.86,139.725],[4.8,35.87,139.72],[10.5,35.935,139.71],[18.1,36.0,139.67],[24.1,36.055,139.675],[25.5,36.07,139.67],[33.4,36.13,139.62],[39.4,36.18,139.57],[46,36.23,139.53]]},
   [KN]:{from:24.1,a:[[24.1,36.055,139.675],[27.4,36.05,139.64],[33.5,36.04,139.58],[38.2,36.02,139.53]]},
   [KG]:{from:24.1,a:[[24.1,36.055,139.675],[27.4,36.08,139.725],[31.6,36.10,139.755],[38.5,36.11,139.80],[47.6,36.06,139.90],[56.5,36.03,139.985]]}},
  ic:[['浦和（下り）',3.2],['浦和（上り）',4.8],['岩槻',10.5],['蓮田SIC',18.1],['久喜白岡JCT（→圏央道）',24.1],['久喜',25.5],['加須',33.4],['羽生',39.4],['館林',46.0],
   ['白岡菖蒲',27.4,KN],['桶川加須',33.5,KN],['桶川北本',38.2,KN],['幸手',27.4,KG],['五霞',31.6,KG],['境古河',38.5,KG],['坂東',47.6,KG],['常総',56.5,KG]]},
-{id:'joban',n:'常磐自動車道',lab:'常磐道',lp:[36.14,140.13],o:1,cols:[['三郷JCTから','三郷JCT']],note:'起点：首都高6号三郷線・外環から入る三郷JCT',
+{id:'joban',go:'柏・つくば・土浦',n:'常磐自動車道',lab:'常磐道',lp:[36.14,140.13],o:1,cols:[['三郷JCTから','三郷JCT']],note:'起点：首都高6号三郷線・外環から入る三郷JCT',
  b:{main:{a:[[0,35.83,139.87],[4.2,35.85,139.88],[6.1,35.865,139.895],[10.8,35.89,139.945],[19.1,35.965,139.995],[22.8,35.99,140.02],[30.3,36.03,140.07],[34.6,36.05,140.115],[38.7,36.07,140.15],[46.6,36.12,140.19]]},
   [KN]:{from:34.6,a:[[34.6,36.05,140.115],[38.9,36.07,140.08],[42.4,36.065,140.045],[49.4,36.03,139.985]]},
   [KG]:{from:34.6,a:[[34.6,36.05,140.115],[36.1,36.0,140.16],[42.2,35.975,140.20],[48.1,35.97,140.27],[54.1,35.94,140.33]]}},
  ic:[['三郷SIC',4.2],['流山',6.1],['柏',10.8],['谷和原',19.1],['つくばみらいSIC',22.8],['谷田部',30.3],['つくばJCT（→圏央道）',34.6],['桜土浦',38.7],['土浦北',46.6],
   ['つくば中央',38.9,KN],['つくば西SIC',42.4,KN],['常総',49.4,KN],['つくば牛久',36.1,KG],['牛久阿見',42.2,KG],['阿見東',48.1,KG],['稲敷',54.1,KG]]},
-{id:'keiyo',n:'京葉道路',lab:'京葉道路',lp:[35.715,140.055],o:1,cols:[['篠崎から','篠崎'],['東関道から','宮野木JCT']],note:'起点：首都高7号小松川線から入る篠崎。湾岸線・東関道から宮野木JCTで入ったときは「東関道から」',
+{id:'keiyo',go:'船橋・幕張・千葉',n:'京葉道路',lab:'京葉道路',lp:[35.715,140.055],o:1,cols:[['篠崎から','篠崎'],['東関道から','宮野木JCT']],note:'起点：首都高7号小松川線から入る篠崎。湾岸線・東関道から宮野木JCTで入ったときは「東関道から」',
  b:{main:{a:[[0,35.71,139.90],[2.2,35.716,139.918],[4.8,35.70,139.945],[6.3,35.70,139.97],[9.7,35.69,140.01],[13.8,35.665,140.055],[17,35.65,140.085],[20.4,35.63,140.115],[23,35.62,140.13],[26.1,35.60,140.15],[28.8,35.58,140.17],[30.2,35.57,140.15],[33.2,35.555,140.13],[42.8,35.50,140.115],[52.8,35.43,140.05]]}},
  ic:[['京葉JCT（→外環道）',[2.2,null]],['京葉市川',[2.4,null]],['原木',[4.8,null]],['▶船橋◀',[6.3,null]],['花輪',[9.7,null]],['幕張',[13.8,null]],['武石',[17.0,null]],['宮野木JCT',[20.4,16.7]],['穴川',[23.0,19.3]],['▶貝塚◀',[26.1,22.4]],['千葉東JCT（→千葉東金道路）',[28.8,25.1]],['松ヶ丘',[30.2,26.5]],['蘇我',[33.2,29.5]],['館山道 市原',[42.8,39.1]],['館山道 姉崎袖ケ浦',[52.8,49.1]]]},
-{id:'higashikanto',n:'東関東自動車道',lab:'東関道',lp:[35.69,140.30],o:1,cols:[['高谷JCTから','高谷JCT'],['京葉道路から','宮野木JCT']],note:'起点：首都高湾岸線・外環から入る高谷JCT。京葉道路から宮野木JCTで入ったときは「京葉道路から」',
+{id:'higashikanto',go:'湾岸千葉・佐倉・成田',n:'東関東自動車道',lab:'東関道',lp:[35.69,140.30],o:1,cols:[['高谷JCTから','高谷JCT'],['京葉道路から','宮野木JCT']],note:'起点：首都高湾岸線・外環から入る高谷JCT。京葉道路から宮野木JCTで入ったときは「京葉道路から」',
  b:{main:{a:[[0,35.69,139.95],[1,35.685,139.96],[5.5,35.68,140.0],[7.9,35.665,140.03],[11.6,35.635,140.07],[16.7,35.63,140.115],[18.8,35.645,140.145],[24.6,35.67,140.185],[30,35.70,140.24],[39.5,35.745,140.33],[44,35.77,140.36],[50.5,35.81,140.43],[56.6,35.84,140.48]]},
   '新空港道':{from:[39.5,43.2],a:[[39.5,35.745,140.33],[44.9,35.775,140.345],[48.8,35.77,140.38]]},
   [KN]:{from:[50.5,54.2],a:[[50.5,35.81,140.43],[56.4,35.85,140.43],[60.2,35.88,140.40]]}},
  ic:[['◀湾岸市川▶',[1.0,null]],['▶谷津船橋◀',[5.5,null]],['▶湾岸習志野◀',[7.9,null]],['◀湾岸千葉▶',[11.6,null]],['宮野木JCT',[16.7,20.4]],['千葉北',[18.8,22.5]],['四街道',[24.6,28.3]],['佐倉',[30.0,33.7]],['富里',[39.5,43.2]],['大栄JCT（→圏央道）',[50.5,54.2]],['大栄',[56.6,60.3]],
   ['成田',[44.9,48.6],'新空港道'],['新空港',[48.8,52.5],'新空港道'],['下総',[56.4,60.1],KN],['神崎',[60.2,63.9],KN]]},
-{id:'aqua',n:'東京湾アクアライン',lab:'アクアライン',lp:[35.475,139.93],o:1,cols:[['浮島JCTから','浮島JCT']],note:'起点：首都高湾岸線から入る浮島JCT',
+{id:'aqua',go:'木更津・君津',n:'東京湾アクアライン',lab:'アクアライン',lp:[35.475,139.93],o:1,cols:[['浮島JCTから','浮島JCT']],note:'起点：首都高湾岸線から入る浮島JCT',
  b:{main:{a:[[0,35.515,139.80],[9.5,35.464,139.873],[15.1,35.405,139.92],[19,35.40,139.965],[23.7,35.385,139.985]]},
   '木更津支線':{from:23.7,a:[[23.7,35.385,139.985],[31.9,35.355,139.955]]},
   '館山道（下）':{from:23.7,a:[[23.7,35.385,139.985],[31.6,35.33,139.93],[36,35.30,139.905],[40.4,35.265,139.875],[47.9,35.20,139.855]]},
@@ -772,36 +811,36 @@ const R=[
   [KN]:{from:23.7,a:[[23.7,35.385,139.985],[30.8,35.37,140.03],[43.3,35.36,140.18],[53.9,35.37,140.28]]}},
  ic:[['木更津金田',15.1],['袖ケ浦',19.0],['木更津JCT',23.7],['木更津南',31.9,'木更津支線'],['君津',31.6,'館山道（下）'],['君津SIC',36.0,'館山道（下）'],['富津中央',40.4,'館山道（下）'],['富津竹岡',47.9,'館山道（下）'],
   ['木更津北',25.5,'館山道（上）'],['姉崎袖ケ浦',32.5,'館山道（上）'],['市原',42.5,'館山道（上）'],['木更津東',30.8,KN],['市原舞鶴',43.3,KN],['茂原長南',53.9,KN]]},
-{id:'daisan',n:'第三京浜道路',lab:'第三京浜',lp:[35.555,139.655],o:1,cols:[['玉川から','玉川']],note:'起点：環八通りから入る玉川IC。港北で首都高K7横浜北西線とつながる',
+{id:'daisan',go:'川崎・港北・保土ヶ谷',n:'第三京浜道路',lab:'第三京浜',lp:[35.555,139.655],o:1,cols:[['玉川から','玉川']],note:'起点：環八通りから入る玉川IC。港北で首都高K7横浜北西線とつながる',
  b:{main:{a:[[0,35.60,139.64],[2.2,35.585,139.625],[7.6,35.54,139.59],[10.7,35.52,139.585],[14.9,35.48,139.585],[15.3,35.475,139.585]]}},
  ic:[['京浜川崎',2.2],['都筑',7.6],['港北・横浜港北JCT（→首都高K7）',10.7],['羽沢',14.9]]},
-{id:'yokoshin',n:'横浜新道',lab:'横浜新道',lp:[35.455,139.535],mi:1,cols:[['第三京浜から','玉川'],['首都高K2から','K2三ツ沢']],note:'第三京浜から続けて走ったときは「第三京浜から」（玉川からの通しの距離）。今井〜戸塚は一般道扱いで除けない',
+{id:'yokoshin',go:'保土ヶ谷・今井',n:'横浜新道',lab:'横浜新道',lp:[35.455,139.535],mi:1,cols:[['第三京浜から続けて','玉川'],['首都高K2から','K2三ツ沢']],note:'第三京浜から続けて走ったときは、玉川からの通しの距離で数えます。今井〜戸塚は一般道扱いで除けません',
  b:{main:{a:[[15.3,35.475,139.585],[17.2,35.46,139.575],[19.6,35.445,139.565],[19.8,35.44,139.565],[21.0,35.425,139.555]]}},
  ic:[['保土ヶ谷',[15.3,0.0]],['峰岡',[17.2,1.9]],['藤塚',[19.6,4.3]],['新保土ヶ谷JCT（→横横）',[19.8,4.5]],['今井',[21.0,5.7]]]},
-{id:'yokoyoko',n:'横浜横須賀道路',lab:'横横',lp:[35.30,139.665],o:0,cols:[['第三京浜から','玉川'],['首都高K2から','K2三ツ沢']],note:'第三京浜・横浜新道から続けて走ったときは「第三京浜から」（玉川からの通しの距離）',
+{id:'yokoyoko',go:'逗子・横須賀',n:'横浜横須賀道路',lab:'横横',lp:[35.30,139.665],o:0,cols:[['第三京浜・横浜新道から続けて','玉川'],['首都高K2から','K2三ツ沢']],note:'第三京浜・横浜新道から続けて走ったときは、玉川からの通しの距離で数えます',
  b:{main:{a:[[19.8,35.44,139.565],[21.0,35.43,139.58],[24.3,35.41,139.595],[28.7,35.385,139.585],[30.1,35.37,139.585],[32.4,35.345,139.61],[34.6,35.33,139.585],[40.1,35.30,139.60],[42.3,35.275,139.64],[47.6,35.25,139.66],[49.4,35.235,139.68],[53.7,35.235,139.715]]}},
  ic:[['新保土ヶ谷',[19.8,3.8]],['狩場JCT',[21.0,5.0]],['別所',[24.3,8.3]],['日野',[28.7,12.7]],['港南台',[30.1,14.1]],['釜利谷JCT',[32.4,16.4]],['朝比奈',[34.6,18.6]],['逗子',[40.1,24.1]],['横須賀',[42.3,26.3]],['衣笠',[47.6,31.6]],['佐原',[49.4,33.4]],['馬堀海岸',[53.7,37.7]]]},
-{id:'gaikan',n:'東京外環自動車道',lab:'外環',lp:[35.868,139.80],o:0,gx:1,note:'乗った所（JCT）の列で数えます。途中のICから乗ったときは「途中のICから」で、降りたICの数字 − 乗ったICの数字',
+{id:'gaikan',go:'和光・草加・松戸・市川',n:'東京外環自動車道',lab:'外環',lp:[35.868,139.80],o:0,gx:1,note:'乗った所と降りた所を選ぶと、向き（外回り・内回り）は自動で決まります。距離は、乗った所から見て手前のいちばん近いJCTの列で「降りた所の数字 − 乗った所の数字」（研修マニュアルの例と同じ数え方）',
  pts:{'大泉JCT':[35.755,139.605],'和光':[35.785,139.61],'和光北':[35.80,139.615],'戸田西':[35.815,139.62],'美女木JCT':[35.82,139.625],'戸田東':[35.825,139.645],'外環浦和':[35.835,139.67],'川口西':[35.84,139.69],'川口中央':[35.84,139.725],'川口JCT':[35.835,139.75],'川口東':[35.835,139.765],'草加':[35.83,139.80],'三郷西':[35.83,139.845],'三郷JCT':[35.83,139.87],'三郷南':[35.80,139.885],'松戸':[35.765,139.905],'市川北':[35.745,139.91],'市川中央':[35.73,139.915],'京葉JCT':[35.716,139.918],'市川南':[35.70,139.93],'高谷JCT':[35.69,139.95]},
  T:[{n:'外回り（大泉→高谷）',cols:['大泉JCT','美女木JCT','川口JCT','三郷JCT','京葉JCT'],rows:[['和光',3.4],['和光北',5.5],['▶戸田西',7.6],['美女木JCT（→首都高大宮線）',8.5,'乗'],['戸田東▶',9.9,1.4],['外環浦和▶',12.3,3.8],['▶川口西',14.0,5.5],['川口中央▶',16.8,8.3],['川口JCT（→東北道）',17.6,9.1,'乗'],['川口東▶',19.0,10.5,1.4],['草加',22.4,13.9,4.8],['▶三郷西',26.4,17.9,8.8],['三郷JCT（→常磐道）',29.6,21.1,12.0,'乗'],['▶三郷南',33.7,25.2,16.1,4.1],['松戸▶',39.1,30.6,21.5,9.5],['▶市川北',41.2,32.7,23.6,'6.2*'],['市川中央▶',44.6,36.1,27.0,'9.6*'],['京葉JCT（→京葉道路）',45.8,37.3,26.8,14.8,'乗'],['▶市川南',47.6,39.1,28.6,16.6,1.8],['高谷JCT（→東関道）',49.2,40.7,30.2,18.2,3.4]]},
     {n:'内回り（高谷→大泉）',cols:['高谷JCT','京葉JCT','三郷JCT','川口JCT','美女木JCT'],rows:[['▶市川南',1.6],['京葉JCT（→京葉道路）',3.4,'乗'],['▶市川中央',4.6,1.2],['市川北▶',8.0,4.6],['▶松戸',10.1,6.7],['三郷南▶',15.5,12.1],['三郷JCT（→常磐道）',19.6,16.2,'乗'],['三郷西▶',22.8,19.4,3.2],['草加',26.8,23.4,7.2],['▶川口東',30.2,26.8,10.6],['川口JCT（→東北道）',31.6,28.2,12.0,'乗'],['▶川口中央',32.4,29.0,12.8,0.8],['川口西▶',35.2,31.8,15.6,3.6],['▶外環浦和',36.0,33.5,17.3,5.3],['▶戸田東',39.3,35.9,19.7,7.7],['美女木JCT（→首都高大宮線）',40.7,37.3,21.1,9.1,'乗'],['戸田西▶',41.6,38.2,22.0,10.0,0.9],['和光北',43.7,40.3,24.1,12.1,3.0],['和光',45.8,42.4,26.2,14.2,5.1],['大泉JCT（→関越道）',49.2,45.8,29.6,17.6,8.5]]}]},
-{id:'hodogaya',n:'保土ヶ谷バイパス',lab:'保土ヶ谷BP',lp:[35.49,139.455],mi:1,cols:[['新保土ヶ谷JCTから','新保土ヶ谷JCT']],note:'起点：横浜新道・横横の新保土ヶ谷JCT。横浜新道などの分は別に足す',
+{id:'hodogaya',go:'保土ヶ谷〜横浜町田',n:'保土ヶ谷バイパス',lab:'保土ヶ谷BP',lp:[35.49,139.455],mi:1,cols:[['新保土ヶ谷JCTから','新保土ヶ谷JCT']],note:'起点：横浜新道・横横の新保土ヶ谷JCT。横浜新道などの分は別に足す',
  b:{main:{a:[[0,35.44,139.565],[0.7,35.445,139.555],[2.6,35.455,139.54],[3.6,35.46,139.53],[6.0,35.485,139.505],[8.7,35.505,139.485],[10.2,35.513,139.47]]}},
  ic:[['新桜ケ丘',0.7],['南本宿',2.6],['本村',3.6],['下川井',6.0],['上川井',8.7],['横浜町田JCT（→東名）',10.2]]},
-{id:'odaatsu',n:'小田原厚木道路',lab:'小田原厚木',lp:[35.37,139.26],mi:1,cols:[['厚木JCTから','厚木JCT']],note:'起点：東名の厚木JCT。東名の分は別に足す',
+{id:'odaatsu',go:'平塚・小田原',n:'小田原厚木道路',lab:'小田原厚木',lp:[35.37,139.26],mi:1,cols:[['厚木JCTから','厚木JCT']],note:'起点：東名の厚木JCT。東名の分は別に足す',
  b:{main:{a:[[0,35.428,139.383],[0.9,35.425,139.375],[4.9,35.40,139.33],[8.6,35.365,139.31],[14.6,35.32,139.285],[18.1,35.305,139.255],[25.2,35.28,139.19],[30.1,35.26,139.15],[31.9,35.245,139.13]]}},
  ic:[['▶厚木西◀',0.9],['◀伊勢原▶',4.9],['平塚',8.6],['大磯',14.6],['二宮',18.1],['小田原東',25.2],['▶荻窪◀',30.1],['小田原西JCT（→西湘バイパス）',31.9]]},
-{id:'seisho',n:'西湘バイパス',lab:'西湘BP',lp:[35.285,139.36],mi:1,cols:[['大磯東から','国道134号']],note:'起点：国道134号から入る大磯東',
+{id:'seisho',go:'大磯・小田原',n:'西湘バイパス',lab:'西湘BP',lp:[35.285,139.36],mi:1,cols:[['大磯東から','国道134号']],note:'起点：国道134号から入る大磯東',
  b:{main:{a:[[0,35.315,139.345],[1.5,35.31,139.33],[3.9,35.30,139.30],[6.1,35.295,139.265],[11.6,35.275,139.205],[15.7,35.255,139.165],[18.3,35.24,139.145],[20.0,35.245,139.13],[20.8,35.235,139.125]]},
   '石橋支線':{from:18.3,a:[[18.3,35.24,139.145],[19.6,35.228,139.14]]}},
  ic:[['◀大磯東▶',1.5],['大磯西',3.9],['西湘二宮',6.1],['国府津',11.6],['▶小田原◀',15.7],['▶早川◀',18.3],['石橋',19.6,'石橋支線'],['小田原西JCT（→小田原厚木道路）',20.0],['箱根口',20.8]]},
-{id:'togane',n:'千葉東金道路',lab:'千葉東金',lp:[35.595,140.30],mi:1,cols:[['千葉東JCTから','千葉東JCT']],note:'起点：京葉道路の千葉東JCT。京葉道路の分は別に足す',
+{id:'togane',go:'千葉東〜東金',n:'千葉東金道路',lab:'千葉東金',lp:[35.595,140.30],mi:1,cols:[['千葉東JCTから','千葉東JCT']],note:'起点：京葉道路の千葉東JCT。京葉道路の分は別に足す',
  b:{main:{a:[[0,35.58,140.17],[3.2,35.58,140.205],[7.5,35.575,140.245],[11.4,35.57,140.285],[13.9,35.565,140.31],[16.1,35.56,140.335]]}},
  ic:[['大宮',3.2],['高田',7.5],['中野',11.4],['山田',13.9],['東金（→圏央道）',16.1]]},
-{id:'honcho',n:'本町山中有料道路',lab:'本町山中',lp:[35.29,139.70],mi:1,cols:[['横横 横須賀ICから','横須賀IC']],note:'起点：横横の横須賀IC',
+{id:'honcho',go:'横須賀',n:'本町山中有料道路',lab:'本町山中',lp:[35.29,139.70],mi:1,cols:[['横横 横須賀ICから','横須賀IC']],note:'起点：横横の横須賀IC',
  b:{main:{a:[[0,35.275,139.64],[2.6,35.28,139.665]]}},
  ic:[['山中',0.0],['本町',2.6]]},
-{id:'kanazawa',n:'横横 釜利谷線',lab:'釜利谷線',lp:[35.36,139.66],mi:1,cols:[['首都高並木から','並木']],note:'首都高湾岸線の並木から釜利谷JCTまで',
+{id:'kanazawa',go:'並木〜釜利谷',n:'横横 釜利谷線',lab:'釜利谷線',lp:[35.36,139.66],mi:1,cols:[['首都高並木から','並木']],note:'首都高湾岸線の並木から釜利谷JCTまで',
  b:{main:{a:[[0,35.355,139.635],[4.2,35.345,139.61]]}},
  ic:[['釜利谷JCT',4.2]]}
 ];
@@ -887,106 +926,136 @@ addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!start)return;ptrs
 const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size)snap();else start=null};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
 svg.addEventListener('click',e=>{if(moved){e.preventDefault();e.stopPropagation();moved=false;return}
-  const t=e.target.closest('[data-i],[data-r]');if(!t)return;
-  if(t.dataset.i!=null)pickIC(+t.dataset.i);else if(t.dataset.r!==S.rid)pickRoute(t.dataset.r,true)},true);
+  const t=e.target.closest('[data-i],[data-o],[data-r]');if(!t)return;
+  if(t.dataset.i!=null)pickIC(+t.dataset.i);else if(t.dataset.o!=null)pickFrom({o:+t.dataset.o});else if(t.dataset.r!==S.rid)pickRoute(t.dataset.r)},true);
 
-/* ---- what is picked ---- */
+/* ---- what is picked: 乗った所 → 降りた所（切符と同じ順） ---- */
 const KEY='kiro-kosoku-jogai-v1';
-let S={rid:null,col:0,dir:0,mid:false,from:null,to:null,rt:false};
+let S={rid:null,from:null,to:null,rt:false,pick:'to',added:''};
 let SUM=[];try{SUM=JSON.parse(localStorage.getItem(KEY)||'{}').items||[]}catch(e){SUM=[]}
 const saveSum=()=>{try{localStorage.setItem(KEY,JSON.stringify({items:SUM}))}catch(e){}};
 const cur=()=>RI[S.rid];
 const numOf=v=>v==null||v==='乗'?null:typeof v==='string'?parseFloat(v):v;
-/* rows of the picked route: [{n, v (km in the picked column), warn, br}] */
-function rows(){const r=cur();if(!r)return [];
-  if(r.gx){const T=r.T[S.dir];return T.rows.map(x=>({n:x[0],raw:x[1+S.col],v:numOf(x[1+S.col]),warn:typeof x[1+S.col]==='string'&&x[1+S.col]!=='乗',origin:x[1+S.col]==='乗'}))}
-  return r.ic.map(c=>({n:c.n,v:c.k[S.col],br:c.br}))}
-function originName(){const r=cur();return r.gx?r.T[S.dir].cols[S.col]:r.cols[S.col][1]}
-function okPair(a,b){const r=cur();if(r.gx)return true;const A=r.ic[a],B=r.ic[b];if(A.br===B.br)return true;
-  const chk=(m,o)=>m.br==='main'&&m.k[S.col]!=null&&m.k[S.col]<=r.b[o.br].from[S.col];return chk(A,B)||chk(B,A)}
-function result(){const r=cur();if(!r||S.to==null)return null;const L=rows(),t=L[S.to];if(!t||t.v==null)return null;
-  let d,from,warn=!!t.warn;
-  if(S.mid){if(S.from==null)return null;const f=L[S.from];warn=warn||!!f.warn;
-    if(r.gx){d=t.v-f.v;if(d<=0)return {err:'降りたICは、乗ったICより先（'+r.T[S.dir].n.replace(/^.*（|）$/g,'')+'の向き）のICを選んでください'}}
-    else{if(!okPair(S.from,S.to))return {err:'この2つのICは別の線（本線と乗り継ぎ先）なので、表からは出せません。乗り継いだ所までと、その先を分けて足してください'};d=Math.abs(t.v-f.v)}
-    from=label(f)}
-  else{d=t.v;from=originName()}
-  d=Math.round(d*10)/10;const km=S.rt?Math.round(d*20)/10:d;
-  const text=r.lab+' '+from+(S.rt?'⇄':'→')+label(t)+(S.rt?'（往復）':'');
-  return {d,km,text,warn}}
-const label=x=>(x.br&&x.br!=='main'?x.br+' ':'')+clean(x.n);
-
-function pickRoute(id,fromMap){S={rid:id,col:0,dir:0,mid:false,from:null,to:null,rt:S.rt};$('jr-pick').hidden=true;render();
-  const r=RI[id];goVB(fitBox(bbox(routePts(r)),.2));if(fromMap)$('mv-panel').scrollTop=0}
-function pickIC(i){const L=rows(),x=L[i];if(!x||x.origin||x.v==null)return;
-  if(S.mid&&S.from==null){S.from=i;if(S.to===i)S.to=null}
-  else if(S.mid&&S.from===i){S.from=null}
-  else S.to=i;
-  render();if(S.to!=null&&!(S.mid&&S.from==null)){const m=$('mr');m&&m.scrollIntoView&&m.scrollIntoView({block:'nearest'})}}
+const GK=r=>Object.keys(r.pts);
+const label=c=>(c.br&&c.br!=='main'?c.br+' ':'')+clean(c.n);
+const via=n=>{const m=n.match(/（→([^）]*)）/);return m?m[1]+'とつながる':''};
+const brTitle=b=>b==='main'?'本線':b.indexOf('圏央道')===0?b.replace('（内）','（内回り）').replace('（外）','（外回り）')+'に乗り継ぎ':b;
+function okPair(r,A,B){if(A.br===B.br)return true;const c=A.k[0]!=null&&B.k[0]!=null?0:1;
+  const chk=(m,o)=>m.br==='main'&&m.k[c]!=null&&m.k[c]<=r.b[o.br].from[c];return chk(A,B)||chk(B,A)}
+/* 外環：乗った所から見て手前（向きの手前）でいちばん近いJCTの列で、降りた数字 − 乗った数字（研修マニュアルの例と同じ数え方） */
+function gxDist(r,fi,ti){if(fi==null||ti==null||fi===ti)return null;const ks=GK(r),dir=ti>fi?0:1,T=r.T[dir],row=n=>T.rows.find(x=>clean(x[0])===n);
+  const cand=T.cols.map((c,j)=>({j,p:ks.indexOf(c)})).filter(x=>dir===0?x.p<=fi:x.p>=fi).sort((a,b)=>dir===0?b.p-a.p:a.p-b.p);
+  for(const {j,p} of cand){const rt=row(ks[ti]),rf=row(ks[fi]),a=rt&&rt[1+j],b=p===fi?0:rf&&rf[1+j],na=numOf(a),nb=p===fi?0:numOf(b);
+    if(na==null||nb==null)continue;const d=Math.round((na-nb)*10)/10;if(d<=0)return {err:'表から出せない組み合わせです'};
+    return {d,warn:typeof a==='string'||typeof b==='string',dir:T.n.replace(/（.*$/,'')}}
+  return {err:'表から出せない組み合わせです'}}
+function distFrom(from,ti){const r=cur();if(!r||!from||ti==null)return null;
+  if(r.gx)return gxDist(r,from.i,ti);
+  const t=r.ic[ti];if(from.o!=null){const v=t.k[from.o];return v==null?null:{d:v}}
+  if(from.i===ti)return null;const f=r.ic[from.i];
+  if(!okPair(r,f,t))return {err:'本線の先と乗り継ぎ先なので、表から出せません。乗り継いだJCTまでと、その先を分けて足してください'};
+  for(let c=0;c<r.cols.length;c++)if(f.k[c]!=null&&t.k[c]!=null)return {d:Math.round(Math.abs(t.k[c]-f.k[c])*10)/10};
+  return {err:'表から出せない組み合わせです'}}
+const dist=ti=>distFrom(S.from,ti);
+function fromName(){const r=cur();if(!r||!S.from)return '';if(S.from.o!=null)return r.cols[S.from.o][1];return r.gx?GK(r)[S.from.i]:label(r.ic[S.from.i])}
+function fromSub(){const r=cur();if(!r||!S.from)return '';if(S.from.o!=null)return r.cols[S.from.o][0];return r.gx?'':'途中のIC'}
+function toName(){const r=cur();if(!r||S.to==null)return '';return r.gx?GK(r)[S.to]:label(r.ic[S.to])}
+function result(){const r=cur(),x=dist(S.to);if(!x)return null;if(x.err)return {err:x.err};
+  const km=S.rt?Math.round(x.d*20)/10:x.d;return {d:x.d,km,warn:!!x.warn,dir:x.dir||'',text:r.lab+' '+fromName()+(S.rt?'⇄':'→')+toName()+(S.rt?'（往復）':'')}}
+const keyNow=()=>[S.rid,JSON.stringify(S.from),S.to,S.rt].join('|');
+function pickRoute(id){const r=RI[id];S={rid:id,from:r.gx?null:{o:0},to:null,rt:S.rt,pick:r.gx?'from':'to',added:''};$('jr-pick').hidden=true;$('jr-q').value='';search();render();
+  goVB(fitBox(bbox(routePts(r)),.2));$('mv-panel').scrollTop=0}
+function pickFrom(f){S.from=f;if(f.i!=null&&f.i===S.to)S.to=null;S.pick='to';render();$('mv-panel').scrollTop=0}
+function pickTo(i){if(S.from&&S.from.i===i)return;S.to=i;if(!S.from)S.pick='from';render()}
+function pickIC(i){if(S.pick==='from')pickFrom({i});else pickTo(i)}
 
 /* ---- the selected route on the map ---- */
 function drawSel(s){const g=$('mp-sel');if(!g)return;s=s||scaleOf(svg,vb);
   svg.querySelectorAll('.rt').forEach(p=>{p.classList.toggle('dim',!!S.rid&&p.dataset.rt!==S.rid);p.classList.toggle('sel',p.dataset.rt===S.rid)});
-  const r=cur();if(!r){g.innerHTML='';return}
-  const L=rows();let h='',lab='';const R6=6/s,HIT=16/s,fs=12/s,off=8/s,boxes=[];
+  const r=cur(),st=$('mv-step');
+  if(!r){g.innerHTML='';st.className='mv-step';st.textContent='路線（線）を押す';return}
+  st.className='mv-step '+S.pick;st.textContent=S.pick==='from'?'乗った所を押す':'降りた所を押す';
+  let h='',lab='';const R6=6/s,HIT=16/s,fs=12/s,off=8/s,boxes=[];
   const tw=t=>[...t].reduce((w,c)=>w+(c.charCodeAt(0)<256?.56:1),0)*fs;
-  /* 名前は、ほかの名前と重ならない側に置く。重なるときは出さない（選んだICと乗った所は必ず出す） */
+  /* 名前は、ほかの名前と重ならない側に置く。重なるときは出さない（乗った所・降りた所は必ず出す） */
   const place=(x,y,dx,dy,t,cls,must)=>{const w=tw(t),hh=fs*1.25;
-    for(const sg of [1,-1]){let nx=dx*sg,ny=dy*sg;const anc=Math.abs(nx)<.35?'middle':nx>0?'start':'end',tx=x+nx*off,ty=y+ny*off+(Math.abs(nx)<.35?(ny>0?fs*.5:-fs*.5):0);
+    for(const sg of [1,-1]){const nx=dx*sg,ny=dy*sg,anc=Math.abs(nx)<.35?'middle':nx>0?'start':'end',tx=x+nx*off,ty=y+ny*off+(Math.abs(nx)<.35?(ny>0?fs*.5:-fs*.5):0);
       const bx=anc==='start'?tx:anc==='end'?tx-w:tx-w/2,box=[bx-1/s,ty-hh/2,bx+w+1/s,ty+hh/2];
       if(!must&&boxes.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]))continue;
       boxes.push(box);lab+='<text class="lbl icl'+cls+'" x="'+tx.toFixed(3)+'" y="'+ty.toFixed(3)+'" font-size="'+fs.toFixed(3)+'" stroke-width="'+(3.5/s).toFixed(3)+'" text-anchor="'+anc+'" dominant-baseline="middle">'+esc(t)+'</text>';return}};
-  const items=[];
-  L.forEach((x,i)=>{if(x.v==null&&!x.origin)return;const q=r.gx?gxXY(r,x.n):icXY(r,i);
-    let nx=-q[3],ny=q[2];const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;if(i%2){nx=-nx;ny=-ny}
-    const on=i===S.to||(S.mid&&i===S.from)||x.origin;
-    items.push({i,q,nx,ny,on,t:clean(x.n)+(x.v!=null?' '+f1(x.v):''),cls:'icd'+(i===S.to?' to':'')+(S.mid&&i===S.from||x.origin?' from':''),origin:x.origin});
-    h+='<circle class="'+items[items.length-1].cls+'" cx="'+q[0].toFixed(3)+'" cy="'+q[1].toFixed(3)+'" r="'+(i===S.to?R6*1.4:R6).toFixed(3)+'" stroke-width="'+(2.5/s).toFixed(3)+'"/>'});
-  if(!r.gx&&S.col===0&&!S.mid){const a=r.b.main.a[0],q=P(a[1],a[2]);h+='<circle class="icd from" cx="'+q[0].toFixed(3)+'" cy="'+q[1].toFixed(3)+'" r="'+R6.toFixed(3)+'" stroke-width="'+(2.5/s).toFixed(3)+'"/>';place(q[0],q[1],.7,-.7,r.cols[0][1]+'（起点）',' on',true)}
-  items.sort((a,b)=>(b.on-a.on)||(a.i-b.i)).forEach(it=>place(it.q[0],it.q[1],it.nx,it.ny,it.t,it.i===S.to?' on':'',it.on));
-  items.forEach(it=>{if(!it.origin)h+='<circle class="ich" data-i="'+it.i+'" cx="'+it.q[0].toFixed(3)+'" cy="'+it.q[1].toFixed(3)+'" r="'+HIT.toFixed(3)+'"/>'});
-  h+=lab;
-  g.innerHTML=h}
+  const circ=(q,cls,big)=>'<circle class="'+cls+'" cx="'+q[0].toFixed(3)+'" cy="'+q[1].toFixed(3)+'" r="'+(big?R6*1.4:R6).toFixed(3)+'" stroke-width="'+(2.5/s).toFixed(3)+'"/>';
+  const items=[],names=r.gx?GK(r):r.ic.map(c=>c.n);
+  names.forEach((n,i)=>{const q=r.gx?gxXY(r,n):icXY(r,i);let nx=-q[3],ny=q[2];const nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;if(i%2){nx=-nx;ny=-ny}
+    const isF=!!S.from&&S.from.i===i,isT=i===S.to,d=S.pick==='to'&&!isF?dist(i):null,bad=S.pick==='to'&&S.from&&!isF&&(!d||d.err);
+    const t=(isF?'乗 ':isT?'降 ':'')+clean(n)+(d&&!d.err?' '+f1(d.d):'');
+    items.push({i,q,nx,ny,t,on:isF||isT,cls:isT?' on':isF?' fr':''});
+    h+=circ(q,'icd'+(isT?' to':'')+(isF?' from':'')+(bad?' off':''),isT||isF)});
+  if(!r.gx){const a=r.b.main.a[0],q=P(a[1],a[2]),isO=!!S.from&&S.from.o===0;h+=circ(q,'icd org0'+(isO?' from':''),isO);
+    place(q[0],q[1],.7,-.7,(isO?'乗 ':'')+r.cols[0][1],isO?' fr':'',true);h+='<circle class="ich" data-o="0" cx="'+q[0].toFixed(3)+'" cy="'+q[1].toFixed(3)+'" r="'+HIT.toFixed(3)+'"/>'}
+  items.sort((a,b)=>(b.on-a.on)||(a.i-b.i)).forEach(it=>place(it.q[0],it.q[1],it.nx,it.ny,it.t,it.cls,it.on));
+  items.forEach(it=>{h+='<circle class="ich" data-i="'+it.i+'" cx="'+it.q[0].toFixed(3)+'" cy="'+it.q[1].toFixed(3)+'" r="'+HIT.toFixed(3)+'"/>'});
+  g.innerHTML=h+lab}
 
 /* ---- the panel ---- */
-function chips(){$('rchips').innerHTML=R.map(r=>'<button type="button" data-id="'+r.id+'" class="'+(r.mi?'mi':'')+'" aria-pressed="'+(r.id===S.rid)+'">'+r.lab+'</button>').join('')}
+function chips(){$('rchips').innerHTML=R.map(r=>'<button type="button" data-id="'+r.id+'" class="'+(r.mi?'mi':'')+'" aria-pressed="'+(r.id===S.rid)+'"><b>'+r.lab+'</b><small>'+esc(r.go)+'</small></button>').join('')}
 $('rchips').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)pickRoute(b.dataset.id)});
-$('jr-change').addEventListener('click',()=>{$('jr-pick').hidden=false;chips();$('jr-pick').scrollIntoView({block:'nearest'})});
-function seg(el,list,on,fn){el.innerHTML=list.map((t,i)=>'<button type="button" data-v="'+i+'" aria-pressed="'+(i===on)+'">'+esc(t)+'</button>').join('');el.onclick=e=>{const b=e.target.closest('button');if(b)fn(+b.dataset.v)}}
+$('jr-change').addEventListener('click',()=>{$('jr-pick').hidden=false;chips();$('mv-panel').scrollTop=0});
+function search(){const q=$('jr-q').value.normalize('NFKC').replace(/\s/g,''),box=$('jr-qr');if(!q){box.innerHTML='';box.hidden=true;return}
+  const out=[];R.forEach(r=>{if(r.gx)GK(r).forEach((n,i)=>{if(n.includes(q))out.push({r,i,n,sub:r.n})});else r.ic.forEach((c,i)=>{const n=clean(c.n);if(n.includes(q))out.push({r,i,n,sub:r.n+(c.br!=='main'?' → '+c.br:'')})})});
+  box.hidden=false;box.innerHTML=out.length?out.slice(0,30).map(o=>'<button type="button" data-r="'+o.r.id+'" data-i="'+o.i+'"><span>'+esc(o.n)+'<small>'+esc(o.sub)+'</small></span><b aria-hidden="true">›</b></button>').join(''):'<p class="hint" style="margin:0">「'+esc(q)+'」のICは表にありません。下の路線から選んでください</p>'}
+$('jr-q').addEventListener('input',search);
+$('jr-qr').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;pickRoute(b.dataset.r);pickTo(+b.dataset.i)});
+const btn=(k,name,sub,val,cls,dis)=>'<button type="button" data-k="'+k+'" class="'+(cls||'')+'"'+(dis?' disabled':'')+'><span>'+esc(name)+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+(val?'<b class="num">'+esc(val)+'</b>':'')+'</button>';
 function render(){
-  const r=cur();$('jr-sel').hidden=!r;$('mv-sub').textContent=r?r.n:'地図の線か、下の路線を押す';
+  const r=cur();$('jr-sel').hidden=!r;$('mv-sub').textContent=r?r.n:'';
   if(!r){$('jr-pick').hidden=false;chips();$('mr').hidden=true;drawSel();renderSum();return}
   $('jr-name').textContent=r.n;$('jr-note').textContent=r.note;
-  $('jr-dirw').hidden=!r.gx;
-  if(r.gx)seg($('jr-dir'),r.T.map(t=>t.n),S.dir,v=>{const j=r.T[v].cols.indexOf(r.T[S.dir].cols[S.col]);S.dir=v;S.col=Math.max(0,j);S.from=S.to=null;render()});
-  const cols=r.gx?r.T[S.dir].cols:r.cols.map(c=>c[0]+'（'+c[1]+'）');
-  seg($('jr-col'),cols,S.col,v=>{S.col=v;S.from=S.to=null;render()});
-  $('jr-mid').checked=S.mid;
-  const L=rows();
-  $('jr-step').textContent=S.mid?(S.from==null?'① 乗ったICを押す':'② 降りたICを押す（乗ったIC：'+label(L[S.from])+'）'):'降りたICを押す（地図の点でも選べます）';
-  let h='',last=null;
-  L.forEach((x,i)=>{if(r.gx&&x.v==null&&!x.origin)return;
-    const g=r.gx?'':x.br;if(g!==last){h+='<h4>'+(g==='main'?'本線':g.indexOf('圏央道')===0?g.replace('（内）','（内回り）').replace('（外）','（外回り）')+'に乗り継ぎ':g)+'</h4>';last=g}
-    if(x.origin){h+='<div class="orow">'+esc(x.n)+'<span>乗った所</span></div>';return}
-    const cls=(i===S.to?'to':'')+(S.mid&&i===S.from?' from':'');
-    h+='<button type="button" data-i="'+i+'" class="'+cls+'"'+(x.v==null?' disabled':'')+'><span>'+esc(x.n)+(S.mid&&i===S.from?' <em>乗った</em>':'')+'</span><b class="num">'+(x.v==null?'―':f1(x.v)+(x.warn?'※':''))+'</b></button>'});
+  const fn=fromName(),tn=toName();
+  $('ff-n').textContent=fn||'押して選ぶ';$('ff-s').textContent=fn?fromSub():'';$('ft-n').textContent=tn||'押して選ぶ';
+  $('f-from').classList.toggle('on',S.pick==='from');$('f-to').classList.toggle('on',S.pick==='to');
+  $('f-from').classList.toggle('empty',!fn);$('f-to').classList.toggle('empty',!tn);
+  $('f-from').setAttribute('aria-pressed',S.pick==='from');$('f-to').setAttribute('aria-pressed',S.pick==='to');
+  $('jr-step').className='step '+S.pick;
+  $('jr-step').textContent=S.pick==='from'?'乗った所を押してください':'降りた所を押してください'+(S.from?'（右の数字は、乗った所から除ける距離）':'');
+  let h='';
+  if(S.pick==='from'){
+    if(!r.gx){h+='<h4>首都高・ほかの道から入った</h4>'+r.cols.map((c,j)=>btn('o'+j,c[1],c[0]+'入った','',S.from&&S.from.o===j?'from':'')).join('');
+      h+='<h4>途中のICから乗った</h4>';let last=null;
+      r.ic.forEach((c,i)=>{if(c.br!==last&&c.br!=='main'){h+='<h4 class="sub">'+brTitle(c.br)+'</h4>';last=c.br}h+=btn('i'+i,c.n,'','',S.from&&S.from.i===i?'from':'')})}
+    else GK(r).forEach((n,i)=>{const w=r.T[0].rows.concat(r.T[1].rows).find(x=>clean(x[0])===n);h+=btn('i'+i,n,w?via(w[0]):'','',S.from&&S.from.i===i?'from':'')});
+  }else if(!r.gx){let last=null;
+    r.ic.forEach((c,i)=>{if(c.br!==last){h+='<h4>'+brTitle(c.br)+'</h4>';last=c.br}
+      if(S.from&&S.from.i===i){h+='<div class="orow">'+esc(c.n)+'<span>乗った所</span></div>';return}
+      const d=dist(i);h+=btn('i'+i,c.n,'',S.from?(d&&!d.err?f1(d.d)+'km':'―'):'',i===S.to?'to':'',!!S.from&&(!d||d.err))})}
+  else{const ks=GK(r);
+    if(!S.from)ks.forEach((n,i)=>{h+=btn('i'+i,n,'','',i===S.to?'to':'')});
+    else{const f=S.from.i,item=i=>{const d=dist(i);return btn('i'+i,ks[i],'',d&&!d.err?f1(d.d)+'km'+(d.warn?'※':''):'―',i===S.to?'to':'',!d||d.err)};
+      const out=ks.map((n,i)=>i).filter(i=>i>f),inn=ks.map((n,i)=>i).filter(i=>i<f).reverse();
+      h+='<div class="orow">'+esc(ks[f])+'<span>乗った所</span></div>';
+      if(out.length)h+='<h4>市川・高谷の方へ（外回り）</h4>'+out.map(item).join('');
+      if(inn.length)h+='<h4>和光・大泉の方へ（内回り）</h4>'+inn.map(item).join('')}}
   $('jr-list').innerHTML=h;
-  const res=result();$('mr').hidden=!res;
-  if(res){if(res.err){$('mr').classList.add('err');$('mr-t').textContent=res.err;$('mr-k').textContent='';$('mr-add').disabled=true;$('mr-w').hidden=true}
-    else{$('mr').classList.remove('err');$('mr-t').textContent=res.text;$('mr-k').innerHTML=f1(res.km)+'<small>km</small>';$('mr-add').disabled=false;
-      $('mr-w').hidden=!res.warn;$('mr-sub').textContent=S.rt?'片道 '+f1(res.d)+'km × 2':'片道'}}
-  $('mr-rt').checked=S.rt;drawSel();renderSum()}
-$('jr-list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)pickIC(+b.dataset.i)});
-$('jr-mid').addEventListener('change',e=>{S.mid=e.target.checked;S.from=null;S.to=null;render()});
-$('mr-rt').addEventListener('change',e=>{S.rt=e.target.checked;render()});
-$('mr-add').addEventListener('click',()=>{const res=result();if(!res||res.err)return;SUM.push({t:res.text,km:res.km});saveSum();renderSum();$('ms').scrollIntoView({block:'nearest'})});
+  const res=result(),m=$('mr');m.hidden=!res;
+  if(res){m.classList.toggle('err',!!res.err);
+    if(res.err){$('mr-t').textContent=res.err;$('mr-k').textContent='';$('mr-w').hidden=true}
+    else{$('mr-t').textContent=fn+(S.rt?' ⇄ ':' → ')+tn;$('mr-k').innerHTML=f1(res.km)+'<small>km</small>';
+      $('mr-sub').textContent='除ける距離'+(res.dir?'・'+res.dir:'')+(S.rt?'・往復（片道 '+f1(res.d)+'km × 2）':'・片道');$('mr-w').hidden=!res.warn;
+      const done=S.added===keyNow();$('mr-add').disabled=done;$('mr-add').textContent=done?'足しました':'合計に足す'}}
+  $('mr-ow').setAttribute('aria-pressed',!S.rt);$('mr-rt').setAttribute('aria-pressed',S.rt);
+  drawSel();renderSum()}
+$('jr-list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;if(k[0]==='o')pickFrom({o:+k.slice(1)});else pickIC(+k.slice(1))});
+$('f-from').addEventListener('click',()=>{S.pick='from';render();$('jr-step').scrollIntoView({block:'nearest'})});
+$('f-to').addEventListener('click',()=>{S.pick=S.from?'to':'from';render();$('jr-step').scrollIntoView({block:'nearest'})});
+$('mr-ow').addEventListener('click',()=>{S.rt=false;render()});
+$('mr-rt').addEventListener('click',()=>{S.rt=true;render()});
+$('mr-add').addEventListener('click',()=>{const res=result();if(!res||res.err||S.added===keyNow())return;SUM.push({t:res.text,km:res.km});saveSum();S.added=keyNow();render();$('ms-msg').textContent='足しました。合計 '+f1(total())+'km'});
 function total(){return Math.round(SUM.reduce((a,x)=>a+x.km,0)*10)/10}
 function renderSum(){$('ms').hidden=!SUM.length;$('ms-k').innerHTML=f1(total())+'<small>km</small>';
   $('ms-l').innerHTML=SUM.map((x,i)=>'<li><span>'+esc(x.t)+'</span><b class="num">'+f1(x.km)+'km</b><button type="button" class="ib" data-del="'+i+'" aria-label="この行を消す">×</button></li>').join('')}
-$('ms-l').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){SUM.splice(+b.dataset.del,1);saveSum();renderSum()}});
+$('ms-l').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){SUM.splice(+b.dataset.del,1);saveSum();S.added='';render();$('ms-msg').textContent=''}});
 let clrArm=0;
 $('ms-clr').addEventListener('click',()=>{if(Date.now()-clrArm>3000){clrArm=Date.now();$('ms-clr').textContent='もう一度押すと消えます';setTimeout(()=>{$('ms-clr').textContent='合計を消す'},3000);return}
-  SUM=[];saveSum();renderSum();$('ms-clr').textContent='合計を消す';clrArm=0});
+  SUM=[];saveSum();S.added='';render();$('ms-clr').textContent='合計を消す';clrArm=0;$('ms-msg').textContent=''});
 function sumText(){return SUM.map(x=>x.t+' '+f1(x.km)+'km').join('\n')+'\n除ける距離の合計 '+f1(total())+'km'}
 $('ms-copy').addEventListener('click',async()=>{const t=sumText();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
   if(!ok){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{ok=document.execCommand('copy')}catch(e){}a.remove()}
@@ -1006,7 +1075,7 @@ $('mp-open').addEventListener('click',open);$('mv-close').addEventListener('clic
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mv').hidden)close()});
 addEventListener('resize',()=>{if(!$('mv').hidden)setVB(vb)});
 render();
-window.KM={R,state:()=>S,result,rows,total:()=>total(),sum:()=>SUM.slice(),open,close};
+window.KM={R,state:()=>S,result,dist,distFrom,total:()=>total(),sum:()=>SUM.slice(),open,close};
 }
 </script>
 </body>
