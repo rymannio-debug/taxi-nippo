@@ -7,6 +7,12 @@ os.makedirs(dst)
 for f in ['index.html','sw.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','leaflet.js','leaflet.css']:
     if os.path.exists(os.path.join(src,f)): shutil.copy2(os.path.join(src,f), os.path.join(dst,f))
 shutil.copytree(os.path.join(src,'manual'), os.path.join(dst,'manual'))
+# 帰路高速アプリ（kosoku/）も試し版に入れる。ホーム画面で本番と見分けられるよう、名前に「試し版」を付ける
+if os.path.isdir(os.path.join(src,'kosoku')):
+    shutil.copytree(os.path.join(src,'kosoku'), os.path.join(dst,'kosoku'))
+    km=json.load(open(os.path.join(dst,'kosoku','manifest.webmanifest'),encoding='utf8'))
+    km['name']='試し版 '+km['name'];km['short_name']='試し版 帰路'
+    json.dump(km,open(os.path.join(dst,'kosoku','manifest.webmanifest'),'w',encoding='utf8'),ensure_ascii=False,indent=1)
 m=json.load(open(os.path.join(dst,'manifest.webmanifest'),encoding='utf8'))
 m['name']='試し版 '+m['name'];m['short_name']='試し版'
 json.dump(m,open(os.path.join(dst,'manifest.webmanifest'),'w',encoding='utf8'),ensure_ascii=False,indent=1)

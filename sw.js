@@ -12,6 +12,8 @@ self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);
   if(r.method!=='GET'||u.origin!==location.origin)return;
   if(!STAGE&&u.pathname.startsWith(location.pathname.replace(/sw\.js$/,'test/')))return;
+  /* 帰路高速アプリ（kosoku/）は自分の sw.js で動くので、日報アプリは手を出さない */
+  if(u.pathname.startsWith(location.pathname.replace(/sw\.js$/,'kosoku/')))return;
   const page=r.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('/index.html');
   e.respondWith(caches.open(CACHE).then(async c=>{
     if(page){

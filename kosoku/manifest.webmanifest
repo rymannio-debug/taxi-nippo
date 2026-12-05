@@ -1,0 +1,14 @@
+{
+ "name": "帰路高速 会社負担",
+ "short_name": "帰路高速",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#00704a",
+ "theme_color": "#00704a",
+ "lang": "ja",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+ ]
+}
