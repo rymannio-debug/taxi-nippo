@@ -65,7 +65,7 @@ await p.locator('#b-cancel').isVisible()&&await p.locator('#b-cancel').click();
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP8z4APMOGVHbIKAEMjARBhG5qhAAAAAElFTkSuQmCC','base64');
 await p.fill('#f-date','2026-12-02');await p.locator('#f-sales').click();await clr(p);await keys(p,'70000');await p.locator('#k-ok').click();await clr(p);await keys(p,'1950');await p.locator('#k-ok').click();
 await p.setInputFiles('#f-photo',{name:'r.png',mimeType:'image/png',buffer:png});await p.waitForTimeout(600);
-ok(await p.locator('#photos .ph img').count()===1,'写真を付けると小さく出る');
+ok(await p.locator('#photos .ph img').count()===1,'写真を付けると小さく出る '+(await p.evaluate(()=>window.__phErr||'')));
 await p.locator('#b-save').click();await p.waitForTimeout(300);
 r=await p.evaluate(()=>KK.recsNow().find(x=>x.id==='2026-12-02'));ok(r&&r.photos&&r.photos.length===1,'記録に写真が付く');
 ok(/写真1/.test(await txt(p,'#list')),'一覧に「写真1」');
