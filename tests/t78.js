@@ -26,11 +26,14 @@ async function gemini(ctx){await ctx.route(/generativelanguage\.googleapis\.com/
   return say(JSON.stringify(SUM));
 })}
 async function page(opt){const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await fr(ctx);await gemini(ctx);
+  if(opt&&opt.rec)await ctx.grantPermissions(['microphone']).catch(()=>{});
   if(opt&&opt.rec)await ctx.addInitScript(w=>{
     /* 偽のマイク：止めると1秒のWAVを返す（iPhoneのSafariと同じく audio/mp4 で録る） */
+    /* WebKit では途中で本物の getUserMedia に戻ることがあるので、MediaDevices の元（prototype）にも入れる。呼ばれた回数を数える */
     let md=navigator.mediaDevices;if(!md){md={};Object.defineProperty(navigator,'mediaDevices',{value:md,configurable:true})}
-    const tr={stop(){},onended:null,kind:'audio'};window.__mic='ok';
-    md.getUserMedia=async()=>{if(window.__mic==='deny'){const e=new Error('denied');e.name='NotAllowedError';throw e}return{getTracks:()=>[tr],getAudioTracks:()=>[tr]}};
+    const tr={stop(){},onended:null,kind:'audio'};window.__mic='ok';window.__gum=0;
+    const gum=async()=>{window.__gum++;if(window.__mic==='deny'){const e=new Error('denied');e.name='NotAllowedError';throw e}return{getTracks:()=>[tr],getAudioTracks:()=>[tr]}};
+    md.getUserMedia=gum;try{if(window.MediaDevices)MediaDevices.prototype.getUserMedia=gum}catch(e){}
     class FMR{constructor(st,o){this.mimeType=(o&&o.mimeType)||'audio/mp4';this.state='inactive'}static isTypeSupported(t){return t==='audio/mp4'}
       start(){this.state=window.__rs='recording'}pause(){this.state=window.__rs='paused'}resume(){this.state=window.__rs='recording'}
       stop(){this.state=window.__rs='inactive';setTimeout(()=>{const b=Uint8Array.from(atob(w),c=>c.charCodeAt(0));this.ondataavailable&&this.ondataavailable({data:new Blob([b],{type:this.mimeType})});this.onstop&&this.onstop()},30)}}
@@ -179,6 +182,7 @@ await p.locator('#plist [data-act=del]').click();await p.waitForTimeout(200);
 G.mode='ok';
 await p.evaluate(()=>{window.__mic='deny'});await p.locator('#rec').click();await p.waitForTimeout(200);
 ok(/マイクが許可されていません/.test(await T(p,'#msg'))&&await p.locator('#recp').isHidden(),'マイクを断られた → 案内して録音しない');
+ok(await p.evaluate(()=>window.__gum)===3,'開き直したあと3回の録音で、マイクを1回ずつ頼む（'+await p.evaluate(()=>window.__gum)+'回）');
 ok(p.E.length===0,'ページのエラーなし '+p.E.join(' / '));
 
 console.log('9. デバッグで直したところ');
