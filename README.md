@@ -15,6 +15,7 @@ iPhoneのホーム画面に置いて使う、タクシーの売上日報アプ�
 | `index.html` ほか | 公開されるファイル（`tools/build.py` で作る） |
 | `CHANGELOG.md` | 変更の記録 |
 | `kosoku/` | 別のアプリ「帰路高速 会社負担」（帰りの高速代の会社負担と自己負担を出して残す）。公開先：https://rymannio-debug.github.io/taxi-nippo/kosoku/（試し版は …/test/kosoku/）。ビルドは要らず、このまま配る。Claude版と同じもの |
+| `voice-memo/` | 別のアプリ「ボイスメモ要約」（iPhoneのボイスメモの音声を取り込み、Geminiで文字起こし・要約して残す）。公開先：https://rymannio-debug.github.io/taxi-nippo/voice-memo/（試し版は …/test/voice-memo/）。ビルドは要らず、このまま配る。Claude版と同じもの（Claude版は音声ファイルを読めないので、文字の要約だけ） |
 
 ## 更新の流れ
 1. `src/app.html` やマニュアルの原稿を直し、`python3 tools/build.py` で公開用のファイルを作る

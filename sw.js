@@ -14,6 +14,8 @@ self.addEventListener('fetch',e=>{
   if(!STAGE&&u.pathname.startsWith(location.pathname.replace(/sw\.js$/,'test/')))return;
   /* 帰路高速アプリ（kosoku/）は自分の sw.js で動くので、日報アプリは手を出さない */
   if(u.pathname.startsWith(location.pathname.replace(/sw\.js$/,'kosoku/')))return;
+  /* ボイスメモ要約アプリ（voice-memo/）も自分の sw.js で動く */
+  if(u.pathname.startsWith(location.pathname.replace(/sw\.js$/,'voice-memo/')))return;
   const page=r.mode==='navigate'||u.pathname.endsWith('/')||u.pathname.endsWith('/index.html');
   e.respondWith(caches.open(CACHE).then(async c=>{
     if(page){
