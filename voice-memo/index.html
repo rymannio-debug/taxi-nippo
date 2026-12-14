@@ -40,7 +40,7 @@ a{color:inherit;text-underline-offset:3px}
 .top h1{font-size:clamp(32px,8vw,50px);line-height:1.05}
 .top p{margin:8px 0 0;font-size:16px;max-width:38em}
 </style>
-<header class="top"><div class="wrap"><h1>ボイスメモ要約</h1><p>ボイスメモの音声を取り込むか、話すか、文字起こしを貼るだけ。AIが要点・やること・日時や数字に分けてまとめ、保存します。</p></div></header>
+<header class="top"><div class="wrap"><h1>ボイスメモ要約</h1><p>その場で録音するか、ボイスメモを取り込むか、文字を入れるだけ。AIが文字にして、要点・やること・日時や数字に分けてまとめ、保存します。</p></div></header>
 
 <style>
 .grid{display:grid;gap:16px;margin-top:16px;margin-bottom:16px}
@@ -48,7 +48,25 @@ a{color:inherit;text-underline-offset:3px}
 .box{border:2px solid var(--ln);border-radius:16px;padding:18px;background:var(--card)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .bar h2{font-size:22px}
-.aud{width:100%;min-height:64px;font-size:19px;background:var(--ink);color:var(--bg);border-color:var(--ink);margin-bottom:12px}
+.abtn{display:grid;gap:8px;margin-bottom:12px}
+.aud{width:100%;min-height:64px;font-size:19px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.imp{width:100%}
+.claude .imp{min-height:56px}
+.rdot{width:14px;height:14px;border-radius:50%;background:#e5484d;flex:none}
+.recp .rdot{animation:blink 1s steps(2) infinite}
+.recp.pz .rdot{animation:none;opacity:.35}
+@keyframes blink{50%{opacity:.25}}
+.recp{border:2px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--pk)}
+.rtop{display:flex;align-items:center;gap:10px;font-size:18px}
+.rtime{margin-left:auto;font-size:42px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.lvl{height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 15%,transparent);margin-top:12px;overflow:hidden}
+.lvl i{display:block;height:100%;width:0;background:var(--ink);transition:width .1s}
+.stop{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.recp p{margin:10px 0 0}
+.pend{border:2px dashed var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.pend ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.pend li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pend li span{flex:1 1 11em}
 .acard{border:2px solid var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:12px;background:var(--bg)}
 .acard b{display:block;overflow-wrap:anywhere}
 .acard .run{height:6px;border-radius:3px;margin-top:8px;background:linear-gradient(90deg,var(--em) 0 30%,transparent 30%) 0 0/200% 100%,color-mix(in srgb,var(--em) 25%,transparent);animation:run 1.2s linear infinite}
@@ -77,10 +95,20 @@ textarea{width:100%;min-height:210px;padding:14px;font-size:17px;line-height:1.7
 <main class="wrap grid">
 <section class="box" id="inp" aria-labelledby="h-inp">
   <div class="bar"><h2 id="h-inp">メモ</h2><button id="new" type="button">新しいメモ</button></div>
-  <button id="audio" class="aud" type="button">ボイスメモの音声を取り込む</button>
+  <div class="abtn">
+    <button id="rec" class="aud only-solo" type="button"><span class="rdot" aria-hidden="true"></span>録音する</button>
+    <button id="audio" class="imp" type="button">ボイスメモから取り込む</button>
+  </div>
   <input id="afile" class="vh" type="file" accept="audio/*,.m4a,.qta,.mp3,.wav,.aac,.caf" tabindex="-1" aria-hidden="true">
+  <div id="recp" class="recp" hidden>
+    <div class="rtop"><span class="rdot" aria-hidden="true"></span><b id="rstat">録音中</b><span id="rtime" class="rtime" role="timer">0:00</span></div>
+    <div class="lvl" aria-hidden="true"><i id="rlvl"></i></div>
+    <div class="row"><button id="rstop" class="stop" type="button">止めて文字にする</button><button id="rpause" type="button">一時停止</button><button id="rcancel" type="button">取り消す</button></div>
+    <p class="mut">録音中は画面を開いたままにしてください。画面を閉じると、そこで止めて文字にします。1回60分まで。</p>
+  </div>
+  <div id="pend" class="pend only-solo" hidden><b>まだ文字にしていない録音</b><ul id="plist"></ul></div>
   <div id="acard" class="acard" hidden aria-live="polite"><b id="aname"></b><span id="ainfo" class="mut"></span><div class="run"></div></div>
-  <textarea id="txt" aria-label="メモの本文" placeholder="取り込んだ音声の文字起こしがここに入ります。キーボードのマイクで話したり、文字を貼り付けたりもできます。"></textarea>
+  <textarea id="txt" aria-label="メモの本文" placeholder="録音や取り込んだ音声の文字起こしがここに入ります。キーボードのマイクで話したり、文字を貼り付けたりもできます。"></textarea>
   <p id="live" class="live" aria-live="polite"></p>
   <div class="row">
     <button id="mic" type="button" hidden>話す</button>
@@ -97,20 +125,22 @@ textarea{width:100%;min-height:210px;padding:14px;font-size:17px;line-height:1.7
   <p id="msg" class="msg" role="status"></p>
   <p id="kline" class="kline mut only-solo"></p>
   <details id="guide" class="guide">
-    <summary>iPhoneのボイスメモから取り込む方法</summary>
+    <summary>録音・ボイスメモから取り込む方法</summary>
     <div class="only-solo">
+      <p><b>このアプリで録音する</b>：「録音する」→ 話す →「止めて文字にする」。文字起こしと要約が自動で出て、保存されます。電波がなくて文字にできなかった録音は残るので、あとで「文字にする」を押してください。</p>
+      <p><b>ボイスメモの録音を使う</b>：</p>
       <ol>
         <li>ボイスメモで録音を開き、「…」→「共有」を押す</li>
         <li>「"ファイル"に保存」を押して保存する（場所はどこでもよい）</li>
-        <li>このアプリの「ボイスメモの音声を取り込む」を押し、保存したファイルを選ぶ</li>
+        <li>このアプリの「ボイスメモから取り込む」を押し、保存したファイルを選ぶ</li>
         <li>文字起こしと要約が自動で出て、保存されます</li>
       </ol>
-      <p class="mut">音声はGoogle（Gemini）に送って文字にします。長い録音ほど時間がかかります。音声そのものは保存しません。</p>
+      <p class="mut">音声はGoogle（Gemini）に送って文字にします。長い録音ほど時間がかかります。文字にできた音声は残しません。</p>
     </div>
     <div class="only-claude">
-      <p>このClaude版では、音声ファイルを読み込めません。次のどちらかで取り込めます。</p>
+      <p>このClaude版では、録音や音声ファイルの読み込みができません（マイクと音声を使えないため）。次のどちらかを使ってください。</p>
       <ol>
-        <li><b>単体版を使う</b>：iPhoneのSafariで <a href="https://rymannio-debug.github.io/taxi-nippo/voice-memo/" target="_blank" rel="noopener">単体版</a>（rymannio-debug.github.io/taxi-nippo/voice-memo/）を開くと、音声ファイルをそのまま取り込めます。AIはGeminiの無料枠（日報アプリと同じキー）を使います。</li>
+        <li><b>単体版を使う</b>：iPhoneのSafariで <a href="https://rymannio-debug.github.io/taxi-nippo/voice-memo/" target="_blank" rel="noopener">単体版</a>（rymannio-debug.github.io/taxi-nippo/voice-memo/）を開くと、その場で録音したり、音声ファイルをそのまま取り込んだりできます。AIはGeminiの無料枠（日報アプリと同じキー）を使います。</li>
         <li><b>ボイスメモの文字起こしを貼る</b>：ボイスメモで録音を開いて文字起こし（吹き出しのボタン）を表示し、「…」→「文字起こしをコピー」。上の欄に貼り付けて「要約する」。iOSや機種によっては使えません。</li>
       </ol>
     </div>
@@ -137,6 +167,9 @@ textarea{width:100%;min-height:210px;padding:14px;font-size:17px;line-height:1.7
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
 .tags span{border:2px solid var(--ln);border-radius:99px;padding:2px 12px;font-size:14px;font-weight:700}
 .none{list-style:none;color:var(--mut)}
+.full{margin-top:16px;border-top:2px dashed var(--ln);padding-top:4px}
+.full summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.full p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 10px}
 </style>
 <section class="box pk" id="out" aria-labelledby="rt">
   <p class="kick"><span>要約</span><span id="when" class="mut"></span></p>
@@ -146,6 +179,7 @@ textarea{width:100%;min-height:210px;padding:14px;font-size:17px;line-height:1.7
   <h3>やること</h3><ul id="rd" class="todo"></ul>
   <div id="fwrap"><h3>日時・数字・名前</h3><dl id="rf" class="facts"></dl></div>
   <div id="rtag" class="tags"></div>
+  <details id="fullw" class="full" hidden><summary id="fsum">文字起こし・本文（全文）</summary><p id="full"></p><button id="copyTx" type="button">本文だけコピー</button></details>
   <div class="row"><button id="copy" type="button">要約をコピー</button><button id="copyAll" type="button">本文もいっしょにコピー</button></div>
   <p id="sn" class="mut">これは見本です。メモを要約すると、ここに結果が出ます。</p>
 </section>
@@ -205,7 +239,8 @@ document.documentElement.classList.remove('solo','claude');document.documentElem
 const STAGE=/\/test\/voice-memo\//.test(location.pathname),P=STAGE?'voice-memo-stage-':'voice-memo-';
 const AIKEY='taxi-nippo-ai-key',GEM='https://generativelanguage.googleapis.com/v1beta/',UP='https://generativelanguage.googleapis.com/upload/v1beta/files';
 const INLINE_MAX=14*1024*1024;
-const S={memos:[],cur:null,shown:null,len:'mid',db:null,path:null,idb:null,sample:undefined,d:null,busy:false,ac:null,listening:false,undo:null,tt:0};
+const R={mr:null,st:null,chunks:[],t0:0,acc:0,pz:false,tick:0,ac:null,raf:0,why:'',mime:''},MAXREC=60*60*1000;
+const S={pend:[],play:null,memos:[],cur:null,shown:null,len:'mid',db:null,path:null,idb:null,sample:undefined,d:null,busy:false,ac:null,listening:false,undo:null,tt:0};
 const SAMPLE={id:'',at:0,text:'',done:[],sum:{title:'金曜の打ち合わせ準備',oneLine:'金曜10時の打ち合わせまでに、図面・見積もり・資料をそろえる。',points:['打ち合わせは金曜10時から会議室Bで行う','見積もりは先週の版をもとに数量だけ直す','最新の図面は佐藤さんが持っている'],todos:['佐藤さんに最新の図面を頼む（水曜まで）','見積もりの数量を直す','資料を10部印刷する'],facts:[{label:'日時',value:'金曜 10:00'},{label:'場所',value:'会議室B'},{label:'部数',value:'10部'}],tags:['仕事','打ち合わせ']}};
 const LEN={short:'とても短く。要点は1〜2個、やることは必要なものだけ',mid:'要点は3〜5個',long:'くわしく。要点は5〜8個で、理由や経緯も短く入れる'};
 const TPROMPT='この音声を日本語で文字起こししてください。話された内容を、聞こえたとおりの言葉で書き出します。「えー」「あの」などの言いよどみは省いてかまいません。話の切れ目で改行します。時刻・話者名・見出し・説明・前置きは付けず、文字起こしの本文だけを返してください。声が入っていなければ「（声が入っていません）」とだけ返してください。';
@@ -221,7 +256,7 @@ const txt=$('txt'),go=$('go');
 
 function msg(t){$('msg').textContent=t||''}
 function count(){$('cnt').textContent=txt.value.length.toLocaleString('ja-JP')+'字';ls.set(P+'draft',{text:txt.value,cur:S.cur})}
-function setGo(){go.textContent=S.busy?'やめる':(S.cur?'もう一度要約する':'要約する');$('audio').disabled=S.busy}
+function setGo(){go.textContent=S.busy?'やめる':(S.cur?'もう一度要約する':'要約する');$('audio').disabled=$('rec').disabled=S.busy||!!R.mr}
 function toast(t,fn,ms){$('tm').textContent=t;S.undo=fn;$('toast').hidden=false;clearTimeout(S.tt);S.tt=setTimeout(()=>{$('toast').hidden=true},ms||7000)}
 function kline(){$('kline').innerHTML=aiKey()?'AIはGemini（日報アプリと共通のキー）を使います。':'Geminiのキーが入っていません。<a href="#set">下の設定</a>で入れると、音声の取り込みと要約が使えます。'}
 
@@ -229,20 +264,21 @@ function kline(){$('kline').innerHTML=aiKey()?'AIはGemini（日報アプリと�
 function show(m){
   const s=m.sum,sample=!m.id;S.shown=m;
   $('rt').textContent=s.title;$('r1').textContent=s.oneLine;
-  $('when').textContent=sample?'見本':fmt(m.at)+(m.src&&m.src.dur?' ・ 音声 '+dur(m.src.dur):m.src?' ・ 音声から':'');
+  const sk=m.src&&m.src.rec?'録音':'音声';$('when').textContent=sample?'見本':fmt(m.at)+(m.src&&m.src.dur?' ・ '+sk+' '+dur(m.src.dur):m.src?' ・ '+sk+'から':'');
   $('rp').innerHTML=s.points.map(p=>`<li>${esc(p)}</li>`).join('')||'<li class="none">なし</li>';
   $('rd').innerHTML=s.todos.map((t,i)=>`<li><label><input type="checkbox" data-i="${i}"${(m.done||[]).includes(i)?' checked':''}><span>${esc(t)}</span></label></li>`).join('')||'<li class="none">なし</li>';
   $('rf').innerHTML=s.facts.map(f=>`<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('');
   $('fwrap').hidden=!s.facts.length;
   $('rtag').innerHTML=s.tags.map(t=>`<span>${esc(t)}</span>`).join('');
   $('sn').hidden=!sample;$('copyAll').hidden=sample;
+  $('fullw').hidden=sample||!m.text;$('full').textContent=m.text||'';$('fsum').textContent=(m.src?'文字起こし':'本文')+'（全文・'+(m.text||'').length.toLocaleString('ja-JP')+'字）';
   renderList();
 }
 function renderList(){
   const q=$('q').value.trim().toLowerCase();
   const xs=S.memos.filter(m=>!q||((m.sum?.title||'')+' '+(m.text||'')+' '+(m.sum?.tags||[]).join(' ')).toLowerCase().includes(q));
   $('n').textContent=S.memos.length?S.memos.length+'件':'';$('reset').disabled=!S.memos.length;
-  $('list').innerHTML=xs.length?xs.map(m=>`<li><button type="button" class="item${m.id===S.cur?' cur':''}" data-id="${esc(m.id)}"><span class="mut">${esc(fmt(m.at))}${m.src?' ・ 音声':''}</span><b>${esc(m.sum?.title||'無題')}</b><span class="o">${esc(m.sum?.oneLine||'')}</span></button><button type="button" class="del" data-del="${esc(m.id)}" aria-label="${esc((m.sum?.title||'メモ')+'を削除')}">削除</button></li>`).join(''):`<li class="empty">${q?'見つかりません':'まだありません。要約すると自動でここに保存されます。'}</li>`;
+  $('list').innerHTML=xs.length?xs.map(m=>`<li><button type="button" class="item${m.id===S.cur?' cur':''}" data-id="${esc(m.id)}"><span class="mut">${esc(fmt(m.at))}${m.src?(m.src.rec?' ・ 録音':' ・ 音声'):''}</span><b>${esc(m.sum?.title||'無題')}</b><span class="o">${esc(m.sum?.oneLine||'')}</span></button><button type="button" class="del" data-del="${esc(m.id)}" aria-label="${esc((m.sum?.title||'メモ')+'を削除')}">削除</button></li>`).join(''):`<li class="empty">${q?'見つかりません':'まだありません。要約すると自動でここに保存されます。'}</li>`;
 }
 function sync(){
   const m=S.cur&&S.memos.find(x=>x.id===S.cur);
@@ -252,8 +288,8 @@ function sync(){
 }
 
 /* ---- 保存: Claude版はClaudeのデータベース（自分だけ）、単体版はこの端末の IndexedDB（日報アプリの localStorage を圧迫しない） ---- */
-function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(P+'db',1);r.onupgradeneeded=()=>r.result.createObjectStore('memos',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-function idbDo(mode,fn){return new Promise((res,rej)=>{const t=S.idb.transaction('memos',mode),q=fn(t.objectStore('memos'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(P+'db',2);r.onupgradeneeded=()=>{const d=r.result;for(const n of ['memos','rec'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function idbDo(mode,fn,st){st=st||'memos';return new Promise((res,rej)=>{const t=S.idb.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
 function upsert(m){const i=S.memos.findIndex(x=>x.id===m.id);if(i<0)S.memos.unshift(m);else S.memos[i]=m;S.memos.sort((a,b)=>b.at-a.at)}
 async function save(m){upsert(m);renderList();
   if(S.path)await S.db.doc(S.path+'/'+m.id).set(m);else if(S.idb)await idbDo('readwrite',s=>s.put(m));else ls.set(P+'memos',S.memos)}
@@ -268,7 +304,8 @@ function local(note){S.memos=ls.get(P+'memos',[]);$('store').textContent=note||'
 async function initSolo(){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   $('hs').hidden=!(navigator.standalone===false);
-  try{S.idb=await idbOpen();S.memos=(await idbDo('readonly',s=>s.getAll())||[]).sort((a,b)=>b.at-a.at);$('store').textContent='この端末の中に保存';sync()}
+  try{S.idb=await idbOpen();S.memos=(await idbDo('readonly',s=>s.getAll())||[]).sort((a,b)=>b.at-a.at);$('store').textContent='この端末の中に保存';sync();
+    try{S.pend=(await idbDo('readonly',s=>s.getAll(),'rec'))||[]}catch(e){S.pend=[]}renderPend()}
   catch(e){S.idb=null;local()}
 }
 async function initClaude(){
@@ -417,10 +454,10 @@ function errText(e){
 const newId=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function wake(on){try{if(on){if(navigator.wakeLock&&!S.wl)S.wl=await navigator.wakeLock.request('screen')}else if(S.wl){const w=S.wl;S.wl=null;await w.release()}}catch(e){S.wl=null}}
 function begin(){S.busy=true;S.hid=false;S.ac=new AbortController();setGo();wake(true)}
-function end(){S.busy=false;S.ac=null;setGo();$('acard').hidden=true;txt.readOnly=false;wake(false)}
+function end(){S.busy=false;S.ac=null;setGo();$('acard').hidden=true;txt.readOnly=false;if(!R.mr)wake(false)}
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(S.busy)S.hid=true;S.wl=null;return}
-  if(S.busy)wake(true);
+  if(document.hidden){if(S.busy)S.hid=true;if(R.mr&&R.mr.state!=='inactive')recStop('hidden');S.wl=null;return}
+  if(S.busy||R.mr)wake(true);
   if(SOLO){kline();if(document.activeElement!==$('key'))$('key').value=aiKey()}
 });
 function ready(){
@@ -447,36 +484,125 @@ go.addEventListener('click',async()=>{
 });
 
 $('audio').addEventListener('click',()=>{
-  if(S.busy)return;
-  if(!SOLO){const g=$('guide');g.open=true;g.scrollIntoView({behavior:'smooth',block:'start'});msg('このClaude版では音声ファイルを読めません。下の方法で取り込んでください。');return}
+  if(S.busy||R.mr)return;
+  if(!SOLO){const g=$('guide');g.open=true;g.scrollIntoView({behavior:'smooth',block:'start'});msg('このClaude版では録音や音声ファイルの読み込みができません。下の方法を使ってください。');return}
   if(!aiKey()){msg('音声の取り込みには、Geminiのキー（無料）が要ります。いちばん下の設定で入れてください。');$('set').scrollIntoView({behavior:'smooth'});return}
   $('afile').click();
 });
-$('afile').addEventListener('change',async e=>{
-  const inp=e.target,f=inp.files[0];
-  if(!f||S.busy){inp.value='';return}
-  if(!isAudio(f)){inp.value='';msg('音声のファイルを選んでください（ボイスメモの m4a など）。');return}
+/* 音声（取り込んだファイル・録音）を文字にして要約し、保存する。o:{name,dur,pend（まだ文字にしていない録音のid）,rec} */
+async function processAudio(blob,o){
   const prev={text:txt.value,cur:S.cur},unsaved=prev.text.trim()&&!S.memos.some(m=>m.id===S.cur&&m.text===prev.text.trim());
   const back=()=>{if(unsaved)toast('前の入力（保存していない文）を、音声の文字起こしに置きかえました',()=>{txt.value=prev.text;S.cur=prev.cur;count();setGo();show(S.memos.find(x=>x.id===S.cur)||SAMPLE);msg('前の入力に戻しました。')},10000)};
+  const keep=o.pend?' 録音は残してあります。「文字にする」でやり直せます。':'';
   begin();txt.readOnly=true;
-  $('aname').textContent=f.name;$('ainfo').textContent=mb(f.size);$('acard').hidden=false;
+  $('aname').textContent=o.name;$('ainfo').textContent=mb(blob.size);$('acard').hidden=false;
   const step=t=>msg(t);
-  const dp=audDur(f).then(d=>{if(d&&S.busy)$('ainfo').textContent=dur(d)+' ・ '+mb(f.size);return d},()=>0);
+  const dp=(o.dur?Promise.resolve(o.dur):audDur(blob)).then(d=>{if(d&&S.busy)$('ainfo').textContent=dur(d)+' ・ '+mb(blob.size);return d},()=>0);
   try{
     let t='',cut=false;
-    try{const r=await transcribe(f,S.ac.signal,step,dp);t=r.text.trim();cut=r.finish==='MAX_TOKENS'}
-    catch(e){msg(errText(e));return}
-    if(!t||/^[（(]?声が入っていません[）)]?。?$/.test(t)){msg('声が聞き取れませんでした。');return}
+    try{const r=await transcribe(blob,S.ac.signal,step,dp);t=r.text.trim();cut=r.finish==='MAX_TOKENS'}
+    catch(e){msg(errText(e)+keep);return}
+    if(!t||/^[（(]?声が入っていません[）)]?。?$/.test(t)){msg('声が聞き取れませんでした。'+keep);return}
     S.cur=null;txt.value=t;count();setGo();
+    if(o.pend)recDel(o.pend).catch(()=>{});
     let sum;
     try{step('要約しています…');sum=await summarize(t,S.ac.signal)}
     catch(e){msg('文字起こしはできました（上の欄）。要約は「要約する」でやり直してください。'+(e&&e.name==='AbortError'?'':' '+errText(e)));back();return}
     const d=await dp;
-    const m={id:newId(),at:Date.now(),text:t,sum,len:S.len,done:[],src:{name:f.name,dur:Math.round(d)}};
+    const m={id:newId(),at:Date.now(),text:t,sum,len:S.len,done:[],src:{name:o.name,dur:Math.round(d),rec:!!o.rec}};
     S.cur=m.id;show(m);count();
-    try{await save(m);msg(cut?'要約して保存しました。音声が長いため、文字起こしは途中までです。':'音声を文字にして要約し、保存しました。')}catch(e){msg('要約しましたが、保存できませんでした。')}
+    try{await save(m);msg(cut?'要約して保存しました。音声が長いため、文字起こしは途中までです。':(o.rec?'録音':'音声')+'を文字にして要約し、保存しました。')}catch(e){msg('要約しましたが、保存できませんでした。')}
     back();
-  }finally{end();inp.value=''}
+  }finally{end()}
+}
+$('afile').addEventListener('change',async e=>{
+  const inp=e.target,f=inp.files[0];
+  if(!f||S.busy||R.mr){inp.value='';return}
+  if(!isAudio(f)){inp.value='';msg('音声のファイルを選んでください（ボイスメモの m4a など）。');return}
+  try{await processAudio(f,{name:f.name})}finally{inp.value=''}
+});
+
+/* ---- 録音（単体版）：iPhoneのSafariは m4a（AAC）、Chrome などは webm で録る。止めたらまず端末に残し、文字にできたら消す ---- */
+const mmss=ms=>{const x=Math.floor(ms/1000);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+const recMs=()=>R.acc+(R.pz?0:Date.now()-R.t0);
+function recUI(on){$('recp').hidden=!on;$('recp').classList.toggle('pz',R.pz);$('rstat').textContent=R.pz?'一時停止中':'録音中';$('rpause').textContent=R.pz?'再開':'一時停止';setGo()}
+function mkAC(){try{const A=window.AudioContext||window.webkitAudioContext;return A?new A():null}catch(e){return null}}
+function meter(ac,st){
+  if(!ac)return;R.ac=ac;
+  try{const an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(st).connect(an);const a=new Uint8Array(an.fftSize);
+    if(ac.state==='suspended')ac.resume().catch(()=>{});
+    const loop=()=>{an.getByteTimeDomainData(a);let m=0;for(let i=0;i<a.length;i++)m=Math.max(m,Math.abs(a[i]-128));$('rlvl').style.width=(R.pz?0:Math.min(100,m/128*180))+'%';R.raf=requestAnimationFrame(loop)};loop()}catch(e){}
+}
+function meterOff(){cancelAnimationFrame(R.raf);$('rlvl').style.width='0';try{if(R.ac)R.ac.close()}catch(e){}R.ac=null}
+$('rec').addEventListener('click',async()=>{
+  if(S.busy||R.mr)return;
+  const md=navigator.mediaDevices;
+  if(!md||!md.getUserMedia||!window.MediaRecorder){msg('このブラウザでは録音できません。ボイスメモで録音して「ボイスメモから取り込む」を使ってください。');return}
+  const ac=mkAC();let st;
+  try{st=await md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
+  catch(e){try{if(ac)ac.close()}catch(_){}msg(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'マイクが許可されていません。もう一度押して「許可」を選んでください。iPhoneの設定で、Safariのマイクが「拒否」になっていないかも確かめてください。':'マイクを使えませんでした。電話中や、ほかのアプリがマイクを使っていないか確かめてください。');return}
+  const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+  let mr=null;
+  try{mr=new MediaRecorder(st,Object.assign({audioBitsPerSecond:48000},mime?{mimeType:mime}:{}))}catch(e){try{mr=new MediaRecorder(st)}catch(_){}}
+  if(mr)try{mr.start(1000)}catch(e){mr=null}
+  if(!mr){st.getTracks().forEach(t=>t.stop());try{if(ac)ac.close()}catch(_){}msg('録音を始められませんでした。');return}
+  Object.assign(R,{mr,st,chunks:[],t0:Date.now(),acc:0,pz:false,why:'',mime:mr.mimeType||mime||'audio/mp4'});
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
+  mr.onstop=recDone;mr.onerror=()=>recStop('error');
+  st.getAudioTracks().forEach(t=>{t.onended=()=>recStop('ended')});
+  $('rtime').textContent='0:00';
+  R.tick=setInterval(()=>{const ms=recMs();$('rtime').textContent=mmss(ms);if(ms>=MAXREC)recStop('max')},250);
+  meter(ac,st);wake(true);recUI(true);msg('録音しています。');
+});
+function recStop(why){
+  if(!R.mr||R.mr.state==='inactive')return;
+  R.why=R.why||why;if(!R.pz){R.acc+=Date.now()-R.t0;R.pz=true}
+  try{R.mr.stop()}catch(e){recDone()}
+}
+$('rpause').addEventListener('click',()=>{
+  if(!R.mr)return;
+  if(R.pz){try{R.mr.resume()}catch(e){}R.t0=Date.now();R.pz=false}
+  else{try{R.mr.pause()}catch(e){}R.acc+=Date.now()-R.t0;R.pz=true}
+  recUI(true);
+});
+$('rstop').addEventListener('click',()=>recStop('stop'));
+$('rcancel').addEventListener('click',()=>{if(R.mr){R.why='cancel';recStop('cancel')}});
+async function recDone(){
+  if(!R.st&&!R.mr)return;
+  const ms=R.pz?R.acc:R.acc+Date.now()-R.t0,chunks=R.chunks,mime=(R.mime||'audio/mp4').split(';')[0],why=R.why;
+  clearInterval(R.tick);meterOff();try{R.st.getTracks().forEach(t=>t.stop())}catch(e){}
+  Object.assign(R,{mr:null,st:null,chunks:[],why:'',pz:false});
+  recUI(false);$('recp').hidden=true;if(!S.busy)wake(false);
+  if(why==='cancel'){msg('録音を取り消しました。');return}
+  const blob=new Blob(chunks,{type:mime});
+  if(!blob.size){msg('録音できませんでした（音が入っていません）。');return}
+  const at=Date.now(),p={id:newId(),at,dur:Math.max(1,Math.round(ms/1000)),mime,name:'録音 '+fmt(at)};
+  try{p.buf=await blob.arrayBuffer()}catch(e){}
+  await recPut(p).catch(()=>{});
+  const why2={hidden:'画面を閉じたので、そこで録音を止めました。',max:'60分になったので録音を止めました。',ended:'マイクが止まったので、そこで録音を止めました。',error:'録音中に問題が起きたので止めました。'}[why];
+  if(S.busy){msg((why2||'')+'録音は残してあります。今の処理が終わったら「文字にする」を押してください。');return}
+  if(SOLO&&!aiKey()){msg((why2||'')+'録音は残してあります。Geminiのキーを入れてから「文字にする」を押してください。');return}
+  if(why2)msg(why2);
+  await processAudio(blob,{name:p.name,dur:p.dur,pend:p.id,rec:true});
+}
+/* まだ文字にしていない録音 */
+async function recPut(p){S.pend=S.pend.filter(x=>x.id!==p.id).concat([p]);renderPend();if(S.idb&&p.buf)await idbDo('readwrite',s=>s.put(p),'rec')}
+async function recDel(id){if(S.play&&S.play.id===id)playStop();S.pend=S.pend.filter(x=>x.id!==id);renderPend();if(S.idb)await idbDo('readwrite',s=>s.delete(id),'rec')}
+function renderPend(){
+  $('pend').hidden=!S.pend.length;
+  $('plist').innerHTML=S.pend.slice().sort((a,b)=>b.at-a.at).map(p=>`<li data-id="${esc(p.id)}"><span>${esc(fmt(p.at))} ・ ${esc(dur(p.dur))}</span><button type="button" data-act="tx">文字にする</button><button type="button" data-act="play">${S.play&&S.play.id===p.id?'止める':'聞く'}</button><button type="button" data-act="del">削除</button></li>`).join('');
+}
+const pblob=p=>p.blob||new Blob([p.buf],{type:p.mime});
+function playStop(){if(!S.play)return;try{S.play.a.pause();URL.revokeObjectURL(S.play.u)}catch(e){}S.play=null;renderPend()}
+$('plist').addEventListener('click',e=>{
+  const b=e.target.closest('button'),li=e.target.closest('li');if(!b||!li)return;
+  const p=S.pend.find(x=>x.id===li.dataset.id);if(!p)return;
+  const act=b.dataset.act;
+  if(act==='tx'){if(S.busy||R.mr)return;if(SOLO&&!aiKey()){msg('Geminiのキーが入っていません。いちばん下の設定で入れてください。');return}playStop();processAudio(pblob(p),{name:p.name,dur:p.dur,pend:p.id,rec:true});return}
+  if(act==='play'){if(S.play&&S.play.id===p.id){playStop();return}playStop();
+    const u=URL.createObjectURL(pblob(p)),a=new Audio(u);S.play={id:p.id,a,u};a.onended=playStop;
+    a.play().then(renderPend,()=>{playStop();msg('再生できませんでした。')});return}
+  if(act==='del'){recDel(p.id).catch(()=>{});toast('録音を削除しました',()=>recPut(p))}
 });
 
 $('rd').addEventListener('change',e=>{
@@ -504,6 +630,7 @@ async function copy(t){
 }
 $('copy').addEventListener('click',()=>{if(S.shown)copy(plain(S.shown,false))});
 $('copyAll').addEventListener('click',()=>{if(S.shown)copy(plain(S.shown,true))});
+$('copyTx').addEventListener('click',()=>{if(S.shown&&S.shown.text)copy(S.shown.text)});
 
 $('list').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -582,7 +709,7 @@ if(SOLO){
   initSolo();
   if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }else{
-  $('audio').textContent='ボイスメモの音声を取り込むには';
+  $('audio').textContent='録音・ボイスメモの取り込みをするには';
   C.use('sample').then(s=>{S.sample=s||null}).catch(()=>{S.sample=null});
   C.use('dictation').then(d=>{
     if(!d)return;S.d=d;$('mic').hidden=false;

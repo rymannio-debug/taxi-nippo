@@ -26,6 +26,16 @@ async function gemini(ctx){await ctx.route(/generativelanguage\.googleapis\.com/
   return say(JSON.stringify(SUM));
 })}
 async function page(opt){const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await fr(ctx);await gemini(ctx);
+  if(opt&&opt.rec)await ctx.addInitScript(w=>{
+    /* 偽のマイク：止めると1秒のWAVを返す（iPhoneのSafariと同じく audio/mp4 で録る） */
+    let md=navigator.mediaDevices;if(!md){md={};Object.defineProperty(navigator,'mediaDevices',{value:md,configurable:true})}
+    const tr={stop(){},onended:null,kind:'audio'};window.__mic='ok';
+    md.getUserMedia=async()=>{if(window.__mic==='deny'){const e=new Error('denied');e.name='NotAllowedError';throw e}return{getTracks:()=>[tr],getAudioTracks:()=>[tr]}};
+    class FMR{constructor(st,o){this.mimeType=(o&&o.mimeType)||'audio/mp4';this.state='inactive'}static isTypeSupported(t){return t==='audio/mp4'}
+      start(){this.state=window.__rs='recording'}pause(){this.state=window.__rs='paused'}resume(){this.state=window.__rs='recording'}
+      stop(){this.state=window.__rs='inactive';setTimeout(()=>{const b=Uint8Array.from(atob(w),c=>c.charCodeAt(0));this.ondataavailable&&this.ondataavailable({data:new Blob([b],{type:this.mimeType})});this.onstop&&this.onstop()},30)}}
+    window.MediaRecorder=FMR;
+  },wav().toString('base64'));
   if(opt&&opt.claude)await ctx.addInitScript(s=>{window.claude={use:async n=>n==='sample'?async()=>({text:JSON.stringify(s)}):null}},SUM);
   const p=await ctx.newPage();const E=[];p.on('pageerror',e=>E.push(e.message));p.E=E;await p.goto(APP);await p.waitForTimeout(400);return p}
 const T=(p,s)=>p.textContent(s);
@@ -114,9 +124,9 @@ ok(p.E.length===0,'ページのエラーなし '+p.E.join(' / '));
 console.log('8. Claude版（同じファイル）');
 let c=await page({claude:true});
 ok(await c.evaluate(()=>document.documentElement.className)==='claude'&&await c.locator('#set').isHidden()&&await c.locator('#kline').isHidden(),'Claude版：Geminiの設定は出ない');
-ok(await T(c,'#audio')==='ボイスメモの音声を取り込むには','ボタンは「取り込むには」');
+ok(await T(c,'#audio')==='録音・ボイスメモの取り込みをするには'&&await c.locator('#rec').isHidden(),'録音ボタンは出ず、ボタンは「録音・取り込みをするには」');
 await c.locator('#audio').click();await c.waitForTimeout(300);
-ok(await c.evaluate(()=>document.getElementById('guide').open)&&/単体版/.test(await T(c,'#guide .only-claude'))&&/文字起こしをコピー/.test(await T(c,'#guide .only-claude')),'押すと、単体版とボイスメモの文字起こしの案内が開く');
+ok(await c.evaluate(()=>document.getElementById('guide').open)&&/単体版/.test(await T(c,'#guide .only-claude'))&&/文字起こしをコピー/.test(await T(c,'#guide .only-claude'))&&/録音/.test(await T(c,'#guide .only-claude')),'押すと、単体版とボイスメモの文字起こしの案内が開く');
 await c.fill('#txt','明日は朝8時に車庫で点検');await c.locator('#go').click();
 ok(await waitMsg(c,/要約して保存しました/)&&await T(c,'#rt')===SUM.title,'Claudeで要約して保存');
 await c.locator('#reset').click();
@@ -124,6 +134,52 @@ ok(await c.locator('#rst .only-solo').isHidden(),'Claude版のリセットの説
 await c.locator('#rst-ok').click();await c.waitForTimeout(300);
 ok(await items(c)===0,'Claude版でもリセットできる');
 ok(c.E.length===0,'ページのエラーなし '+c.E.join(' / '));
+
+console.log('10. 録音して文字にする');
+G.mode='ok';
+p=await page({rec:true});
+await p.fill('#key','AIzaTEST');await p.locator('#ksave').click();
+await p.waitForFunction(()=>/保存しました/.test(document.getElementById('kst').textContent),null,{timeout:10000}).catch(()=>{});
+const pn=()=>p.locator('#plist li').count();
+ok(await p.locator('#rec').isVisible()&&await p.locator('#recp').isHidden(),'「録音する」が出る');
+await p.locator('#rec').click();await p.waitForTimeout(1300);
+ok(await p.locator('#recp').isVisible()&&await T(p,'#rstat')==='録音中'&&await T(p,'#rtime')==='0:01','録音中：時間が進む（'+await T(p,'#rtime')+'）');
+ok(await p.locator('#rec').isDisabled()&&await p.locator('#audio').isDisabled(),'録音中は、録音・取り込みのボタンは押せない');
+await p.locator('#rpause').click();await p.waitForTimeout(1100);
+ok(await T(p,'#rstat')==='一時停止中'&&await T(p,'#rpause')==='再開'&&await p.evaluate(()=>window.__rs)==='paused'&&await T(p,'#rtime')==='0:01','一時停止：時間が止まる');
+await p.locator('#rpause').click();
+ok(await p.evaluate(()=>window.__rs)==='recording'&&await T(p,'#rstat')==='録音中','再開');
+G.calls=[];await p.locator('#rstop').click();
+ok(await waitMsg(p,/録音を文字にして要約し、保存しました/),'止めて文字にする → 文字起こし・要約・保存');
+const ra=G.calls.find(c=>c.mime);
+ok(ra&&ra.mime==='audio/m4a'&&ra.data.startsWith('UklGR'),'録音（audio/mp4）を audio/m4a で送る');
+ok(/録音 \d+秒$/.test(await T(p,'#when'))&&/録音/.test(await T(p,'#list .item:first-child .mut'))&&await p.locator('#pend').isHidden(),'「録音」のメモになり、残しておいた録音は消える：'+await T(p,'#when'));
+ok(await p.locator('#fullw').isVisible()&&(await T(p,'#full'))===TR&&/文字起こし（全文・\d+字）/.test(await T(p,'#fsum')),'要約の欄に文字起こしの全文');
+ok(await p.locator('#recp').isHidden()&&!(await p.locator('#rec').isDisabled()),'録音の欄が閉じ、ボタンが戻る');
+G.mode='abort';await p.locator('#rec').click();await p.waitForTimeout(300);await p.locator('#rstop').click();
+ok(await waitMsg(p,/通信できませんでした.*録音は残してあります/),'電波がない → 録音は残してあると案内');
+ok(await pn()===1&&await p.locator('#pend').isVisible(),'「まだ文字にしていない録音」に1件');
+await p.reload();await p.waitForTimeout(600);
+ok(await pn()===1,'開き直しても録音は残る');
+G.mode='ok';await p.locator('#plist [data-act=tx]').click();
+ok(await waitMsg(p,/録音を文字にして要約し、保存しました/)&&await pn()===0&&await p.locator('#pend').isHidden(),'「文字にする」→ 文字にして保存し、残しておいた録音は消える');
+const nc=G.calls.length;
+await p.locator('#rec').click();await p.waitForTimeout(200);await p.locator('#rcancel').click();await p.waitForTimeout(300);
+ok(/取り消しました/.test(await T(p,'#msg'))&&G.calls.length===nc&&await pn()===0,'取り消す → 何も送らず、何も残さない');
+G.mode='abort';await p.locator('#rec').click();await p.waitForTimeout(200);
+await p.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))});
+await p.waitForTimeout(600);
+ok(await p.locator('#recp').isHidden()&&await pn()===1,'録音中に画面を閉じる → そこで止めて残す');
+await p.evaluate(()=>{Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'))});
+await p.locator('#plist [data-act=del]').click();await p.waitForTimeout(200);
+ok(await pn()===0&&/録音を削除しました/.test(await T(p,'#tm')),'残した録音を削除');
+await p.locator('#undo').click();await p.waitForTimeout(300);
+ok(await pn()===1,'元に戻す → 録音が戻る');
+await p.locator('#plist [data-act=del]').click();await p.waitForTimeout(200);
+G.mode='ok';
+await p.evaluate(()=>{window.__mic='deny'});await p.locator('#rec').click();await p.waitForTimeout(200);
+ok(/マイクが許可されていません/.test(await T(p,'#msg'))&&await p.locator('#recp').isHidden(),'マイクを断られた → 案内して録音しない');
+ok(p.E.length===0,'ページのエラーなし '+p.E.join(' / '));
 
 console.log('9. デバッグで直したところ');
 p=await page();
