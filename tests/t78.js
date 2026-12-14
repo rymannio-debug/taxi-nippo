@@ -26,11 +26,14 @@ async function gemini(ctx){await ctx.route(/generativelanguage\.googleapis\.com/
   return say(JSON.stringify(SUM));
 })}
 async function page(opt){const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await fr(ctx);await gemini(ctx);
+  if(opt&&opt.rec)await ctx.grantPermissions(['microphone']).catch(()=>{});
   if(opt&&opt.rec)await ctx.addInitScript(w=>{
     /* 偽のマイク：止めると1秒のWAVを返す（iPhoneのSafariと同じく audio/mp4 で録る） */
+    /* WebKit では途中で本物の getUserMedia に戻ることがあるので、MediaDevices の元（prototype）にも入れる。呼ばれた回数を数える */
     let md=navigator.mediaDevices;if(!md){md={};Object.defineProperty(navigator,'mediaDevices',{value:md,configurable:true})}
-    const tr={stop(){},onended:null,kind:'audio'};window.__mic='ok';
-    md.getUserMedia=async()=>{if(window.__mic==='deny'){const e=new Error('denied');e.name='NotAllowedError';throw e}return{getTracks:()=>[tr],getAudioTracks:()=>[tr]}};
+    const tr={stop(){},onended:null,kind:'audio'};window.__mic='ok';window.__gum=0;
+    const gum=async()=>{window.__gum++;if(window.__mic==='deny'){const e=new Error('denied');e.name='NotAllowedError';throw e}return{getTracks:()=>[tr],getAudioTracks:()=>[tr]}};
+    md.getUserMedia=gum;try{if(window.MediaDevices)MediaDevices.prototype.getUserMedia=gum}catch(e){}
     class FMR{constructor(st,o){this.mimeType=(o&&o.mimeType)||'audio/mp4';this.state='inactive'}static isTypeSupported(t){return t==='audio/mp4'}
       start(){this.state=window.__rs='recording'}pause(){this.state=window.__rs='paused'}resume(){this.state=window.__rs='recording'}
       stop(){this.state=window.__rs='inactive';setTimeout(()=>{const b=Uint8Array.from(atob(w),c=>c.charCodeAt(0));this.ondataavailable&&this.ondataavailable({data:new Blob([b],{type:this.mimeType})});this.onstop&&this.onstop()},30)}}
@@ -156,12 +159,7 @@ ok(ra&&ra.mime==='audio/m4a'&&ra.data.startsWith('UklGR'),'録音（audio/mp4）
 ok(/録音 \d+秒$/.test(await T(p,'#when'))&&/録音/.test(await T(p,'#list .item:first-child .mut'))&&await p.locator('#pend').isHidden(),'「録音」のメモになり、残しておいた録音は消える：'+await T(p,'#when'));
 ok(await p.locator('#fullw').isVisible()&&(await T(p,'#full'))===TR&&/文字起こし（全文・\d+字）/.test(await T(p,'#fsum')),'要約の欄に文字起こしの全文');
 ok(await p.locator('#recp').isHidden()&&!(await p.locator('#rec').isDisabled()),'録音の欄が閉じ、ボタンが戻る');
-G.mode='abort';
-const dbg=async w=>console.log('  [調べ] '+w+' msg='+JSON.stringify(await T(p,'#msg'))+' recp='+(await p.locator('#recp').isVisible())+' rec.disabled='+(await p.locator('#rec').isDisabled())+' rs='+(await p.evaluate(()=>window.__rs))+' toast='+(await p.locator('#toast').isVisible())+' busyGo='+JSON.stringify(await T(p,'#go')));
-await dbg('2回目の前');
-try{await p.locator('#rec').click({timeout:5000})}catch(e){console.log('  [調べ] rec.click 失敗 '+e.message.split('\n').slice(0,6).join(' / '))}
-await p.waitForTimeout(300);await dbg('2回目を押した後');
-try{await p.locator('#rstop').click({timeout:5000})}catch(e){console.log('  [調べ] rstop.click 失敗 '+e.message.split('\n').slice(0,8).join(' / '));await p.evaluate(()=>document.getElementById('rstop').click())}
+G.mode='abort';await p.locator('#rec').click();await p.waitForTimeout(300);await p.locator('#rstop').click();
 ok(await waitMsg(p,/通信できませんでした.*録音は残してあります/),'電波がない → 録音は残してあると案内');
 ok(await pn()===1&&await p.locator('#pend').isVisible(),'「まだ文字にしていない録音」に1件');
 await p.reload();await p.waitForTimeout(600);
@@ -184,6 +182,7 @@ await p.locator('#plist [data-act=del]').click();await p.waitForTimeout(200);
 G.mode='ok';
 await p.evaluate(()=>{window.__mic='deny'});await p.locator('#rec').click();await p.waitForTimeout(200);
 ok(/マイクが許可されていません/.test(await T(p,'#msg'))&&await p.locator('#recp').isHidden(),'マイクを断られた → 案内して録音しない');
+ok(await p.evaluate(()=>window.__gum)===3,'開き直したあと3回の録音で、マイクを1回ずつ頼む（'+await p.evaluate(()=>window.__gum)+'回）');
 ok(p.E.length===0,'ページのエラーなし '+p.E.join(' / '));
 
 console.log('9. デバッグで直したところ');

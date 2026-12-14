@@ -26,6 +26,6 @@ jobs:
         run: |
           node tests/serve.js > /tmp/port.txt &
           sleep 2
-          APP_URL=http://127.0.0.1:$(cat /tmp/port.txt)/index.html BROWSER=webkit timeout 240 node tests/probe-vm.js || true
+          APP_URL=http://127.0.0.1:$(cat /tmp/port.txt)/index.html BROWSER=webkit timeout 600 node tests/t78.js || true
         env:
           TZ: Asia/Tokyo
