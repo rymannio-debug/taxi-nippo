@@ -1,5 +1,6 @@
 # 自動テストと公開
-#   dev に入れる → 組み立ての確認 → テスト（Chromium と WebKit、それぞれ4つに分けて同時に）→ 全部通ったら main へ反映 → GitHub Pages が公開
+#   dev に入れる → 組み立ての確認 → テスト（Chromium と WebKit、それぞれ4つに分けて同時に）→ 全部通ったら試し版（…/test/）に出す
+#   試し版で確かめたら、手動で「promote」を付けて動かす → 本番（main の上）に出す。test/ の試し版は残る
 #   main に直接入れたときや、プルリクエストのときは、テストだけ走らせる
 name: テストと公開
 on:
@@ -7,26 +8,37 @@ on:
     branches: [dev, main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      promote:
+        description: 試し版で確かめた dev を本番（main）に出す
+        type: boolean
+        default: false
 permissions:
   contents: write
   pages: write
+# 同じブランチへの新しい push は、前の push のテストを止める。手動の実行（本番に出す・テストのやり直し）は push のテストを止めない
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 jobs:
   build-check:
     name: 組み立ての確認
+    # 本番に出すときは、試し版で使ったもの（テスト済み）をそのまま出すので、テストはしない
+    if: github.event_name != 'workflow_dispatch' || !inputs.promote
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # マニュアルのページ（manual/*.html）を作るのに使う。版を固定して、作るたびに同じものになるように
+      - run: pip install markdown==3.11
       - run: python3 tools/build.py --check
   test:
     name: テスト（${{ matrix.browser }} ${{ matrix.shard }}/4）
     needs: build-check
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # WebKit（iPhoneと同じ仕組み）は、Linux上の疑似タッチでの数字キー操作などがまだ通らないため、結果を出すだけで公開は止めない（直したら外す）
-    continue-on-error: ${{ matrix.browser == 'webkit' }}
     strategy:
       fail-fast: false
       matrix:
@@ -47,17 +59,63 @@ jobs:
           BROWSER: ${{ matrix.browser }}
           SHARD: ${{ matrix.shard }}/4
           TZ: Asia/Tokyo
-  publish:
-    name: 公開（main へ反映）
+  stage:
+    name: 試し版に出す（…/test/）
     needs: test
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - name: dev を main へ（main が先に進んでいたら止める）
-        run: git push origin HEAD:main
+          path: src
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - name: dev の組み立てたものを main の test/ に置く（本番はそのまま）
+        run: |
+          python3 src/tools/stage.py src site/test
+          echo "${GITHUB_SHA}" > site/test/sha.txt
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add -A test
+          git diff --cached --quiet || git commit -qm "試し版: $(grep -o "APP_VER='v[0-9]*'" ../src/src/app.html)（dev ${GITHUB_SHA::7}）"
+          # 本番に出す作業と重なったときは、main の新しい方に乗せ直してからもう一度（test/ と本番のファイルは別なのでぶつからない）
+          for i in 1 2 3; do git push origin HEAD:main && break; sleep 5; git pull --rebase -q origin main; done
+      - name: GitHub Pages の公開を頼む
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages の公開は自動で始まります"
+  promote:
+    name: 本番に出す（試し版と同じ dev を main へ）
+    if: github.event_name == 'workflow_dispatch' && inputs.promote && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - name: 試し版がこの dev と同じかを確かめる（テストが通って試し版に出たものだけを本番に出す）
+        run: |
+          staged=$(cat site/test/sha.txt 2>/dev/null || echo なし)
+          if [ "$staged" != "${GITHUB_SHA}" ]; then
+            echo "::error::試し版（${staged:0:7}）が、本番に出そうとしている dev（${GITHUB_SHA::7}）と違います。dev のテストが通って試し版に出るのを待ってから、もう一度動かしてください。"
+            exit 1
+          fi
+      - name: main の中身を dev と同じにする（test/ の試し版は残す）
+        run: |
+          cd site
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name test -exec rm -rf {} +
+          (cd ../src && git archive HEAD) | tar -x
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -qm "本番: $(grep -o "APP_VER='v[0-9]*'" src/app.html)（dev ${GITHUB_SHA::7}）"
+          for i in 1 2 3; do git push origin HEAD:main && break; sleep 5; git pull --rebase -q origin main; done
       - name: GitHub Pages の公開を頼む
         env:
           GH_TOKEN: ${{ github.token }}
