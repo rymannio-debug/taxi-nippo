@@ -87,6 +87,21 @@ ok(await items(p)===3,'元に戻す → 3件');
 await p.reload();await p.waitForTimeout(600);
 ok(await items(p)===3,'開き直しても3件');
 
+console.log('6b. メモをリセット');
+ok(!(await p.locator('#reset').isDisabled())&&await p.locator('#rst').isHidden(),'「メモをリセット」が押せる。確かめる欄はまだ出ない');
+await p.locator('#reset').click();
+ok(await p.locator('#rst').isVisible()&&/3件/.test(await T(p,'#rst-n')),'押すと「保存したメモ 3件と、入力中の文をすべて消します」');
+await p.locator('#rst-no').click();
+ok(await p.locator('#rst').isHidden()&&await items(p)===3,'やめる → 何も消えない');
+await p.locator('#reset').click();await p.locator('#rst-ok').click();await p.waitForTimeout(300);
+ok(await items(p)===0&&(await p.inputValue('#txt'))===''&&await T(p,'#rt')==='金曜の打ち合わせ準備'&&await p.locator('#reset').isDisabled(),'すべて消す → 0件・入力欄も空・見本に戻る');
+ok(await p.evaluate(()=>localStorage.getItem('taxi-nippo-ai-key'))==='AIzaTEST','Geminiのキーは残る');
+await p.locator('#undo').click();await p.waitForTimeout(400);
+ok(await items(p)===3&&(await p.inputValue('#txt'))===TR&&await T(p,'#rt')===SUM.title,'元に戻す → 3件と入力中の文が戻る');
+await p.locator('#reset').click();await p.locator('#rst-ok').click();await p.waitForTimeout(300);
+await p.reload();await p.waitForTimeout(600);
+ok(await items(p)===0&&(await p.inputValue('#txt'))==='','消したあと開き直しても0件');
+
 console.log('7. 回数の上限');
 G.mode='429';
 await p.locator('#new').click();await p.fill('#txt','テスト');await p.locator('#go').click();
@@ -102,6 +117,10 @@ await c.locator('#audio').click();await c.waitForTimeout(300);
 ok(await c.evaluate(()=>document.getElementById('guide').open)&&/単体版/.test(await T(c,'#guide .only-claude'))&&/文字起こしをコピー/.test(await T(c,'#guide .only-claude')),'押すと、単体版とボイスメモの文字起こしの案内が開く');
 await c.fill('#txt','明日は朝8時に車庫で点検');await c.locator('#go').click();
 ok(await waitMsg(c,/要約して保存しました/)&&await T(c,'#rt')===SUM.title,'Claudeで要約して保存');
+await c.locator('#reset').click();
+ok(await c.locator('#rst .only-solo').isHidden(),'Claude版のリセットの説明に Gemini のキーは出ない');
+await c.locator('#rst-ok').click();await c.waitForTimeout(300);
+ok(await items(c)===0,'Claude版でもリセットできる');
 ok(c.E.length===0,'ページのエラーなし '+c.E.join(' / '));
 
 await b.close();
