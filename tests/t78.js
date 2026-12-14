@@ -18,6 +18,8 @@ async function gemini(ctx){await ctx.route(/generativelanguage\.googleapis\.com/
   const body=JSON.parse(q.postData()||'{}'),parts=((body.contents||[])[0]||{}).parts||[];
   const au=parts.find(p=>p.inline_data),tx=(parts.find(p=>p.text)||{}).text||'';
   G.calls.push({key:q.headers()['x-goog-api-key'],model:(u.match(/models\/([^:]+):/)||[])[1],json:(body.generationConfig||{}).responseMimeType,mime:au&&au.inline_data.mime_type,data:au&&au.inline_data.data,text:tx});
+  if(G.mode==='abort')return r.abort('failed');
+  if(G.mode==='empty')return js(200,{candidates:[{content:{parts:[{text:''}]},finishReason:'MAX_TOKENS'}]});
   if(G.mode==='429')return js(429,{error:{message:'Resource has been exhausted',status:'RESOURCE_EXHAUSTED'}});
   if(au){if(G.m4aBad&&au.inline_data.mime_type==='audio/m4a')return js(400,{error:{message:'Unsupported MIME type: audio/m4a',status:'INVALID_ARGUMENT'}});return say(TR)}
   if(/「はい」/.test(tx))return say('はい');
@@ -122,6 +124,39 @@ ok(await c.locator('#rst .only-solo').isHidden(),'Claude版のリセットの説
 await c.locator('#rst-ok').click();await c.waitForTimeout(300);
 ok(await items(c)===0,'Claude版でもリセットできる');
 ok(c.E.length===0,'ページのエラーなし '+c.E.join(' / '));
+
+console.log('9. デバッグで直したところ');
+p=await page();
+await p.fill('#key','AIzaTEST');await p.locator('#ksave').click();
+await p.waitForFunction(()=>/保存しました/.test(document.getElementById('kst').textContent),null,{timeout:10000}).catch(()=>{});
+/* m4a の中の長さ（mvhd）を読む。119.7秒 →「2分」（前は「1分60秒」になり得た） */
+const mv=Buffer.alloc(140);mv.writeUInt32BE(20,0);mv.write('ftypM4A ',4);mv.writeUInt32BE(108,20);mv.write('mvhd',24);mv.writeUInt32BE(1000,40);mv.writeUInt32BE(119700,44);
+await p.fill('#txt','まだ保存していない下書き');
+const t0=Date.now();
+await p.setInputFiles('#afile',{name:'長い録音.m4a',mimeType:'audio/x-m4a',buffer:mv});
+ok(await waitMsg(p,/音声を文字にして要約し、保存しました/),'中の記録から長さを読む m4a を取り込める');
+ok(/音声 2分$/.test(await T(p,'#when')),'長さは「2分」（119.7秒）と出る：'+await T(p,'#when'));
+ok(Date.now()-t0<3500,'長さを待たずに進む（'+(Date.now()-t0)+'ms）');
+ok(await p.locator('#toast').isVisible()&&/置きかえました/.test(await T(p,'#tm')),'保存していない下書きを置きかえたことは、終わってから知らせる');
+await p.locator('#undo').click();await p.waitForTimeout(200);
+ok((await p.inputValue('#txt'))==='まだ保存していない下書き'&&await T(p,'#rt')==='金曜の打ち合わせ準備'&&await T(p,'#go')==='要約する'&&await items(p)===1,'元に戻す → 下書きが戻り、音声のメモは一覧に残る（ほかのメモを上書きしない）');
+ok(!(await p.evaluate(()=>document.getElementById('txt').readOnly)),'終わったら入力欄をさわれる');
+G.mode='abort';await p.locator('#go').click();
+ok(await waitMsg(p,/通信できませんでした/),'通信が切れた → 「通信できませんでした」');
+G.mode='empty';await p.locator('#go').click();
+ok(await waitMsg(p,/答えが返ってきませんでした/),'AIの答えが空 → 「答えが返ってきませんでした」');
+G.mode='ok';
+await p.locator('#new').click();
+await p.setInputFiles('#file',{name:'sjis.txt',mimeType:'text/plain',buffer:Buffer.from([0x83,0x65,0x83,0x58,0x83,0x67])});await p.waitForTimeout(200);
+ok((await p.inputValue('#txt'))==='テスト','Shift_JIS の .txt も文字化けしない');
+await p.setInputFiles('#file',{name:'utf8.txt',mimeType:'text/plain',buffer:Buffer.from('\uFEFFあいう','utf8')});await p.waitForTimeout(200);
+ok((await p.inputValue('#txt'))==='テスト\nあいう','UTF-8（BOM付き）も読める');
+ok(p.E.length===0,'ページのエラーなし '+p.E.join(' / '));
+const dk=await b.newContext({colorScheme:'dark'});await fr(dk);const q=await dk.newPage();await q.goto(APP);await q.waitForTimeout(300);
+ok(await q.evaluate(()=>getComputedStyle(document.body).backgroundColor)==='rgb(4, 20, 13)','暗い表示の色も出る');
+await q.evaluate(()=>document.documentElement.setAttribute('data-theme','light'));
+ok(await q.evaluate(()=>getComputedStyle(document.body).backgroundColor)==='rgb(255, 255, 255)','明るい表示に切りかえられる');
+ok(await q.evaluate(()=>document.documentElement.classList.contains('solo')),'html の印（solo）は付けたまま');
 
 await b.close();
 })();
