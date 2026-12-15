@@ -408,6 +408,7 @@ svg .dot.v-na{stroke:var(--muted)}
       <li>100円未満を切り捨てる → 会社負担の上限</li>
     </ol>
     <p>例：税抜62,300円 → 62,000円 × 0.04 ＝ 2,480円 → <b>2,400円</b></p>
+    <p class="hint">営業所の掲示「帰路高速会社負担計算式」（10/16から）と同じ計算です。</p>
     <p class="hint">営収を税込で入れたときは、税込 ÷ 1.1（円未満切り捨て）を税抜営収にします。月の区切りは給与と同じ15日締め（1月は14日、2月は13日）です。高速代が上限を超えた分が自己負担です。</p>
   </div>
   <div>
@@ -485,7 +486,7 @@ svg .dot.v-na{stroke:var(--muted)}
 
 <script>
 {
-const KVER='k7';
+const KVER='k8';
 const $=id=>document.getElementById(id);
 const pad2=n=>String(n).padStart(2,'0');
 const yen=n=>Math.round(n||0).toLocaleString('ja-JP');
@@ -631,7 +632,7 @@ function board(){
   const f=form(),ex=!f.sales,r=ex?{sales:66000,incl:true,toll:f.toll}:f,c=calc(r);
   $('ex').hidden=!ex;
   $('o-cap').innerHTML=yen(c.cap)+'<small>円</small>';
-  $('o-base').textContent=(ex?'例：営収66,000円（税込）→ ':'')+'税抜営収 '+yen(c.base)+'円 → '+yen(Math.floor(c.base/1000)*1000)+'円 × 4%';
+  $('o-base').textContent=(ex?'例：営収66,000円（税込）→ ':'')+'税抜営収 '+yen(c.base)+'円 → '+yen(Math.floor(c.base/1000)*1000)+'円 × 4% ＝ '+yen(Math.floor(c.base/1000)*40)+'円 → 100円未満切り捨て';
   const km=shutoKm(c.cap),sh=$('o-shuto');sh.textContent='';
   if(km===Infinity)sh.textContent='首都高（普通車ETC）は上限2,130円なので、どこまで乗っても全額会社負担です。';
   else if(km===0)sh.textContent='首都高のいちばん安い料金（300円）にも届きません。使えば自己負担です。';
@@ -645,7 +646,7 @@ function board(){
   $('bl-r').textContent='上限 '+yen(c.cap)+'円';
   const v=$('o-verdict');v.hidden=ex||!c.toll;
   if(!v.hidden){const m=c.cap-c.toll;v.className='verdict '+(c.me?'ng':'ok');
-    v.textContent=c.me?'自己負担 '+yen(c.me)+'円。営収があと約'+yen(needMore(c.toll,f))+'円（'+(f.incl?'税込':'税抜')+'）増えれば全額会社負担':'全額会社負担です（上限まであと '+yen(m)+'円）'}
+    v.textContent=c.me?'自己負担 '+yen(c.me)+'円。営収があと約'+yen(needMore(c.toll,f))+'円（'+(f.incl?'税込':'税抜')+'）増えれば全額会社負担':m?'全額会社負担です（上限まであと '+yen(m)+'円）':'全額会社負担です（ちょうど上限）'}
 }
 /* 高速代を全額会社負担にするのに足りない営収（上限は税抜営収の1,000円ごとに40円ずつ、100円単位で上がる） */
 function needMore(toll,f){f=f||form();const want=Math.ceil(toll/100),base=Math.ceil(want*5/2)*1000,need=f.incl?Math.ceil(base*11/10):base;return Math.max(0,need-f.sales)}
