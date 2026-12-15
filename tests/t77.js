@@ -22,6 +22,11 @@ await sales(p,'66000','2600');
 ok(/自己負担 200円。営収があと約5,500円（税込）増えれば全額会社負担/.test(await T(p,'#o-verdict')),'高速代2,600円：自己負担200円、営収があと5,500円で全額 → '+await T(p,'#o-verdict'));
 await p.locator('#f-toll').click();await p.waitForTimeout(300);await p.locator('#keys [data-k="clr"]').click();await keys(p,'1320');await p.locator('#k-ok').click();
 ok(/全額会社負担です（上限まであと 1,080円）/.test(await T(p,'#o-verdict')),'高速代1,320円：全額会社負担（あと1,080円）');
+await p.locator('#f-toll').click();await p.waitForTimeout(300);await p.locator('#keys [data-k="clr"]').click();await keys(p,'2400');await p.locator('#k-ok').click();
+ok(/全額会社負担です（ちょうど上限）/.test(await T(p,'#o-verdict')),'高速代がちょうど上限：「ちょうど上限」');
+await p.locator('#t-excl').click();await sales(p,'62300');
+ok(/税抜営収 62,300円 → 62,000円 × 4% ＝ 2,480円 → 100円未満切り捨て/.test(await T(p,'#o-base'))&&/^2,400/.test(await T(p,'#o-cap')),'営業所の掲示と同じ手順で出る（62,300円 → 2,480円 → 2,400円）');
+await p.locator('#t-incl').click();await sales(p,'66000','1320');
 
 console.log('2. 帰りに乗るICで探す（首都圏に帰る）');
 await open(p);
