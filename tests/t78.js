@@ -19,15 +19,17 @@ async function gemini(ctx){await ctx.route(/generativelanguage\.googleapis\.com/
   const body=JSON.parse(q.postData()||'{}'),parts=((body.contents||[])[0]||{}).parts||[];
   const au=parts.find(p=>p.inline_data),tx=(parts.find(p=>p.text)||{}).text||'';
   if(G.delay)await new Promise(x=>setTimeout(x,G.delay));
-  G.calls.push({url:u,key:q.headers()['x-goog-api-key'],model:(u.match(/models\/([^:]+):/)||[])[1],json:(body.generationConfig||{}).responseMimeType,mime:au&&au.inline_data.mime_type,data:au&&au.inline_data.data,text:tx});
+  G.calls.push({think:((body.generationConfig||{}).thinkingConfig||{}).thinkingLevel,url:u,key:q.headers()['x-goog-api-key'],model:(u.match(/models\/([^:]+):/)||[])[1],json:(body.generationConfig||{}).responseMimeType,mime:au&&au.inline_data.mime_type,data:au&&au.inline_data.data,text:tx});
   if(G.mode==='abort'||(G.failOnce&&G.failOnce--))return r.abort('failed').catch(()=>{});
+  if(G.hang){G.hang--;return}
+  if(G.noThink&&(body.generationConfig||{}).thinkingConfig)return js(400,{error:{message:'Thinking level is not supported for this model.',status:'INVALID_ARGUMENT'}});
   if(G.mode==='empty')return sse([{candidates:[{content:{parts:[{text:''}]},finishReason:'MAX_TOKENS'}]}]);
   if(G.mode==='429')return js(429,{error:{message:'Resource has been exhausted',status:'RESOURCE_EXHAUSTED'}});
   if(au){if(G.m4aBad&&au.inline_data.mime_type==='audio/m4a')return js(400,{error:{message:'Unsupported MIME type: audio/m4a',status:'INVALID_ARGUMENT'}});return say(TR,G.cut?'MAX_TOKENS':'STOP')}
   if(/「はい」/.test(tx))return say('はい');
   return say(JSON.stringify(SUM));
 })}
-async function page(opt){const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});await fr(ctx);await gemini(ctx);
+async function page(opt){const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});if(opt&&opt.clock)await ctx.clock.install();await fr(ctx);await gemini(ctx);
   if(opt&&opt.rec)await ctx.grantPermissions(['microphone']).catch(()=>{});
   if(opt&&opt.rec)await ctx.addInitScript(w=>{
     /* 偽のマイク：止めると1秒のWAVを返す（iPhoneのSafariと同じく audio/mp4 で録る） */
@@ -41,6 +43,11 @@ async function page(opt){const ctx=await b.newContext({viewport:{width:390,heigh
       stop(){clearInterval(this.iv);this.state=window.__rs='inactive';setTimeout(()=>{const b=Uint8Array.from(atob(w),c=>c.charCodeAt(0));this.ondataavailable&&this.ondataavailable({data:new Blob([b],{type:this.mimeType})});this.onstop&&this.onstop()},30)}}
     window.MediaRecorder=FMR;
   },wav().toString('base64'));
+  if(opt&&opt.cdb)await ctx.addInitScript(s=>{ /* 偽のデータベース（Claude版）：書けない・答えが遅い、を切りかえられる */
+    const w=ms=>new Promise(r=>setTimeout(r,ms)),D=window.__D={},O=window.__O={noWrite:sessionStorage.nw==='1',slow:10},subs=[];
+    const snap=()=>({docs:Object.values(D).map(v=>({id:v.id,data:()=>Object.freeze({...v})}))}),fire=()=>setTimeout(()=>subs.forEach(f=>f(snap())),5);
+    const db={doc:k=>({set:async v=>{await w(5);if(O.noWrite)throw{code:'unavailable'};D[v.id]=v;fire()},delete:async()=>{delete D[k.split('/').pop()];fire()}}),collection(){const q={orderBy:()=>q,limit:()=>q,onSnapshot(f){subs.push(f);fire()}};return q}};
+    window.claude={use:async n=>n==='sample'?async()=>{await w(O.slow);return{text:JSON.stringify(s)}}:n==='db'?db:n==='user'?{id:async()=>'u1'}:null}},SUM);
   if(opt&&opt.claude)await ctx.addInitScript(s=>{window.claude={use:async n=>n==='sample'?async()=>({text:JSON.stringify(s)}):null}},SUM);
   const p=await ctx.newPage();const E=[];p.on('pageerror',e=>E.push(e.message));p.E=E;await p.goto(APP);await p.waitForTimeout(400);return p}
 const T=(p,s)=>p.textContent(s);
@@ -271,6 +278,10 @@ p=await kp();
 G.cut=true;await p.locator('#rec').click();await p.waitForTimeout(250);await p.locator('#rstop').click();
 ok(await waitMsg(p,/途中までです。録音は残してあります/)&&await p.locator('#plist li').count()===1,'文字起こしが途中で切れたら、録音は消さない');G.cut=false;
 await p.locator('#plist [data-act=del]').click();
+await p.locator('#new').click();await p.fill('#txt','書きかけの下書き');G.cut=true;await p.evaluate(()=>{document.getElementById('msg').textContent=''});await p.locator('#rec').click();await p.waitForTimeout(250);await p.locator('#rstop').click();await waitMsg(p,/途中までです/);await p.waitForTimeout(100);
+ok(/途中までです/.test(await T(p,'#tm'))&&await p.locator('#undo').isVisible(),'途中で切れたときも、書きかけの文を戻せる');
+await p.locator('#undo').click();await p.waitForTimeout(150);ok(await p.inputValue('#txt')==='書きかけの下書き','元に戻す → 書きかけの文が戻る');G.cut=false;
+await p.locator('#plist [data-act=del]').click();
 G.failOnce=1;await p.locator('#rec').click();await p.waitForTimeout(250);await p.locator('#rstop').click();
 ok(await waitMsg(p,/録音を文字にして要約し、保存しました/),'通信が1回切れても、自動でやり直す');
 await p.evaluate(()=>{window.__slice=40});await p.locator('#rec').click();await p.waitForTimeout(1200);
@@ -292,6 +303,30 @@ const hide=v=>p.evaluate(v=>{Object.defineProperty(document,'hidden',{value:v,co
 await hide(true);await p.waitForTimeout(700);ok(G.calls.length===hc,'画面を閉じている間は送らない');
 await hide(false);ok(await waitMsg(p,/録音を文字にして要約し、保存しました/),'画面に戻ると、自動で文字にする');
 ok(p.E.length===0,'ページのエラーなし '+p.E.join(' / '));
+console.log('13. 通信が固まったとき・Claude版の保存・本番に出したあと');
+G.calls=[];G.noThink=true;p=await page({clock:true});await p.evaluate(()=>localStorage.setItem('taxi-nippo-ai-key','AIzaTEST'));
+const imp=async()=>{await p.evaluate(()=>{document.getElementById('msg').textContent=''});await p.setInputFiles('#afile',{name:'a.m4a',mimeType:'audio/x-m4a',buffer:wav()})};
+await imp();ok(await waitMsg(p,/音声を文字にして要約し、保存しました/)&&G.calls[0].think==='low'&&G.calls[1].think===undefined&&G.calls[1].mime==='audio/m4a','文字起こしは考えこまない設定で頼み、断られたら設定なしで頼み直す（WAVに直さない）');G.noThink=false;
+const sent=async n=>{for(let i=0;i<50&&G.calls.length<n;i++)await p.waitForTimeout(60);await p.waitForTimeout(100)};
+G.calls=[];G.hang=1;await imp();await sent(1);await hide2(true);await hide2(false);await p.clock.fastForward(41000);await p.waitForTimeout(100);await p.clock.fastForward(1500);
+ok(await waitMsg(p,/音声を文字にして要約し、保存しました/),'画面に戻ったあと通信が固まったら、切って自動でやり直す');
+G.calls=[];G.hang=9;await imp();await sent(1);await p.clock.fastForward(241000);
+ok(await waitMsg(p,/時間がかかりすぎて/)&&G.calls.length===1&&await p.locator('#acard').isHidden(),'4分返事がなければ止めて知らせる（ずっと「文字起こし中」のままにしない）');G.hang=0;
+async function hide2(v){await p.evaluate(v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))},v)}
+ok(p.E.length===0,'ページのエラーなし '+p.E.join(' / '));
+p=await kp();await memo(p,'元のメモ');G.delay=500;await p.locator('#go').click();await p.waitForTimeout(100);await p.fill('#txt','');await p.fill('#txt','次のメモ');await waitMsg(p,/要約して保存しました/);await p.waitForTimeout(100);G.delay=0;
+ok(await T(p,'#go')==='要約する'&&await p.inputValue('#txt')==='次のメモ','要約の途中で全部消して書いた文は、新しいメモになる');
+await p.locator('#go').click();await p.waitForTimeout(500);ok(JSON.stringify(await db(p,'memos'))==='["元のメモ","次のメモ"]','前のメモはそのまま残る');
+c=await page({cdb:true});await c.fill('#txt','ふつうに保存');await c.locator('#go').click();await waitMsg(c,/要約して保存しました/);await c.waitForTimeout(100);
+ok(await c.evaluate(()=>Object.values(__D).length)===1&&/あなた専用/.test(await T(c,'#store')),'Claude版：自分だけのデータベースに保存');
+await c.evaluate(()=>{__O.noWrite=true});await c.locator('#new').click();await c.fill('#txt','書けないとき');await c.evaluate(()=>{document.getElementById('msg').textContent=''});await c.locator('#go').click();await waitMsg(c,/要約して保存しました/);await c.waitForTimeout(100);
+ok(await items(c)===2&&/この端末に置いています/.test(await T(c,'#store')),'Claude版：保存先に書けないときは、この端末によけて、そう出す');
+await c.reload();await c.waitForTimeout(500);
+ok(await c.evaluate(()=>Object.values(__D).map(x=>x.text).join())==='書けないとき'&&await c.evaluate(()=>localStorage.getItem('voice-memo-memos'))===null,'Claude版：次に開いたとき、保存先に移す');
+/* sw.js：本番の版が、試し版や日報アプリの写しを消さない */
+{const src=require('fs').readFileSync(__dirname+'/../voice-memo/sw.js','utf8'),del=[],L={};let pr;
+ require('vm').runInNewContext(src,{location:{pathname:'/taxi-nippo/voice-memo/sw.js',origin:'x'},Request:class{},setTimeout,caches:{keys:async()=>['voice-memo-b1','voice-memo-stage-b5','taxi-nippo-v1','kiro-kosoku-k9'],delete:async k=>del.push(k)},self:{addEventListener:(n,f)=>{L[n]=f},clients:{claim(){}},skipWaiting(){}},URL});
+ L.activate({waitUntil:x=>{pr=x}});await pr;ok(JSON.stringify(del)==='["voice-memo-b1"]','本番の写しの整理で、試し版・ほかのアプリの分は消さない：'+del.join())}
 c=await page({claude:true});
 ok(/taxi-nippo\/test\/voice-memo\/$/.test(await c.locator('#guide .only-claude a').getAttribute('href')),'Claude版の案内は、開ける方（試し版）のアドレス');
 
