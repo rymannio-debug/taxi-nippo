@@ -36,11 +36,11 @@ a{color:inherit;text-underline-offset:3px}
 <body>
 
 <style>
-.top{background:var(--em);color:#04140d;padding:28px 0 22px}
-.top h1{font-size:clamp(32px,8vw,50px);line-height:1.05}
-.top p{margin:8px 0 0;font-size:16px;max-width:38em}
+.top{background:var(--em);color:#04140d;padding:16px 0 14px}
+.top h1{font-size:clamp(27px,7vw,44px);line-height:1.05}
+.top p{margin:6px 0 0;font-size:15px;line-height:1.5;max-width:44em}
 </style>
-<header class="top"><div class="wrap"><h1>ボイスメモ要約</h1><p>その場で録音するか、ボイスメモを取り込むか、文字を入れるだけ。AIが文字にして、要点・やること・日時や数字に分けてまとめ、保存します。</p></div></header>
+<header class="top"><div class="wrap"><h1>ボイスメモ要約</h1><p>録音・ボイスメモ・文字を、AIが要点とやることにまとめて保存します。</p></div></header>
 
 <style>
 .grid{display:grid;gap:16px;margin-top:16px;margin-bottom:16px}
@@ -48,6 +48,8 @@ a{color:inherit;text-underline-offset:3px}
 .box{border:2px solid var(--ln);border-radius:16px;padding:18px;background:var(--card)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .bar h2{font-size:22px}
+.bar .bt{display:flex;gap:8px}
+.bar .bt button{padding:0 12px}
 .abtn{display:grid;gap:8px;margin-bottom:12px}
 .aud{width:100%;min-height:64px;font-size:19px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .imp{width:100%}
@@ -63,15 +65,22 @@ a{color:inherit;text-underline-offset:3px}
 .lvl i{display:block;height:100%;width:0;background:var(--ink);transition:width .1s}
 .stop{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .recp p{margin:10px 0 0}
+.recp .stop{width:100%;min-height:64px;font-size:19px;margin-top:14px}
+.recp .row button{flex:1}
+.msg.amsg{margin:0 0 12px;min-height:0}
+.off{display:none}
+@media(max-width:899px){.smp{display:none}}
 .pend{border:2px dashed var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:12px}
 .pend ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
 .pend li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pend li span{flex:1 1 11em}
 .acard{border:2px solid var(--ln);border-radius:12px;padding:10px 14px;margin-bottom:12px;background:var(--bg)}
 .acard b{display:block;overflow-wrap:anywhere}
+.acard .ah{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.acard .ah button{flex:none}
 .acard .run{height:6px;border-radius:3px;margin-top:8px;background:linear-gradient(90deg,var(--em) 0 30%,transparent 30%) 0 0/200% 100%,color-mix(in srgb,var(--em) 25%,transparent);animation:run 1.2s linear infinite}
 @keyframes run{to{background-position:-200% 0,0 0}}
-textarea{width:100%;min-height:210px;padding:14px;font-size:17px;line-height:1.7;border:2px solid var(--ln);border-radius:12px;background:var(--bg);resize:vertical}
+textarea{width:100%;min-height:150px;padding:14px;font-size:17px;line-height:1.7;border:2px solid var(--ln);border-radius:12px;background:var(--bg);resize:vertical}
 .live{margin:6px 0 0;color:var(--mut)}
 .live:empty{margin:0}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
@@ -94,8 +103,8 @@ textarea{width:100%;min-height:210px;padding:14px;font-size:17px;line-height:1.7
 </style>
 <main class="wrap grid">
 <section class="box" id="inp" aria-labelledby="h-inp">
-  <div class="bar"><h2 id="h-inp">メモ</h2><button id="new" type="button">新しいメモ</button></div>
-  <div class="abtn">
+  <div class="bar"><h2 id="h-inp">メモ</h2><span class="bt"><button id="tolist" type="button" hidden>一覧</button><button id="new" type="button">新しいメモ</button></span></div>
+  <div id="abtn" class="abtn">
     <button id="rec" class="aud only-solo" type="button"><span class="rdot" aria-hidden="true"></span>録音する</button>
     <button id="audio" class="imp" type="button">ボイスメモから取り込む</button>
   </div>
@@ -103,11 +112,13 @@ textarea{width:100%;min-height:210px;padding:14px;font-size:17px;line-height:1.7
   <div id="recp" class="recp" hidden>
     <div class="rtop"><span class="rdot" aria-hidden="true"></span><b id="rstat">録音中</b><span id="rtime" class="rtime" role="timer">0:00</span></div>
     <div class="lvl" aria-hidden="true"><i id="rlvl"></i></div>
-    <div class="row"><button id="rstop" class="stop" type="button">止めて文字にする</button><button id="rpause" type="button">一時停止</button><button id="rcancel" type="button">取り消す</button></div>
-    <p class="mut">録音中は画面を開いたままにしてください。画面を閉じると、そこで止めて文字にします。1回60分まで。</p>
+    <button id="rstop" class="stop" type="button">止めて文字にする</button>
+    <div class="row"><button id="rpause" type="button">一時停止</button><button id="rcancel" type="button">取り消す</button></div>
+    <p class="mut">画面を開いたまま録音してください。画面を閉じると、そこで録音を止めます（戻ると文字にします）。1回60分まで。</p>
   </div>
   <div id="pend" class="pend only-solo" hidden><b>まだ文字にしていない録音</b><ul id="plist"></ul></div>
-  <div id="acard" class="acard" hidden aria-live="polite"><b id="aname"></b><span id="ainfo" class="mut"></span><div class="run"></div></div>
+  <div id="acard" class="acard" hidden><div class="ah"><div><b id="aname"></b><span id="ainfo" class="mut"></span></div><button id="astop" type="button">やめる</button></div><div class="run"></div></div>
+  <p id="amsg" class="msg amsg" role="status" hidden></p>
   <textarea id="txt" aria-label="メモの本文" placeholder="録音や取り込んだ音声の文字起こしがここに入ります。キーボードのマイクで話したり、文字を貼り付けたりもできます。"></textarea>
   <p id="live" class="live" aria-live="polite"></p>
   <div class="row">
@@ -140,7 +151,7 @@ textarea{width:100%;min-height:210px;padding:14px;font-size:17px;line-height:1.7
     <div class="only-claude">
       <p>このClaude版では、録音や音声ファイルの読み込みができません（マイクと音声を使えないため）。次のどちらかを使ってください。</p>
       <ol>
-        <li><b>単体版を使う</b>：iPhoneのSafariで <a href="https://rymannio-debug.github.io/taxi-nippo/voice-memo/" target="_blank" rel="noopener">単体版</a>（rymannio-debug.github.io/taxi-nippo/voice-memo/）を開くと、その場で録音したり、音声ファイルをそのまま取り込んだりできます。AIはGeminiの無料枠（日報アプリと同じキー）を使います。</li>
+        <li><b>単体版を使う</b>：iPhoneのSafariで <a href="https://rymannio-debug.github.io/taxi-nippo/test/voice-memo/" target="_blank" rel="noopener">単体版（試し版）</a>（rymannio-debug.github.io/taxi-nippo/test/voice-memo/）を開くと、その場で録音したり、音声ファイルをそのまま取り込んだりできます。AIはGeminiの無料枠（日報アプリと同じキー）を使います。</li>
         <li><b>ボイスメモの文字起こしを貼る</b>：ボイスメモで録音を開いて文字起こし（吹き出しのボタン）を表示し、「…」→「文字起こしをコピー」。上の欄に貼り付けて「要約する」。iOSや機種によっては使えません。</li>
       </ol>
     </div>
@@ -214,7 +225,7 @@ textarea{width:100%;min-height:210px;padding:14px;font-size:17px;line-height:1.7
     <ul id="list"><li class="empty">読み込み中…</li></ul>
     <div class="row"><button id="reset" type="button" disabled>メモをリセット</button></div>
     <div id="rst" class="rst" hidden role="group" aria-labelledby="rst-q">
-      <p id="rst-q"><b>保存したメモ <span id="rst-n"></span></b>と、入力中の文をすべて消します。要約の長さ<span class="only-solo">とGeminiのキー</span>は残ります。</p>
+      <p id="rst-q"><b>保存したメモ <span id="rst-n"></span></b>と、入力中の文をすべて消します。要約の長さ<span class="only-solo">・Geminiのキー・まだ文字にしていない録音</span>は残ります。</p>
       <div class="row"><button id="rst-ok" type="button">すべて消す</button><button id="rst-no" type="button">やめる</button></div>
     </div>
   </div>
@@ -239,14 +250,14 @@ document.documentElement.classList.remove('solo','claude');document.documentElem
 const STAGE=/\/test\/voice-memo\//.test(location.pathname),P=STAGE?'voice-memo-stage-':'voice-memo-';
 const AIKEY='taxi-nippo-ai-key',GEM='https://generativelanguage.googleapis.com/v1beta/',UP='https://generativelanguage.googleapis.com/upload/v1beta/files';
 const INLINE_MAX=14*1024*1024;
-const R={mr:null,st:null,chunks:[],t0:0,acc:0,pz:false,tick:0,ac:null,raf:0,why:'',mime:''},MAXREC=60*60*1000;
-const S={pend:[],play:null,memos:[],cur:null,shown:null,len:'mid',db:null,path:null,idb:null,sample:undefined,d:null,busy:false,ac:null,listening:false,undo:null,tt:0};
+const R={go:false,id:'',at:0,pi:0,pn:0,pq:Promise.resolve(),mut:false,mr:null,st:null,chunks:[],t0:0,acc:0,pz:false,tick:0,ac:null,raf:0,why:'',mime:''},MAXREC=60*60*1000;
+const S={top:false,after:null,late:false,useIdb:false,doing:'',ww:false,wp:false,wl:null,pend:[],play:null,memos:[],cur:null,shown:null,len:'mid',db:null,path:null,idb:null,sample:undefined,d:null,busy:false,ac:null,listening:false,undo:null,tt:0};
 const SAMPLE={id:'',at:0,text:'',done:[],sum:{title:'金曜の打ち合わせ準備',oneLine:'金曜10時の打ち合わせまでに、図面・見積もり・資料をそろえる。',points:['打ち合わせは金曜10時から会議室Bで行う','見積もりは先週の版をもとに数量だけ直す','最新の図面は佐藤さんが持っている'],todos:['佐藤さんに最新の図面を頼む（水曜まで）','見積もりの数量を直す','資料を10部印刷する'],facts:[{label:'日時',value:'金曜 10:00'},{label:'場所',value:'会議室B'},{label:'部数',value:'10部'}],tags:['仕事','打ち合わせ']}};
 const LEN={short:'とても短く。要点は1〜2個、やることは必要なものだけ',mid:'要点は3〜5個',long:'くわしく。要点は5〜8個で、理由や経緯も短く入れる'};
 const TPROMPT='この音声を日本語で文字起こししてください。話された内容を、聞こえたとおりの言葉で書き出します。「えー」「あの」などの言いよどみは省いてかまいません。話の切れ目で改行します。時刻・話者名・見出し・説明・前置きは付けず、文字起こしの本文だけを返してください。声が入っていなければ「（声が入っていません）」とだけ返してください。';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const raw={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const fmt=t=>t?new Date(t).toLocaleString('ja-JP',{month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
 const dur=s=>{const r=Math.round(s);return r>=60?Math.floor(r/60)+'分'+(r%60?r%60+'秒':''):Math.max(1,r)+'秒'};
 const mb=n=>(n/1048576).toFixed(n<10485760?1:0)+'MB';
@@ -254,10 +265,23 @@ const err=(code,m)=>Object.assign(new Error(m||code),{code});
 const aiKey=()=>raw.get(AIKEY).trim();
 const txt=$('txt'),go=$('go');
 
-function msg(t){$('msg').textContent=t||''}
+/* 知らせは、押した場所の近くに出す（S.top：録音・取り込みの上の欄／それ以外は「要約する」の下） */
+function msg(t){$('msg').textContent=$('amsg').textContent=t||'';$('msg').classList.toggle('off',S.top);$('amsg').hidden=!S.top||!t}
+const calm=()=>{try{return matchMedia('(prefers-reduced-motion:reduce)').matches}catch(e){return false}};
+const goTo=(e,block)=>e.scrollIntoView({behavior:calm()?'auto':'smooth',block:block||'start'});
+function say(t){msg(t);const e=S.top?$('amsg'):$('msg'),r=e.getBoundingClientRect();if(t&&!document.hidden&&(r.top<0||r.bottom>innerHeight))goTo(e,'nearest')}
 function count(){$('cnt').textContent=txt.value.length.toLocaleString('ja-JP')+'字';ls.set(P+'draft',{text:txt.value,cur:S.cur})}
-function setGo(){go.textContent=S.busy?'やめる':(S.cur?'もう一度要約する':'要約する');$('audio').disabled=$('rec').disabled=S.busy||!!R.mr}
-function toast(t,fn,ms){$('tm').textContent=t;S.undo=fn;$('toast').hidden=false;clearTimeout(S.tt);S.tt=setTimeout(()=>{$('toast').hidden=true},ms||7000)}
+function setGo(){go.textContent=S.busy?'やめる':(S.cur?'もう一度要約する':'要約する');const x=S.busy||!!R.mr||R.go;$('audio').disabled=$('rec').disabled=x;$('abtn').hidden=!!R.mr||!!S.doing;$('plist').querySelectorAll('button').forEach(b=>{b.disabled=b.dataset.act==='play'?!!R.mr:x})}
+/* fn がなければ知らせるだけ。late：入力欄を戻すもの（要約・文字起こしの途中に押されたら、終わってから戻す） */
+function toast(t,fn,ms,late){$('tm').textContent=t;S.undo=fn||null;S.late=!!late;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(S.tt);S.tt=setTimeout(()=>{$('toast').hidden=true},ms||(fn?7000:3500))}
+const isSaved=(t,id)=>S.memos.some(m=>m.id===id&&(m.text||'').trim()===t.trim());
+const unsavedNow=()=>!!txt.value.trim()&&!isSaved(txt.value,S.cur);
+/* 入力欄を前の文に戻す。いま書いてある文が保存前なら、それにも戻せるようにして消さない */
+function putBack(prev){
+  const now={text:txt.value,cur:S.cur},lose=unsavedNow();
+  txt.value=prev.text;S.cur=prev.cur&&S.memos.some(m=>m.id===prev.cur)?prev.cur:null;count();setGo();show(S.memos.find(x=>x.id===S.cur)||SAMPLE);
+  if(lose)toast('いま書いていた文と入れかえました',()=>putBack(now),10000,true);
+}
 function kline(){$('kline').innerHTML=aiKey()?'AIはGemini（日報アプリと共通のキー）を使います。':'Geminiのキーが入っていません。<a href="#set">下の設定</a>で入れると、音声の取り込みと要約が使えます。'}
 
 /* ---- 表示 ---- */
@@ -278,6 +302,7 @@ function renderList(){
   const q=$('q').value.trim().toLowerCase();
   const xs=S.memos.filter(m=>!q||((m.sum?.title||'')+' '+(m.text||'')+' '+(m.sum?.tags||[]).join(' ')).toLowerCase().includes(q));
   $('n').textContent=S.memos.length?S.memos.length+'件':'';$('reset').disabled=!S.memos.length;
+  $('tolist').hidden=!S.memos.length;$('tolist').textContent='一覧 '+S.memos.length+'件';$('out').classList.toggle('smp',!!S.memos.length&&!(S.shown&&S.shown.id));
   $('list').innerHTML=xs.length?xs.map(m=>`<li><button type="button" class="item${m.id===S.cur?' cur':''}" data-id="${esc(m.id)}"><span class="mut">${esc(fmt(m.at))}${m.src?(m.src.rec?' ・ 録音':' ・ 音声'):''}</span><b>${esc(m.sum?.title||'無題')}</b><span class="o">${esc(m.sum?.oneLine||'')}</span></button><button type="button" class="del" data-del="${esc(m.id)}" aria-label="${esc((m.sum?.title||'メモ')+'を削除')}">削除</button></li>`).join(''):`<li class="empty">${q?'見つかりません':'まだありません。要約すると自動でここに保存されます。'}</li>`;
 }
 function sync(){
@@ -288,25 +313,45 @@ function sync(){
 }
 
 /* ---- 保存: Claude版はClaudeのデータベース（自分だけ）、単体版はこの端末の IndexedDB（日報アプリの localStorage を圧迫しない） ---- */
-function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open(P+'db',2);r.onupgradeneeded=()=>{const d=r.result;for(const n of ['memos','rec'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-function idbDo(mode,fn,st){st=st||'memos';return new Promise((res,rej)=>{const t=S.idb.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+function idbOpen(){return new Promise((res,rej)=>{let late=false;const t=setTimeout(()=>{late=true;rej(err('idb'))},8000),r=indexedDB.open(P+'db',3);
+  r.onupgradeneeded=()=>{const d=r.result;for(const [n,k] of [['memos','id'],['rec','id'],['part','k']])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:k})};
+  r.onsuccess=()=>{clearTimeout(t);const d=r.result;if(late){d.close();return}d.onversionchange=()=>{d.close();if(S.idb===d)S.idb=null};d.onclose=()=>{if(S.idb===d)S.idb=null};res(d)};
+  r.onerror=()=>{clearTimeout(t);rej(r.error)}})}
+function idbTx(mode,fn,st){return new Promise((res,rej)=>{const w=setTimeout(()=>rej(err('idb')),20000),t=S.idb.transaction(st,mode),q=fn(t.objectStore(st)),no=()=>{clearTimeout(w);rej(t.error||err('idb'))};t.oncomplete=()=>{clearTimeout(w);res(q&&q.result)};t.onerror=no;t.onabort=no})}
+/* iPhoneは、ほかのアプリから戻ると保存場所との接続が切れていることがある → 1回だけつなぎ直す */
+async function idbDo(mode,fn,st){
+  for(let i=0;;i++){
+    try{if(!S.idb)S.idb=await idbOpen();return await idbTx(mode,fn,st||'memos')}
+    catch(e){try{if(S.idb)S.idb.close()}catch(_){}S.idb=null;if(i||(e&&e.name==='QuotaExceededError'))throw e}
+  }
+}
+/* IndexedDB・データベースが使えないときの置き場（localStorage）。使えるようになったら移す */
+const lsMemos=()=>{const a=ls.get(P+'memos',[]);return Array.isArray(a)?a.filter(m=>m&&m.id&&m.sum):[]};
+const lsPut=m=>ls.set(P+'memos',lsMemos().filter(x=>x.id!==m.id).concat([m]));
+const lsDrop=id=>{const a=lsMemos();if(a.some(x=>x.id===id))ls.set(P+'memos',a.filter(x=>x.id!==id))};
+async function moveLocal(){const a=lsMemos();if(!a.length)return;for(const m of a)if(!S.memos.some(x=>x.id===m.id)){if(S.path)await S.db.doc(S.path+'/'+m.id).set(m);else await idbDo('readwrite',s=>s.put(m));upsert(m)}raw.del(P+'memos');sync()}
 function upsert(m){const i=S.memos.findIndex(x=>x.id===m.id);if(i<0)S.memos.unshift(m);else S.memos[i]=m;S.memos.sort((a,b)=>b.at-a.at)}
 async function save(m){upsert(m);renderList();
-  if(S.path)await S.db.doc(S.path+'/'+m.id).set(m);else if(S.idb)await idbDo('readwrite',s=>s.put(m));else ls.set(P+'memos',S.memos)}
-async function drop(id){S.memos=S.memos.filter(x=>x.id!==id);renderList();
-  if(S.path)await S.db.doc(S.path+'/'+id).delete();else if(S.idb)await idbDo('readwrite',s=>s.delete(id));else ls.set(P+'memos',S.memos)}
+  if(S.path){await S.db.doc(S.path+'/'+m.id).set(m);return}
+  if(S.useIdb)try{await idbDo('readwrite',s=>s.put(m));return}catch(e){}
+  if(!lsPut(m))throw err('save')}
+async function drop(id){S.memos=S.memos.filter(x=>x.id!==id);renderList();lsDrop(id);
+  if(S.path)await S.db.doc(S.path+'/'+id).delete();else if(S.useIdb)await idbDo('readwrite',s=>s.delete(id))}
 /* リセット: 全部まとめて消す・まとめて戻す */
-async function dropAll(){const xs=S.memos.slice();S.memos=[];renderList();
-  if(S.path){for(const m of xs)await S.db.doc(S.path+'/'+m.id).delete()}else if(S.idb)await idbDo('readwrite',s=>s.clear());else ls.set(P+'memos',[])}
+async function dropAll(){const xs=S.memos.slice();S.memos=[];renderList();raw.del(P+'memos');
+  if(S.path){for(const m of xs)await S.db.doc(S.path+'/'+m.id).delete()}else if(S.useIdb)await idbDo('readwrite',s=>s.clear())}
 async function putAll(xs){for(const m of xs)upsert(m);renderList();
-  if(S.path){for(const m of xs)await S.db.doc(S.path+'/'+m.id).set(m)}else if(S.idb)await idbDo('readwrite',s=>{let q;for(const m of xs)q=s.put(m);return q});else ls.set(P+'memos',S.memos)}
-function local(note){S.memos=ls.get(P+'memos',[]);$('store').textContent=note||'この端末だけに保存';sync()}
+  if(S.path){for(const m of xs)await S.db.doc(S.path+'/'+m.id).set(m)}else if(S.useIdb)await idbDo('readwrite',s=>{let q;for(const m of xs)q=s.put(m);return q});else for(const m of xs)lsPut(m)}
+function local(note){S.memos=lsMemos().sort((a,b)=>b.at-a.at);$('store').textContent=note||'この端末だけに保存';sync()}
 async function initSolo(){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
   $('hs').hidden=!(navigator.standalone===false);
-  try{S.idb=await idbOpen();S.memos=(await idbDo('readonly',s=>s.getAll())||[]).sort((a,b)=>b.at-a.at);$('store').textContent='この端末の中に保存';sync();
-    try{S.pend=(await idbDo('readonly',s=>s.getAll(),'rec'))||[]}catch(e){S.pend=[]}renderPend()}
-  catch(e){S.idb=null;local()}
+  try{S.memos=(await idbDo('readonly',s=>s.getAll())||[]).sort((a,b)=>b.at-a.at);S.useIdb=true}
+  catch(e){local('保存場所を開けませんでした。このアプリをほかの画面でも開いていたら閉じて、開き直してください');return}
+  $('store').textContent='この端末の中に保存';sync();
+  try{await moveLocal()}catch(e){}
+  try{const a=(await idbDo('readonly',s=>s.getAll(),'rec'))||[];S.pend=a.filter(x=>!S.pend.some(y=>y.id===x.id)).concat(S.pend)}catch(e){}
+  renderPend();recover(0).catch(()=>{});
 }
 async function initClaude(){
   const t=setTimeout(()=>{if(!S.path)local('この端末に保存中（接続待ち）')},10000);
@@ -320,38 +365,63 @@ async function initClaude(){
       S.memos=snap.docs.map(d=>{const v=d.data();return{...v,id:v.id||d.id}});
       $('store').textContent='あなた専用に保存（ほかの人には見えません）';
       sync();
+      if(!S.moved){S.moved=true;moveLocal().catch(()=>{S.moved=false})}
     },()=>{clearTimeout(t);$('store').textContent='保存先に接続できませんでした'});
   }catch(e){clearTimeout(t);local()}
 }
 
 /* ---- AI: Claude版は Claude、単体版は Gemini（日報アプリと同じキー・同じ頼み方） ---- */
 const gemVer=x=>{const m=x.match(/^gemini-([\d.]+)-flash(-lite)?$/);return m?m[1].split('.').map(Number):null};
-const F=(u,o)=>fetch(u,o).catch(e=>{throw e&&e.name==='AbortError'?e:err('network')});
+const isAbort=e=>!!e&&e.name==='AbortError',netErr=e=>isAbort(e)?e:err('network');
+const F=(u,o)=>fetch(u,o).catch(e=>{throw netErr(e)});
+const abortErr=()=>Object.assign(new Error('aborted'),{name:'AbortError'});
+const onAbort=(sig,rej)=>{if(!sig)return;if(sig.aborted)rej(abortErr());else sig.addEventListener('abort',()=>rej(abortErr()),{once:true})};
+const sleep=(ms,sig)=>new Promise((res,rej)=>{setTimeout(res,ms);onAbort(sig,rej)});
+const shown=sig=>new Promise((res,rej)=>{if(!document.hidden)return res();const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);res()}};document.addEventListener('visibilitychange',f);onAbort(sig,rej)});
+/* 答えは少しずつ受け取る（SSE）。Safari は約60秒なにも届かないと通信を切るので、長い音声の答えをまとめて待つと失敗していた */
+async function readSSE(r,onText){
+  const o={text:'',finish:'',er:null,block:false};let buf='';
+  const line=l=>{if(!l.startsWith('data:'))return;let j;try{j=JSON.parse(l.slice(5))}catch(e){return}
+    if(j.error){o.er=j.error;return}if((j.promptFeedback||{}).blockReason)o.block=true;
+    const c=(j.candidates||[])[0];if(!c)return;if(c.finishReason)o.finish=c.finishReason;
+    const t=((c.content||{}).parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');if(t){o.text+=t;if(onText)onText(o.text)}};
+  try{
+    if(r.body&&r.body.getReader){const rd=r.body.getReader(),td=new TextDecoder();
+      for(;;){const x=await rd.read();if(x.done)break;buf+=td.decode(x.value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){line(buf.slice(0,i));buf=buf.slice(i+1)}}
+      line(buf+td.decode())}
+    else (await r.text()).split('\n').forEach(line);
+  }catch(e){throw netErr(e)}
+  return o;
+}
 async function gem(parts,o){
   const key=o.key||aiKey();if(!key)throw err('no_key');
   const body=JSON.stringify({contents:[{role:'user',parts}],generationConfig:Object.assign({temperature:0.2,maxOutputTokens:o.max||8192},o.json?{responseMimeType:'application/json'}:{})});
-  const ask=m=>F(GEM+'models/'+m+':generateContent',{method:'POST',signal:o.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body});
+  /* 通信が切れたら1回だけやり直す。画面を閉じている間に切れたときは、戻ってからやり直す（iPhoneは戻った直後の通信も失敗しやすいので少し待つ） */
+  const ask=async m=>{for(let i=0;;i++)try{
+      const r=await F(GEM+'models/'+m+':streamGenerateContent?alt=sse',{method:'POST',signal:o.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body});
+      return{r,x:r.ok?await readSSE(r,o.onText):null}}
+    catch(e){if(e.code!=='network'||i||(navigator.onLine===false&&!document.hidden))throw e;await shown(o.signal);await sleep(1200,o.signal)}};
   const RETRY=[404,429,500,503],tried=new Set();let first=null,last=null,listed=false,blank=false;
   let q=(o.prefer||['gemini-flash-latest','gemini-flash-lite-latest']).slice();
-  while(tried.size<6){
+  while(tried.size<(o.tries||6)){
     if(!q.length){if(listed)break;listed=true;
       const L=await F(GEM+'models?pageSize=200',{signal:o.signal,headers:{'x-goog-api-key':key}});if(!L.ok)break;
       const j=await L.json(),names=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')).map(x=>x.name.replace(/^models\//,'')).filter(x=>gemVer(x));
       const cmp=(a,b)=>{const x=gemVer(a),y=gemVer(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(y[i]||0)-(x[i]||0);if(d)return d}return 0};
       q=names.filter(x=>!/lite$/.test(x)).sort(cmp).concat(names.filter(x=>/lite$/.test(x)).sort(cmp)).filter(x=>!tried.has(x));if(!q.length)break}
     const m=q.shift();if(tried.has(m))continue;tried.add(m);
-    const r=await ask(m);
-    if(r.ok){const j=await r.json(),c=(j.candidates||[])[0],t=c&&c.content&&(c.content.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('').trim();
-      if(t)return{text:t,finish:c.finishReason||''};
-      if(c&&c.finishReason==='SAFETY')throw err('refused');
+    const {r,x}=await ask(m);
+    if(x&&!x.er){const t=x.text.trim();if(t)return{text:t,finish:x.finish};
+      if(x.block||x.finish==='SAFETY')throw err('refused');
       blank=true;continue}
-    let j={};try{j=await r.json()}catch(e){}
-    const e={status:r.status,msg:((j.error||{}).message||'')+' '+((j.error||{}).status||'')};
-    if(!RETRY.includes(r.status)){last=e;break}
-    if(!first||first.status===404||(first.status===429&&r.status!==404))first=e;last=e}
+    let j={};if(x)j={error:x.er};else try{j=await r.json()}catch(e){}
+    if(Array.isArray(j))j=j[0]||{};
+    const e={status:x?(+x.er.code||500):r.status,msg:((j.error||{}).message||'')+' '+((j.error||{}).status||'')};
+    if(!RETRY.includes(e.status)){last=e;break}
+    if(!first||first.status===404||(first.status===429&&e.status!==404))first=e;last=e}
   if(!first&&!last&&blank)throw err('empty');
   const f=(last&&!RETRY.includes(last.status))?last:(first||last||{status:0,msg:'no model'});
-  const code=f.status===429?'rate_limited':(f.status===503||f.status===500)?'busy':((f.status===400&&/API.?KEY|api key/i.test(f.msg))||f.status===401||f.status===403)?'bad_key':(f.status===400&&/mime|unsupported|format|decod|audio|invalid argument/i.test(f.msg))?'bad_audio':(f.status===413||/too large|exceed/i.test(f.msg))?'too_large':f.status===0?'empty':'upstream';
+  const code=f.status===429?'rate_limited':(f.status===503||f.status===500)?'busy':((f.status===400&&/API.?KEY|api key/i.test(f.msg))||f.status===401||f.status===403)?'bad_key':(f.status===413||/too large|exceed/i.test(f.msg))?'too_large':(o.audio&&f.status===400&&/mime|unsupported|format|decod|audio|invalid argument/i.test(f.msg))?'bad_audio':f.status===0?'empty':'upstream';
   throw Object.assign(err(code,f.msg),{status:f.status});
 }
 function prompt(text){return `あなたはボイスメモを整理するアシスタントです。下の「メモ」は音声入力や文字起こしで、聞き間違い・言い直し・「えーと」などが混ざっています。意味をくみ取り、明らかな誤変換は直して、日本語でまとめてください。
@@ -368,11 +438,11 @@ function parse(t){const m=String(t).match(/\{[\s\S]*\}/);return JSON.parse(m?m[0
 function norm(v){
   if(typeof v==='string')v=parse(v);
   if(!v||typeof v!=='object'||Array.isArray(v))throw new SyntaxError('not object');
-  const a=x=>Array.isArray(x)?x:[];
-  return{title:String(v.title||'無題のメモ').slice(0,40),oneLine:String(v.oneLine||''),points:a(v.points).map(String),todos:a(v.todos).map(t=>typeof t==='string'?t:String(t?.task||t?.text||'')).filter(Boolean),facts:a(v.facts).filter(f=>f&&f.value).map(f=>({label:String(f.label||''),value:String(f.value)})),tags:a(v.tags).map(String).slice(0,3)};
+  const a=x=>Array.isArray(x)?x:[],str=x=>x&&typeof x==='object'?String(x.text||x.task||x.point||x.value||''):x==null?'':String(x);
+  return{title:String(v.title||'無題のメモ').slice(0,40),oneLine:String(v.oneLine||''),points:a(v.points).map(str).filter(Boolean),todos:a(v.todos).map(str).filter(Boolean),facts:a(v.facts).filter(f=>f&&f.value!=null&&f.value!=='').map(f=>({label:String(f.label||''),value:String(f.value)})),tags:a(v.tags).map(str).filter(Boolean).slice(0,3)};
 }
 async function summarize(text,signal){
-  if(SOLO){const r=await gem([{text:prompt(text)}],{signal,max:4096,json:true,prefer:['gemini-flash-lite-latest','gemini-flash-latest']});return norm(r.text)}
+  if(SOLO){const r=await gem([{text:prompt(text)}],{signal,max:16384,json:true,prefer:['gemini-flash-lite-latest','gemini-flash-latest']});return norm(r.text)}
   const r=await S.sample(prompt(text),{signal,modelTier:'default'});return norm(r.text);
 }
 
@@ -413,21 +483,23 @@ async function toWav(file,sec){
 }
 async function upload(blob,mime,signal){
   const key=aiKey();
-  const s=await fetch(UP,{method:'POST',signal,headers:{'x-goog-api-key':key,'X-Goog-Upload-Protocol':'resumable','X-Goog-Upload-Command':'start','X-Goog-Upload-Header-Content-Length':String(blob.size),'X-Goog-Upload-Header-Content-Type':mime,'Content-Type':'application/json'},body:JSON.stringify({file:{display_name:'voice-memo'}})}).catch(e=>{if(e.name==='AbortError')throw e;return null});
+  const s=await fetch(UP,{method:'POST',signal,headers:{'x-goog-api-key':key,'X-Goog-Upload-Protocol':'resumable','X-Goog-Upload-Command':'start','X-Goog-Upload-Header-Content-Length':String(blob.size),'X-Goog-Upload-Header-Content-Type':mime,'Content-Type':'application/json'},body:JSON.stringify({file:{display_name:'voice-memo'}})}).catch(e=>{if(isAbort(e))throw e;return null});
   const url=s&&s.ok&&s.headers.get('x-goog-upload-url');if(!url)throw err('upload');
   const u=await F(url,{method:'POST',signal,headers:{'X-Goog-Upload-Offset':'0','X-Goog-Upload-Command':'upload, finalize'},body:blob});
   if(!u.ok)throw err('upload');
   let f=((await u.json())||{}).file||{};
-  for(let i=0;f.state==='PROCESSING'&&i<90;i++){await new Promise(r=>setTimeout(r,2000));const g=await fetch(GEM+f.name,{signal,headers:{'x-goog-api-key':key}});if(g.ok)f=await g.json()}
+  for(let i=0;f.state==='PROCESSING'&&i<90;i++){await sleep(2000,signal);const g=await F(GEM+f.name,{signal,headers:{'x-goog-api-key':key}});if(g.ok)f=await g.json()}
   if(!f.uri||f.state==='FAILED')throw err('upload');
   return f;
 }
 async function sendAudio(blob,mime,signal,step){
   let part,up=null;
-  if(blob.size<=INLINE_MAX){step('音声を送っています…');part={inline_data:{mime_type:mime,data:await b64(blob)}}}
-  else{step('音声を送っています（大きいので時間がかかります）…');up=await upload(blob,mime,signal);part={file_data:{mime_type:mime,file_uri:up.uri}}}
+  if(blob.size>INLINE_MAX){step('音声を送っています（大きいので時間がかかります）…');
+    try{up=await upload(blob,mime,signal)}catch(e){if(isAbort(e)||blob.size>45*1048576)throw e} /* 置き場に送れないときは、そのまま送ってみる */
+    if(up)part={file_data:{mime_type:mime,file_uri:up.uri}}}
+  if(!part){step('音声を送っています…');part={inline_data:{mime_type:mime,data:await b64(blob)}}}
   step('文字起こししています…（長い音声ほど時間がかかります）');
-  try{return await gem([{text:TPROMPT},part],{signal,max:32768,prefer:['gemini-flash-latest','gemini-flash-lite-latest']})}
+  try{return await gem([{text:TPROMPT},part],{signal,audio:true,max:65535,tries:blob.size>3*1048576?3:4,onText:t=>step('文字起こししています…（'+t.length.toLocaleString('ja-JP')+'字）'),prefer:['gemini-flash-latest','gemini-flash-lite-latest']})}
   finally{if(up)fetch(GEM+up.name,{method:'DELETE',headers:{'x-goog-api-key':aiKey()}}).catch(()=>{})}
 }
 async function transcribe(file,signal,step,dp){
@@ -444,24 +516,30 @@ function errText(e){
     busy:'いまGeminiが混み合っています。少し時間をおいて、もう一度押してください。',offline:'電波がないので送れません。',
     network:S.hid?'画面を閉じたか、ほかのアプリに切りかえたため止まりました。終わるまでこの画面を開いたままにして、もう一度やってください。':'通信できませんでした。電波の良いところで、もう一度やってください。',
     empty:'AIから答えが返ってきませんでした。もう一度押してください。',not_granted:'AIの利用が許可されていません。',
-    upload:'この大きさの音声は送れませんでした。ボイスメモで短く分けてから取り込んでください。',too_large:'音声が大きすぎました。ボイスメモで短く分けてから取り込んでください。',
-    too_long:'長すぎてこの端末で変換できませんでした。ボイスメモで20分以内に分けてください。',decode:'この音声ファイルは読めませんでした。ボイスメモから「"ファイル"に保存」したファイルを選んでください。',
+    upload:'大きい音声を送れませんでした。電波の良いところでやり直すか、短く分けてください。',too_large:'音声が大きすぎました。短く分けてください。',
+    too_long:'長すぎてこの端末で変換できませんでした。20分以内に分けてください。',decode:'この音声ファイルは読めませんでした。ボイスメモから「"ファイル"に保存」したファイルを選んでください。',
     bad_audio:'この形式の音声は読めませんでした。ボイスメモから「"ファイル"に保存」したファイルを選んでください。',refused:'内容の都合で、AIが答えませんでした。'}[c])
     ||(e instanceof SyntaxError?'うまくまとめられませんでした。もう一度押してください。':'うまくいきませんでした（'+String((e&&(e.status?'HTTP '+e.status+' ':'')+(e.message||e.code))||'エラー').trim().slice(0,120)+'）');
 }
 
 /* ---- 操作 ---- */
 const newId=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-async function wake(on){try{if(on){if(navigator.wakeLock&&!S.wl)S.wl=await navigator.wakeLock.request('screen')}else if(S.wl){const w=S.wl;S.wl=null;await w.release()}}catch(e){S.wl=null}}
-function begin(){S.busy=true;S.hid=false;S.ac=new AbortController();setGo();wake(true)}
-function end(){S.busy=false;S.ac=null;setGo();$('acard').hidden=true;txt.readOnly=false;if(!R.mr)wake(false)}
+async function wake(on){
+  S.ww=on;if(!on){const w=S.wl;S.wl=null;if(w)w.release().catch(()=>{});return}
+  if(!navigator.wakeLock||S.wl||S.wp)return;S.wp=true;
+  try{const w=await navigator.wakeLock.request('screen');if(S.ww&&!document.hidden)S.wl=w;else w.release().catch(()=>{})}catch(e){}finally{S.wp=false}
+}
+function begin(){S.busy=true;S.hid=document.hidden;S.ac=new AbortController();setGo();wake(true)}
+function end(){S.busy=false;S.ac=null;S.doing='';$('acard').hidden=true;txt.readOnly=false;renderPend();if(!R.mr)wake(false);const f=S.after;S.after=null;if(f)runUndo(f)}
+/* 終わったら結果へ（スマホは要約が下にあるため） */
+function finish(t,ms){msg(t);if(innerWidth<900&&!document.hidden)goTo($('out'));toast(t,null,ms)}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(S.busy)S.hid=true;if(R.mr&&R.mr.state!=='inactive')recStop('hidden');S.wl=null;return}
   if(S.busy||R.mr)wake(true);
   if(SOLO){kline();if(document.activeElement!==$('key'))$('key').value=aiKey()}
 });
 function ready(){
-  if(SOLO){if(!aiKey()){msg('Geminiのキーが入っていません。いちばん下の設定で入れてください。');$('set').scrollIntoView({behavior:'smooth'});return false}return true}
+  if(SOLO){if(!aiKey()){msg('Geminiのキーが入っていません。いちばん下の設定で入れてください。');goTo($('set'));return false}return true}
   if(S.sample===undefined){msg('準備中です。数秒待ってからもう一度押してください。');return false}
   if(!S.sample){msg('AI要約は、Claudeにサインインしてこのページを開いたときに使えます。');return false}
   return true;
@@ -469,63 +547,68 @@ function ready(){
 
 go.addEventListener('click',async()=>{
   if(S.busy){if(S.ac)S.ac.abort();return}
-  const text=txt.value.trim();
-  if(!text){msg('先にメモを入力するか、音声を取り込んでください。');txt.focus();return}
+  S.top=false;const text=txt.value.trim();
+  if(!text){say('先にメモを入力するか、音声を取り込んでください。');return}
   if(!ready())return;
-  begin();msg('要約しています…');
+  const tid=S.cur; /* 途中で表示が変わっても、別のメモに書きこまない */
+  begin();say('要約しています…');
   try{
     const sum=await summarize(text,S.ac.signal);
-    const old=S.memos.find(x=>x.id===S.cur);
-    const m=Object.assign({},old||{},{id:old?old.id:newId(),at:old?old.at:Date.now(),text,sum,len:S.len,done:[]});
-    S.cur=m.id;show(m);count();msg('要約しました。保存しています…');
-    try{await save(m);msg('要約して保存しました。')}catch(e){msg('要約しましたが、保存できませんでした。')}
-  }catch(e){msg(errText(e))}
+    const old=tid&&S.memos.find(x=>x.id===tid),was=old?(old.done||[]).map(i=>old.sum.todos[i]):[];
+    const m=Object.assign({},old||{},{id:old?old.id:newId(),at:old?old.at:Date.now(),text,sum,len:S.len,done:sum.todos.map((t,i)=>was.includes(t)?i:-1).filter(i=>i>=0)});
+    S.cur=m.id;let bad=false;try{await save(m)}catch(e){bad=true}
+    show(m);count();finish(bad?'要約しましたが、保存できませんでした。':'要約して保存しました。',bad?10000:0);
+    if(old&&!bad&&(old.text||'').trim()!==text)toast('前のメモ「'+old.sum.title+'」を書きかえました',async()=>{const n=Object.assign({},m,{id:newId(),at:Date.now()});await save(old);await save(n);S.cur=n.id;setGo();show(n);toast('前のメモを戻し、今の内容は別のメモにしました')},10000,true);
+  }catch(e){say(errText(e))}
   finally{end()}
 });
+$('astop').addEventListener('click',()=>{if(S.ac)S.ac.abort()});
 
 $('audio').addEventListener('click',()=>{
-  if(S.busy||R.mr)return;
-  if(!SOLO){const g=$('guide');g.open=true;g.scrollIntoView({behavior:'smooth',block:'start'});msg('このClaude版では録音や音声ファイルの読み込みができません。下の方法を使ってください。');return}
-  if(!aiKey()){msg('音声の取り込みには、Geminiのキー（無料）が要ります。いちばん下の設定で入れてください。');$('set').scrollIntoView({behavior:'smooth'});return}
+  if(S.busy||R.mr||R.go)return;S.top=true;
+  if(!SOLO){const g=$('guide');g.open=true;goTo(g);msg('このClaude版では録音や音声ファイルの読み込みができません。下の方法を使ってください。');return}
+  if(!aiKey()){msg('音声の取り込みには、Geminiのキー（無料）が要ります。いちばん下の設定で入れてください。');goTo($('set'));return}
   $('afile').click();
 });
 /* 音声（取り込んだファイル・録音）を文字にして要約し、保存する。o:{name,dur,pend（まだ文字にしていない録音のid）,rec} */
 async function processAudio(blob,o){
-  const prev={text:txt.value,cur:S.cur},unsaved=prev.text.trim()&&!S.memos.some(m=>m.id===S.cur&&m.text===prev.text.trim());
-  const back=()=>{if(unsaved)toast('前の入力（保存していない文）を、音声の文字起こしに置きかえました',()=>{txt.value=prev.text;S.cur=prev.cur;count();setGo();show(S.memos.find(x=>x.id===S.cur)||SAMPLE);msg('前の入力に戻しました。')},10000)};
-  const keep=o.pend?' 録音は残してあります。「文字にする」でやり直せます。':'';
-  begin();txt.readOnly=true;
+  const prev={text:txt.value,cur:S.cur},unsaved=unsavedNow();
+  const back=()=>{if(unsaved)toast('前の入力（保存していない文）を、音声の文字起こしに置きかえました',()=>{putBack(prev);msg('前の入力に戻しました。')},10000,true)};
+  const kp=o.pend&&S.pend.find(x=>x.id===o.pend),keep=!o.pend?'':kp&&kp.mem?' 録音は、この画面を開いている間だけ残っています。':' 録音は残してあります。「文字にする」でやり直せます。';
+  playStop();S.top=true;S.doing=o.pend||'file';begin();renderPend();txt.readOnly=true;
   $('aname').textContent=o.name;$('ainfo').textContent=mb(blob.size);$('acard').hidden=false;
   const step=t=>msg(t);
   const dp=(o.dur?Promise.resolve(o.dur):audDur(blob)).then(d=>{if(d&&S.busy)$('ainfo').textContent=dur(d)+' ・ '+mb(blob.size);return d},()=>0);
   try{
     let t='',cut=false;
-    try{const r=await transcribe(blob,S.ac.signal,step,dp);t=r.text.trim();cut=r.finish==='MAX_TOKENS'}
-    catch(e){msg(errText(e)+keep);return}
-    if(!t||/^[（(]?声が入っていません[）)]?。?$/.test(t)){msg('声が聞き取れませんでした。'+keep);return}
+    try{const r=await transcribe(blob,S.ac.signal,step,dp);t=r.text.trim();cut=r.finish!=='STOP'}
+    catch(e){say(errText(e)+keep);return}
+    if(!t||/^[（(]?声が入っていません[）)]?。?$/.test(t)){say('声が聞き取れませんでした。'+keep);return}
     S.cur=null;txt.value=t;count();setGo();
-    if(o.pend)recDel(o.pend).catch(()=>{});
+    if(o.pend&&!cut)recDel(o.pend).catch(()=>{}); /* 途中までしか文字にできなかった録音は消さない */
     let sum;
     try{step('要約しています…');sum=await summarize(t,S.ac.signal)}
-    catch(e){msg('文字起こしはできました（上の欄）。要約は「要約する」でやり直してください。'+(e&&e.name==='AbortError'?'':' '+errText(e)));back();return}
+    catch(e){say('文字起こしはできました（下の欄）。要約は「要約する」でやり直してください。'+(isAbort(e)?'':' '+errText(e)));back();return}
     const d=await dp;
     const m={id:newId(),at:Date.now(),text:t,sum,len:S.len,done:[],src:{name:o.name,dur:Math.round(d),rec:!!o.rec}};
-    S.cur=m.id;show(m);count();
-    try{await save(m);msg(cut?'要約して保存しました。音声が長いため、文字起こしは途中までです。':(o.rec?'録音':'音声')+'を文字にして要約し、保存しました。')}catch(e){msg('要約しましたが、保存できませんでした。')}
-    back();
+    S.cur=m.id;let bad=false;try{await save(m)}catch(e){bad=true}
+    show(m);count();
+    finish(bad?'要約しましたが、保存できませんでした。':cut?'要約して保存しました。音声が長いため、文字起こしは途中までです。'+(o.pend?'録音は残してあります。':'短く分けて取り込むと、全部文字にできます。'):(o.rec?'録音':'音声')+'を文字にして要約し、保存しました。',bad||cut?10000:0);
+    if(!cut&&!bad)back();
   }finally{end()}
 }
 $('afile').addEventListener('change',async e=>{
   const inp=e.target,f=inp.files[0];
-  if(!f||S.busy||R.mr){inp.value='';return}
-  if(!isAudio(f)){inp.value='';msg('音声のファイルを選んでください（ボイスメモの m4a など）。');return}
+  if(!f||S.busy||R.mr||R.go){inp.value='';return}
+  S.top=true;
+  if(!isAudio(f)){inp.value='';say('音声のファイルを選んでください（ボイスメモの m4a など）。');return}
   try{await processAudio(f,{name:f.name})}finally{inp.value=''}
 });
 
 /* ---- 録音（単体版）：iPhoneのSafariは m4a（AAC）、Chrome などは webm で録る。止めたらまず端末に残し、文字にできたら消す ---- */
 const mmss=ms=>{const x=Math.floor(ms/1000);return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
 const recMs=()=>R.acc+(R.pz?0:Date.now()-R.t0);
-function recUI(on){$('recp').hidden=!on;$('recp').classList.toggle('pz',R.pz);$('rstat').textContent=R.pz?'一時停止中':'録音中';$('rpause').textContent=R.pz?'再開':'一時停止';setGo()}
+function recUI(on){$('recp').hidden=!on;$('recp').classList.toggle('pz',R.pz);$('rstat').textContent=R.pz?'一時停止中':R.mut?'音が入っていません':'録音中';$('rpause').textContent=R.pz?'再開':'一時停止';setGo()}
 function mkAC(){try{const A=window.AudioContext||window.webkitAudioContext;return A?new A():null}catch(e){return null}}
 function meter(ac,st){
   if(!ac)return;R.ac=ac;
@@ -535,25 +618,50 @@ function meter(ac,st){
 }
 function meterOff(){cancelAnimationFrame(R.raf);$('rlvl').style.width='0';try{if(R.ac)R.ac.close()}catch(e){}R.ac=null}
 $('rec').addEventListener('click',async()=>{
-  if(S.busy||R.mr)return;
+  if(S.busy||R.mr||R.go)return; /* 許可を待つ間に2回押しても、マイクは1つだけ */
+  R.go=true;S.top=true;playStop();setGo();
+  try{await recStart()}finally{R.go=false;setGo()}
+});
+async function recStart(){
   const md=navigator.mediaDevices;
-  if(!md||!md.getUserMedia||!window.MediaRecorder){msg('このブラウザでは録音できません。ボイスメモで録音して「ボイスメモから取り込む」を使ってください。');return}
+  if(!md||!md.getUserMedia||!window.MediaRecorder){say('このブラウザでは録音できません。ボイスメモで録音して「ボイスメモから取り込む」を使ってください。');return}
   const ac=mkAC();let st;
   try{st=await md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
-  catch(e){try{if(ac)ac.close()}catch(_){}msg(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'マイクが許可されていません。もう一度押して「許可」を選んでください。iPhoneの設定で、Safariのマイクが「拒否」になっていないかも確かめてください。':'マイクを使えませんでした。電話中や、ほかのアプリがマイクを使っていないか確かめてください。');return}
+  catch(e){try{if(ac)ac.close()}catch(_){}say(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'マイクが許可されていません。もう一度押して「許可」を選んでください。iPhoneの設定で、Safariのマイクが「拒否」になっていないかも確かめてください。':'マイクを使えませんでした。電話中や、ほかのアプリがマイクを使っていないか確かめてください。');return}
   const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
   let mr=null;
   try{mr=new MediaRecorder(st,Object.assign({audioBitsPerSecond:48000},mime?{mimeType:mime}:{}))}catch(e){try{mr=new MediaRecorder(st)}catch(_){}}
+  if(mr){mr.ondataavailable=e=>{if(e.data&&e.data.size&&R.mr===mr){R.chunks.push(e.data);partSave()}};mr.onstop=()=>{if(R.mr===mr)recDone()};mr.onerror=()=>recStop('error')}
   if(mr)try{mr.start(1000)}catch(e){mr=null}
-  if(!mr){st.getTracks().forEach(t=>t.stop());try{if(ac)ac.close()}catch(_){}msg('録音を始められませんでした。');return}
-  Object.assign(R,{mr,st,chunks:[],t0:Date.now(),acc:0,pz:false,why:'',mime:mr.mimeType||mime||'audio/mp4'});
-  mr.ondataavailable=e=>{if(e.data&&e.data.size)R.chunks.push(e.data)};
-  mr.onstop=recDone;mr.onerror=()=>recStop('error');
-  st.getAudioTracks().forEach(t=>{t.onended=()=>recStop('ended')});
+  if(!mr){st.getTracks().forEach(t=>t.stop());try{if(ac)ac.close()}catch(_){}say('録音を始められませんでした。');return}
+  Object.assign(R,{mr,st,chunks:[],id:newId(),at:Date.now(),pi:0,pn:0,pq:Promise.resolve(),mut:false,t0:Date.now(),acc:0,pz:false,why:'',mime:mr.mimeType||mime||'audio/mp4'});
+  st.getAudioTracks().forEach(t=>{t.onended=()=>recStop('ended');t.onmute=()=>{R.mut=true;if(R.mr)recUI(true)};t.onunmute=()=>{R.mut=false;if(R.mr)recUI(true)}});
   $('rtime').textContent='0:00';
   R.tick=setInterval(()=>{const ms=recMs();$('rtime').textContent=mmss(ms);if(ms>=MAXREC)recStop('max')},250);
-  meter(ac,st);wake(true);recUI(true);msg('録音しています。');
-});
+  meter(ac,st);wake(true);recUI(true);msg('');
+}
+/* 録音中の分を約5秒ごとに端末へ書いておく。アプリが落ちても、そこまでは残る */
+const partRange=id=>IDBKeyRange.bound(id+':',id+':\uffff'),partDel=id=>idbDo('readwrite',s=>s.delete(partRange(id)),'part');
+function partSave(){
+  if(!S.useIdb||R.chunks.length-R.pi<5)return;
+  const b=new Blob(R.chunks.slice(R.pi)),x={k:R.id+':'+String(R.pn++).padStart(5,'0'),id:R.id,at:R.at,ts:Date.now(),ms:recMs(),mime:(R.mime||'audio/mp4').split(';')[0]};R.pi=R.chunks.length;
+  R.pq=R.pq.then(async()=>{x.buf=await b.arrayBuffer();await idbDo('readwrite',s=>s.put(x),'part')}).catch(()=>{});
+}
+/* 開いたとき：途中で落ちた録音を「まだ文字にしていない録音」に戻す */
+async function recover(n){
+  const g={};let got=0,later=false;
+  for(const x of (await idbDo('readonly',s=>s.getAll(),'part'))||[])(g[x.id]=g[x.id]||[]).push(x);
+  for(const id of Object.keys(g)){
+    if(R.mr&&R.id===id)continue;
+    const a=g[id].sort((x,y)=>x.k<y.k?-1:1),z=a[a.length-1];
+    if(Date.now()-z.ts<12000){later=true;continue} /* ほかの画面で録音中かもしれない */
+    if(S.pend.some(x=>x.id===id)||!/:00000$/.test(a[0].k)){await partDel(id);continue}
+    const p={id,at:z.at,dur:Math.max(1,Math.round(z.ms/1000)),mime:z.mime,name:'録音 '+fmt(z.at),buf:await new Blob(a.map(x=>x.buf)).arrayBuffer()};
+    if(await recPut(p)){await partDel(id);got++}
+  }
+  if(got&&!S.busy&&!R.mr){S.top=true;msg('前の録音が途中で止まっていました。止まる前までの分を残してあります。「文字にする」を押してください。')}
+  if(later&&n<3)setTimeout(()=>recover(n+1).catch(()=>{}),13000);
+}
 function recStop(why){
   if(!R.mr||R.mr.state==='inactive')return;
   R.why=R.why||why;if(!R.pz){R.acc+=Date.now()-R.t0;R.pz=true}
@@ -561,47 +669,51 @@ function recStop(why){
 }
 $('rpause').addEventListener('click',()=>{
   if(!R.mr)return;
-  if(R.pz){try{R.mr.resume()}catch(e){}R.t0=Date.now();R.pz=false}
-  else{try{R.mr.pause()}catch(e){}R.acc+=Date.now()-R.t0;R.pz=true}
+  if(R.pz){try{R.mr.resume()}catch(e){}if(R.mr.state!=='recording'){msg('再開できませんでした。「止めて文字にする」を押してください。');return}R.t0=Date.now();R.pz=false}
+  else{try{R.mr.pause()}catch(e){}if(R.mr.state!=='paused'){msg('一時停止できませんでした。録音は続いています。');return}R.acc+=Date.now()-R.t0;R.pz=true}
   recUI(true);
 });
 $('rstop').addEventListener('click',()=>recStop('stop'));
 $('rcancel').addEventListener('click',()=>{if(R.mr){R.why='cancel';recStop('cancel')}});
 async function recDone(){
   if(!R.st&&!R.mr)return;
-  const ms=R.pz?R.acc:R.acc+Date.now()-R.t0,chunks=R.chunks,mime=(R.mime||'audio/mp4').split(';')[0],why=R.why;
-  clearInterval(R.tick);meterOff();try{R.st.getTracks().forEach(t=>t.stop())}catch(e){}
-  Object.assign(R,{mr:null,st:null,chunks:[],why:'',pz:false});
-  recUI(false);$('recp').hidden=true;if(!S.busy)wake(false);
-  if(why==='cancel'){msg('録音を取り消しました。');return}
-  const blob=new Blob(chunks,{type:mime});
-  if(!blob.size){msg('録音できませんでした（音が入っていません）。');return}
-  const at=Date.now(),p={id:newId(),at,dur:Math.max(1,Math.round(ms/1000)),mime,name:'録音 '+fmt(at)};
+  const ms=R.pz?R.acc:R.acc+Date.now()-R.t0,{chunks,id,at,pq}=R,mime=(R.mime||'audio/mp4').split(';')[0],why=R.why||'ended';
+  clearInterval(R.tick);meterOff();try{R.st.getTracks().forEach(t=>{t.onended=t.onmute=t.onunmute=null;t.stop()})}catch(e){}
+  Object.assign(R,{mr:null,st:null,chunks:[],why:'',pz:false,mut:false});
+  recUI(false);if(!S.busy)wake(false);S.top=true;
+  const clean=()=>pq.then(()=>S.useIdb&&partDel(id)).catch(()=>{}),blob=new Blob(chunks,{type:mime});
+  if(!blob.size){clean();say(why==='cancel'?'録音を取り消しました。':'録音できませんでした（音が入っていません）。');return}
+  const p={id,at,dur:Math.max(1,Math.round(ms/1000)),mime,name:'録音 '+fmt(at),blob};
   try{p.buf=await blob.arrayBuffer()}catch(e){}
-  await recPut(p).catch(()=>{});
-  const why2={hidden:'画面を閉じたので、そこで録音を止めました。',max:'60分になったので録音を止めました。',ended:'マイクが止まったので、そこで録音を止めました。',error:'録音中に問題が起きたので止めました。'}[why];
-  if(S.busy){msg((why2||'')+'録音は残してあります。今の処理が終わったら「文字にする」を押してください。');return}
-  if(SOLO&&!aiKey()){msg((why2||'')+'録音は残してあります。Geminiのキーを入れてから「文字にする」を押してください。');return}
-  if(why2)msg(why2);
-  await processAudio(blob,{name:p.name,dur:p.dur,pend:p.id,rec:true});
+  if(why==='cancel'){clean();msg('録音を取り消しました。');toast('録音（'+dur(p.dur)+'）を取り消しました',()=>recPut(p),10000);return}
+  if(await recPut(p))clean();
+  const why2={hidden:'画面を閉じたので、そこで録音を止めました。',max:'60分になったので録音を止めました。',ended:'マイクが止まったので、そこで録音を止めました。',error:'録音中に問題が起きたので止めました。'}[why]||'',left=p.mem?'録音は、この画面を開いている間だけ残っています（端末に保存できませんでした）。':'録音は残してあります。';
+  if(document.hidden){msg(why2+left);await shown();await sleep(1200);if(!S.pend.some(x=>x.id===id))return}
+  if(S.busy||R.mr||R.go){msg(why2+left+'あとで「文字にする」を押してください。');return}
+  if(SOLO&&!aiKey()){say(why2+left+'Geminiのキーをいちばん下の設定で入れてから「文字にする」を押してください。');return}
+  await processAudio(blob,{name:p.name,dur:p.dur,pend:id,rec:true});
 }
-/* まだ文字にしていない録音 */
-async function recPut(p){S.pend=S.pend.filter(x=>x.id!==p.id).concat([p]);renderPend();if(S.idb&&p.buf)await idbDo('readwrite',s=>s.put(p),'rec')}
-async function recDel(id){if(S.play&&S.play.id===id)playStop();S.pend=S.pend.filter(x=>x.id!==id);renderPend();if(S.idb)await idbDo('readwrite',s=>s.delete(id),'rec')}
+/* まだ文字にしていない録音。端末に保存できたら true（できなければ p.mem：この画面を開いている間だけ） */
+async function recPut(p){
+  S.pend=S.pend.filter(x=>x.id!==p.id).concat([p]);renderPend();p.mem=true;
+  if(S.useIdb&&p.buf)try{const q=Object.assign({},p);delete q.blob;delete q.mem;await idbDo('readwrite',s=>s.put(q),'rec');p.mem=false}catch(e){}
+  return !p.mem;
+}
+async function recDel(id){if(S.play&&S.play.id===id)playStop();S.pend=S.pend.filter(x=>x.id!==id);renderPend();if(S.useIdb){await idbDo('readwrite',s=>s.delete(id),'rec');await partDel(id)}}
 function renderPend(){
-  $('pend').hidden=!S.pend.length;
-  $('plist').innerHTML=S.pend.slice().sort((a,b)=>b.at-a.at).map(p=>`<li data-id="${esc(p.id)}"><span>${esc(fmt(p.at))} ・ ${esc(dur(p.dur))}</span><button type="button" data-act="tx">文字にする</button><button type="button" data-act="play">${S.play&&S.play.id===p.id?'止める':'聞く'}</button><button type="button" data-act="del">削除</button></li>`).join('');
+  const xs=S.pend.filter(p=>p.id!==S.doing);$('pend').hidden=!xs.length;
+  $('plist').innerHTML=xs.sort((a,b)=>b.at-a.at).map(p=>`<li data-id="${esc(p.id)}"><span>${esc(fmt(p.at))} ・ ${esc(dur(p.dur))}</span><button type="button" data-act="tx">文字にする</button><button type="button" data-act="play">${S.play&&S.play.id===p.id?'止める':'聞く'}</button><button type="button" data-act="del">削除</button></li>`).join('');setGo();
 }
 const pblob=p=>p.blob||new Blob([p.buf],{type:p.mime});
 function playStop(){if(!S.play)return;try{S.play.a.pause();URL.revokeObjectURL(S.play.u)}catch(e){}S.play=null;renderPend()}
 $('plist').addEventListener('click',e=>{
   const b=e.target.closest('button'),li=e.target.closest('li');if(!b||!li)return;
   const p=S.pend.find(x=>x.id===li.dataset.id);if(!p)return;
-  const act=b.dataset.act;
-  if(act==='tx'){if(S.busy||R.mr)return;if(SOLO&&!aiKey()){msg('Geminiのキーが入っていません。いちばん下の設定で入れてください。');return}playStop();processAudio(pblob(p),{name:p.name,dur:p.dur,pend:p.id,rec:true});return}
+  const act=b.dataset.act;S.top=true;
+  if(act==='tx'){if(S.busy||R.mr||R.go)return;if(SOLO&&!aiKey()){say('Geminiのキーが入っていません。いちばん下の設定で入れてください。');return}playStop();processAudio(pblob(p),{name:p.name,dur:p.dur,pend:p.id,rec:true});return}
   if(act==='play'){if(S.play&&S.play.id===p.id){playStop();return}playStop();
     const u=URL.createObjectURL(pblob(p)),a=new Audio(u);S.play={id:p.id,a,u};a.onended=playStop;
-    a.play().then(renderPend,()=>{playStop();msg('再生できませんでした。')});return}
+    renderPend();a.play().catch(()=>{if(S.play&&S.play.a===a){playStop();say('再生できませんでした。')}});return}
   if(act==='del'){recDel(p.id).catch(()=>{});toast('録音を削除しました',()=>recPut(p))}
 });
 
@@ -620,43 +732,50 @@ function plain(m,all){
   if(all&&m.text)L.push('','【本文】',m.text);
   return L.join('\n');
 }
-async function copy(t){
-  try{await navigator.clipboard.writeText(t);msg('コピーしました。')}
+async function copy(t,b){
+  let ok=true;
+  try{await navigator.clipboard.writeText(t)}
   catch(e){
     const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();
-    let ok=false;try{ok=document.execCommand('copy')}catch(_){}
-    a.remove();msg(ok?'コピーしました。':'コピーできませんでした。');
+    ok=false;try{ok=document.execCommand('copy')}catch(_){}
+    a.remove();
   }
+  b.dataset.l=b.dataset.l||b.textContent;b.textContent=ok?'コピーしました':'コピーできません';clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=b.dataset.l},2000);
 }
-$('copy').addEventListener('click',()=>{if(S.shown)copy(plain(S.shown,false))});
-$('copyAll').addEventListener('click',()=>{if(S.shown)copy(plain(S.shown,true))});
-$('copyTx').addEventListener('click',()=>{if(S.shown&&S.shown.text)copy(S.shown.text)});
+$('copy').addEventListener('click',e=>{if(S.shown)copy(plain(S.shown,false),e.currentTarget)});
+$('copyAll').addEventListener('click',e=>{if(S.shown)copy(plain(S.shown,true),e.currentTarget)});
+$('copyTx').addEventListener('click',e=>{if(S.shown&&S.shown.text)copy(S.shown.text,e.currentTarget)});
+$('tolist').addEventListener('click',()=>goTo($('h-h')));
 
 $('list').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.del){
     const m=S.memos.find(x=>x.id===b.dataset.del);if(!m)return;
-    drop(m.id).catch(()=>msg('削除できませんでした。'));
+    if(S.busy&&S.cur===m.id){toast('いま要約しています。終わってから消してください');return}
+    drop(m.id).catch(()=>toast('削除できませんでした。'));
     if(S.cur===m.id){S.cur=null;setGo()}
     if(S.shown&&S.shown.id===m.id)show(SAMPLE);
     toast('「'+(m.sum?.title||'メモ')+'」を削除しました',()=>save(m));
     return;
   }
-  if(S.busy)return;
+  if(S.busy){toast('いまの処理が終わってから開いてください');return}
   const m=S.memos.find(x=>x.id===b.dataset.id);if(!m)return;
+  const prev={text:txt.value,cur:S.cur},lose=unsavedNow();
   S.cur=m.id;txt.value=m.text||'';count();setGo();show(m);msg('');
-  if(innerWidth<900)$('out').scrollIntoView({behavior:'smooth',block:'start'});
+  if(innerWidth<900)goTo($('out'));
+  if(lose)toast('書きかけの文を閉じて、このメモを開きました',()=>putBack(prev),10000,true);
 });
+const runUndo=f=>Promise.resolve().then(f).catch(()=>toast('元に戻せませんでした。'));
 $('undo').addEventListener('click',()=>{
-  const f=S.undo;S.undo=null;$('toast').hidden=true;
-  if(f)Promise.resolve().then(f).catch(()=>msg('元に戻せませんでした。'));
+  const f=S.undo;S.undo=null;$('toast').hidden=true;if(!f)return;
+  if(S.late&&S.busy){S.after=f;toast('いまの処理が終わったら、元に戻します');return}
+  runUndo(f);
 });
 $('new').addEventListener('click',()=>{
-  if(S.busy)return;
-  const prev={text:txt.value,cur:S.cur};
-  const t=txt.value.trim(),unsaved=t&&!S.memos.some(m=>m.id===S.cur&&m.text===t);
-  S.cur=null;txt.value='';count();setGo();show(SAMPLE);msg('');txt.focus();
-  if(unsaved)toast('入力を消しました',()=>{txt.value=prev.text;S.cur=prev.cur;count();setGo();show(S.memos.find(x=>x.id===S.cur)||SAMPLE)});
+  if(S.busy){toast('いまの処理が終わってから押してください');return}
+  const prev={text:txt.value,cur:S.cur},lose=unsavedNow();
+  S.cur=null;S.top=false;txt.value='';count();setGo();show(SAMPLE);msg('');txt.focus();
+  if(lose)toast('入力を消しました',()=>putBack(prev),7000,true);
 });
 $('reset').addEventListener('click',()=>{if(S.busy||!S.memos.length)return;$('rst-n').textContent=S.memos.length+'件';$('rst').hidden=false;$('rst-no').focus()});
 $('rst-no').addEventListener('click',()=>{$('rst').hidden=true;$('reset').focus()});
@@ -664,14 +783,16 @@ $('rst-ok').addEventListener('click',async()=>{
   $('rst').hidden=true;if(S.busy)return;
   const xs=S.memos.slice(),prev={text:txt.value,cur:S.cur};
   S.cur=null;txt.value='';$('q').value='';count();setGo();show(SAMPLE);msg('');
-  try{await dropAll()}catch(e){msg('消せませんでした。もう一度押してください。');return}
-  toast('メモをすべて消しました（'+xs.length+'件）',async()=>{await putAll(xs);txt.value=prev.text;S.cur=prev.cur;count();setGo();sync();msg('元に戻しました。')},10000);
+  try{await dropAll()}catch(e){toast('消せませんでした。もう一度押してください。');return}
+  toast('メモをすべて消しました（'+xs.length+'件）',async()=>{await putAll(xs);if(!unsavedNow()&&(prev.text.trim()||!txt.value.trim()))putBack(prev);toast('元に戻しました')},10000,true);
 });
-txt.addEventListener('input',count);
+/* 開いていたメモの文を全部消したら、新しいメモとして書き始める（前のメモを上書きしない） */
+txt.addEventListener('input',()=>{if(S.cur&&!S.busy&&!txt.value.trim()){S.cur=null;setGo();show(SAMPLE)}count()});
 $('q').addEventListener('input',renderList);
 $('file').addEventListener('change',async e=>{
   const inp=e.target,f=inp.files[0];if(!f)return;
-  if(!((f.type||'').startsWith('text/')||/\.(txt|md)$/i.test(f.name))){inp.value='';msg(isAudio(f)?'音声は「ボイスメモの音声を取り込む」から選んでください。':'文字のファイル（.txt）を選んでください。');return}
+  S.top=false;if(S.busy){inp.value='';return}
+  if(!((f.type||'').startsWith('text/')||/\.(txt|md)$/i.test(f.name))){inp.value='';msg(isAudio(f)?'音声は「ボイスメモから取り込む」から選んでください。':'文字のファイル（.txt）を選んでください。');return}
   try{const ab=await f.arrayBuffer();inp.value='';let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(ab)}catch(_){t=new TextDecoder('shift_jis').decode(ab)}t=t.replace(/^\uFEFF/,'');txt.value=(txt.value.trim()?txt.value.replace(/\s*$/,'')+'\n':'')+t;count();msg('「'+f.name+'」を読み込みました。')}
   catch(_){inp.value='';msg('ファイルを読み込めませんでした。')}
 });
@@ -687,8 +808,9 @@ const kst=t=>{$('kst').textContent=t};
 $('ksave').addEventListener('click',async()=>{
   const k=$('key').value.trim();if(!k){kst('キーを貼り付けてから押してください。');return}
   kst('確かめています…');$('ksave').disabled=true;
-  try{await gem([{text:'「はい」とだけ答えてください。'}],{key:k,max:2048,prefer:['gemini-flash-lite-latest','gemini-flash-latest']});raw.set(AIKEY,k);kst('保存しました。音声の取り込みと要約が使えます。')}
-  catch(e){if(e.code==='rate_limited'||e.code==='busy'){raw.set(AIKEY,k);kst('保存しました（いまはGeminiが混み合っているか、回数の上限です。少し時間をおいて使ってください）。')}
+  try{await gem([{text:'「はい」とだけ答えてください。'}],{key:k,max:2048,prefer:['gemini-flash-lite-latest','gemini-flash-latest']});raw.set(AIKEY,k);kst(aiKey()===k?'保存しました。録音・取り込みと要約が使えます。':'この端末に保存できませんでした。Safariの「プライベートブラウズ」で開いていないか確かめてください。')}
+  catch(e){if(e.code==='empty'||e.code==='refused'){raw.set(AIKEY,k);kst('保存しました。録音・取り込みと要約が使えます。')}
+    else if(e.code==='rate_limited'||e.code==='busy'){raw.set(AIKEY,k);kst('保存しました（いまはGeminiが混み合っているか、回数の上限です。少し時間をおいて使ってください）。')}
     else kst(e.code==='bad_key'?'このキーは使えませんでした。コピーした文字を確かめてください。保存していません。':navigator.onLine===false?'電波がないので確かめられませんでした。保存していません。':'Geminiにつながりませんでした。保存していません。')}
   finally{$('ksave').disabled=false;kline()}
 });

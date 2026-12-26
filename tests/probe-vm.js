@@ -1,23 +1,19 @@
-// 調べ用（短く・時間制限つき）：WebKit で 1) テストの偽マイクが効いているか 2) 本物の getUserMedia を2回続けて呼べるか
-(async()=>{const {chromium}=require('./pw');const b=await chromium.launch();
-const APP=(process.env.APP_URL||'').replace(/index\.html$/,'voice-memo/index.html');
-const log=(...a)=>console.log('  [調べ]',...a);
-const T=(ms,pr)=>Promise.race([pr,new Promise(r=>setTimeout(()=>r('（時間切れ）'),ms))]);
-try{
- {const ctx=await b.newContext();
-  await ctx.addInitScript(()=>{let md=navigator.mediaDevices;window.__had=!!md;if(!md){md={};Object.defineProperty(navigator,'mediaDevices',{value:md,configurable:true})}
-    md.getUserMedia=async function fakeGUM(){return{getTracks:()=>[],getAudioTracks:()=>[]}}});
-  const p=await ctx.newPage();await T(15000,p.goto(APP));
-  log('1) 起動時に mediaDevices あり='+await p.evaluate(()=>window.__had)+' 今の getUserMedia='+await p.evaluate(()=>String(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia).slice(0,40))+' own='+await p.evaluate(()=>navigator.mediaDevices&&Object.prototype.hasOwnProperty.call(navigator.mediaDevices,'getUserMedia')));
-  await ctx.close()}
- for(const grant of [false,true]){
-  const ctx=await b.newContext();if(grant)await T(5000,ctx.grantPermissions(['microphone']).catch(e=>log('grant 失敗',e.message.split('\n')[0])));
-  const p=await ctx.newPage();await T(15000,p.goto(APP));
-  await p.evaluate(()=>{const bt=document.createElement('button');bt.id='probe';bt.textContent='probe';bt.style.cssText='position:fixed;top:0;left:0;z-index:99;width:200px;height:60px';document.body.appendChild(bt);window.__r=[];
-    bt.onclick=()=>{const t0=Date.now();window.__r.push('押した');navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{window.__r.push('ok '+(Date.now()-t0)+'ms');setTimeout(()=>{st.getTracks().forEach(t=>t.stop());window.__r.push('止めた')},300)},e=>window.__r.push('NG '+e.name+': '+e.message))}});
-  for(let i=0;i<3;i++){await T(5000,p.click('#probe',{timeout:3000}).catch(e=>window.__x=1));await p.waitForTimeout(1500)}
-  log('2) grant='+grant,JSON.stringify(await T(3000,p.evaluate(()=>window.__r))));
-  await T(5000,ctx.close())}
-}catch(e){log('例外',e.message.split('\n')[0])}
-await T(5000,b.close());process.exit(0);
-})();
+// 本物の MediaRecorder で：録音 → 送る形式、途中で落ちた録音の復元が音として読めるか、2回目の録音
+(async()=>{const T0=__dirname.includes('tests')?'./':'/home/claude/taxi-nippo/tests/';
+const pw=require(T0+'pw');const fr=require(T0+'fontroute');const wk=process.env.BROWSER==='webkit';
+const b=await pw.chromium.launch(wk?{}:{args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']});
+const APP=process.env.APP_URL.replace(/index\.html$/,'voice-memo/index.html'),log=(...a)=>console.log('  [調べ]',...a);
+const H={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};let sent=[];
+const ctx=await b.newContext({viewport:{width:390,height:664}});await fr(ctx);await ctx.grantPermissions(['microphone']).catch(e=>log('grant',e.message.split('\n')[0]));
+await ctx.route(/generativelanguage/,r=>{const q=r.request();if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:H});const d=q.postData()||'',m=d.match(/"mime_type":"([^"]+)","data":"([^"]*)"/);if(m)sent.push([m[1],m[2]]);
+ const t=m?'テストです。':'{"title":"テスト","oneLine":"a","points":["b"],"todos":[],"facts":[],"tags":[]}';r.fulfill({status:200,headers:H,contentType:'text/event-stream',body:'data: '+JSON.stringify({candidates:[{content:{parts:[{text:t}]},finishReason:'STOP'}]})+'\r\n\r\n'})});
+const p=await ctx.newPage();p.on('pageerror',e=>log('pageerror',e.message));await p.goto(APP);await p.evaluate(()=>localStorage.setItem('taxi-nippo-ai-key','AIzaTEST'));await p.reload();await p.waitForTimeout(500);
+log('MediaRecorder='+await p.evaluate(()=>typeof MediaRecorder)+' mp4='+await p.evaluate(()=>!!window.MediaRecorder&&MediaRecorder.isTypeSupported('audio/mp4'))+' mediaDevices='+await p.evaluate(()=>!!navigator.mediaDevices));
+const dec=(b64)=>p.evaluate(async s=>{try{const u=Uint8Array.from(atob(s),c=>c.charCodeAt(0)),a=new AudioContext(),x=await a.decodeAudioData(u.buffer);return '読めた '+x.duration.toFixed(1)+'秒 '+u.length+'バイト'}catch(e){return '読めない '+e.message}},b64);
+const wait=async(re,ms)=>{for(let i=0;i<ms/200;i++){if(re.test(await p.textContent('#msg')))return true;await p.waitForTimeout(200)}return false};
+for(let k=1;k<=2;k++){sent=[];await p.click('#rec',{timeout:8000});await p.waitForTimeout(3500);log(k+'回目 録音中',await p.textContent('#rstat'),await p.textContent('#rtime'),'／',await p.textContent('#msg'));if(await p.locator('#recp').isHidden())break;await p.click('#rstop',{timeout:5000});log('終わり',await wait(/保存しました/,15000),await p.textContent('#msg'));for(const [m,d] of sent)log('送った形式',m,await dec(d))}
+await p.evaluate(()=>scrollTo(0,0));await p.click('#rec',{timeout:8000});await p.waitForTimeout(8500);await p.reload();await p.waitForTimeout(500);
+await p.evaluate(()=>new Promise(r=>{const o=indexedDB.open('voice-memo-db');o.onsuccess=()=>{const t=o.result.transaction('part','readwrite'),s=t.objectStore('part'),q=s.getAll();q.onsuccess=()=>{window.__n=q.result.length;q.result.forEach(x=>{x.ts-=60000;s.put(x)})};t.oncomplete=()=>{o.result.close();r()}}}));log('途中の分',await p.evaluate(()=>window.__n),'個');
+await p.reload();await p.waitForTimeout(1200);log('戻った録音',await p.locator('#plist li').count(),'件',await p.textContent('#msg'));
+if(await p.locator('#plist li').count()){sent=[];await p.click('#plist [data-act=tx]');await wait(/保存しました/,15000);log(await p.textContent('#msg'));for(const [m,d] of sent)log('戻った録音の形式',m,await dec(d))}
+await Promise.race([b.close(),new Promise(r=>setTimeout(r,5000))]);process.exit(0)})().catch(e=>{console.log('  [調べ] 例外',e.message.split('\n').slice(0,3).join(' / '));process.exit(0)});
