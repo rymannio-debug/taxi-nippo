@@ -7,21 +7,23 @@ const SUM={title:'明日の点検と洗車',oneLine:'明日8時に車庫で点�
 const TR='えーと、明日は朝8時に車庫で点検。帰りに洗車の予約を入れる。';
 /* 1秒・8kHz・16bit のWAV（ボイスメモのファイルの代わり） */
 function wav(){const n=8000,bf=Buffer.alloc(44+n*2);bf.write('RIFF',0);bf.writeUInt32LE(36+n*2,4);bf.write('WAVE',8);bf.write('fmt ',12);bf.writeUInt32LE(16,16);bf.writeUInt16LE(1,20);bf.writeUInt16LE(1,22);bf.writeUInt32LE(8000,24);bf.writeUInt32LE(16000,28);bf.writeUInt16LE(2,32);bf.writeUInt16LE(16,34);bf.write('data',36);bf.writeUInt32LE(n*2,40);for(let i=0;i<n;i++)bf.writeInt16LE(Math.round(Math.sin(i/8000*2*Math.PI*440)*8000),44+i*2);return bf}
-const G={calls:[],mode:'ok',m4aBad:false};
+const G={calls:[],mode:'ok',m4aBad:false,failOnce:0,cut:false,delay:0};
 const H={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','access-control-expose-headers':'*'};
 async function gemini(ctx){await ctx.route(/generativelanguage\.googleapis\.com/,async r=>{
   const q=r.request(),u=q.url();
   if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:H});
   const js=(s,o)=>r.fulfill({status:s,contentType:'application/json',headers:H,body:JSON.stringify(o)});
-  const say=t=>js(200,{candidates:[{content:{parts:[{text:t}]},finishReason:'STOP'}]});
+  const sse=a=>r.fulfill({status:200,contentType:'text/event-stream',headers:H,body:a.map(o=>'data: '+JSON.stringify(o)+'\r\n\r\n').join('')}).catch(()=>{});
+  const say=(t,fin)=>{const k=Math.ceil(t.length/2);return sse([{candidates:[{content:{parts:[{text:'（考え中）',thought:true}]}}]},{candidates:[{content:{parts:[{text:t.slice(0,k)}]}}]},{candidates:[{content:{parts:[{text:t.slice(k)}]},finishReason:fin||'STOP'}]}])};
   if(q.method()==='GET')return js(200,{models:[]});
   const body=JSON.parse(q.postData()||'{}'),parts=((body.contents||[])[0]||{}).parts||[];
   const au=parts.find(p=>p.inline_data),tx=(parts.find(p=>p.text)||{}).text||'';
-  G.calls.push({key:q.headers()['x-goog-api-key'],model:(u.match(/models\/([^:]+):/)||[])[1],json:(body.generationConfig||{}).responseMimeType,mime:au&&au.inline_data.mime_type,data:au&&au.inline_data.data,text:tx});
-  if(G.mode==='abort')return r.abort('failed');
-  if(G.mode==='empty')return js(200,{candidates:[{content:{parts:[{text:''}]},finishReason:'MAX_TOKENS'}]});
+  if(G.delay)await new Promise(x=>setTimeout(x,G.delay));
+  G.calls.push({url:u,key:q.headers()['x-goog-api-key'],model:(u.match(/models\/([^:]+):/)||[])[1],json:(body.generationConfig||{}).responseMimeType,mime:au&&au.inline_data.mime_type,data:au&&au.inline_data.data,text:tx});
+  if(G.mode==='abort'||(G.failOnce&&G.failOnce--))return r.abort('failed').catch(()=>{});
+  if(G.mode==='empty')return sse([{candidates:[{content:{parts:[{text:''}]},finishReason:'MAX_TOKENS'}]}]);
   if(G.mode==='429')return js(429,{error:{message:'Resource has been exhausted',status:'RESOURCE_EXHAUSTED'}});
-  if(au){if(G.m4aBad&&au.inline_data.mime_type==='audio/m4a')return js(400,{error:{message:'Unsupported MIME type: audio/m4a',status:'INVALID_ARGUMENT'}});return say(TR)}
+  if(au){if(G.m4aBad&&au.inline_data.mime_type==='audio/m4a')return js(400,{error:{message:'Unsupported MIME type: audio/m4a',status:'INVALID_ARGUMENT'}});return say(TR,G.cut?'MAX_TOKENS':'STOP')}
   if(/「はい」/.test(tx))return say('はい');
   return say(JSON.stringify(SUM));
 })}
@@ -31,12 +33,12 @@ async function page(opt){const ctx=await b.newContext({viewport:{width:390,heigh
     /* 偽のマイク：止めると1秒のWAVを返す（iPhoneのSafariと同じく audio/mp4 で録る） */
     /* WebKit では途中で本物の getUserMedia に戻ることがあるので、MediaDevices の元（prototype）にも入れる。呼ばれた回数を数える */
     let md=navigator.mediaDevices;if(!md){md={};Object.defineProperty(navigator,'mediaDevices',{value:md,configurable:true})}
-    const tr={stop(){},onended:null,kind:'audio'};window.__mic='ok';window.__gum=0;
-    const gum=async()=>{window.__gum++;if(window.__mic==='deny'){const e=new Error('denied');e.name='NotAllowedError';throw e}return{getTracks:()=>[tr],getAudioTracks:()=>[tr]}};
+    window.__mic='ok';window.__gum=0;window.__tr=[];
+    const gum=async()=>{window.__gum++;await new Promise(r=>setTimeout(r,window.__wait||0));const tr={stop(){this.off=true},onended:null,kind:'audio'};if(window.__mic==='deny'){const e=new Error('denied');e.name='NotAllowedError';throw e}window.__tr.push(tr);return{getTracks:()=>[tr],getAudioTracks:()=>[tr]}};
     md.getUserMedia=gum;try{if(window.MediaDevices)MediaDevices.prototype.getUserMedia=gum}catch(e){}
     class FMR{constructor(st,o){this.mimeType=(o&&o.mimeType)||'audio/mp4';this.state='inactive'}static isTypeSupported(t){return t==='audio/mp4'}
-      start(){this.state=window.__rs='recording'}pause(){this.state=window.__rs='paused'}resume(){this.state=window.__rs='recording'}
-      stop(){this.state=window.__rs='inactive';setTimeout(()=>{const b=Uint8Array.from(atob(w),c=>c.charCodeAt(0));this.ondataavailable&&this.ondataavailable({data:new Blob([b],{type:this.mimeType})});this.onstop&&this.onstop()},30)}}
+      start(){this.state=window.__rs='recording';this.iv=setInterval(()=>{if(this.state==='recording')this.ondataavailable({data:new Blob([new Uint8Array(50)],{type:this.mimeType})})},window.__slice||1e9)}pause(){this.state=window.__rs='paused'}resume(){this.state=window.__rs='recording'}
+      stop(){clearInterval(this.iv);this.state=window.__rs='inactive';setTimeout(()=>{const b=Uint8Array.from(atob(w),c=>c.charCodeAt(0));this.ondataavailable&&this.ondataavailable({data:new Blob([b],{type:this.mimeType})});this.onstop&&this.onstop()},30)}}
     window.MediaRecorder=FMR;
   },wav().toString('base64'));
   if(opt&&opt.claude)await ctx.addInitScript(s=>{window.claude={use:async n=>n==='sample'?async()=>({text:JSON.stringify(s)}):null}},SUM);
@@ -64,7 +66,7 @@ await p.fill('#txt','明日は朝8時に車庫で点検、帰りに洗車の予�
 G.calls=[];await p.locator('#go').click();
 ok(await waitMsg(p,/要約して保存しました/),'「要約する」→ 要約して保存');
 ok(await T(p,'#rt')===SUM.title&&await p.locator('#rp li').count()===2&&await p.locator('#rd input').count()===1&&await p.locator('#rf dd').count()===2,'タイトル・要点2・やること1・日時など2');
-ok(G.calls.length===1&&G.calls[0].key==='AIzaTEST'&&G.calls[0].json==='application/json'&&/明日は朝8時/.test(G.calls[0].text),'Geminiにキーと本文を送り、JSONで受け取る');
+ok(G.calls.length===1&&/:streamGenerateContent\?alt=sse$/.test(G.calls[0].url)&&G.calls[0].key==='AIzaTEST'&&G.calls[0].json==='application/json'&&/明日は朝8時/.test(G.calls[0].text),'Geminiにキーと本文を送り、答えを少しずつ（SSE）受け取る');
 ok(await items(p)===1&&await T(p,'#go')==='もう一度要約する','一覧に1件。ボタンは「もう一度要約する」');
 await p.locator('#rd input').first().check();await p.waitForTimeout(200);
 await p.reload();await p.waitForTimeout(600);
@@ -217,6 +219,81 @@ ok(await q.evaluate(()=>getComputedStyle(document.body).backgroundColor)==='rgb(
 await q.evaluate(()=>document.documentElement.setAttribute('data-theme','light'));
 ok(await q.evaluate(()=>getComputedStyle(document.body).backgroundColor)==='rgb(255, 255, 255)','明るい表示に切りかえられる');
 ok(await q.evaluate(()=>document.documentElement.classList.contains('solo')),'html の印（solo）は付けたまま');
+
+console.log('11. 使い勝手の検証で直したところ（390×664＝iPhoneのSafariで見える範囲）');
+const db=(p,st)=>p.evaluate(st=>new Promise(r=>{const o=indexedDB.open('voice-memo-db');o.onsuccess=()=>{const q=o.result.transaction(st).objectStore(st).getAll();q.onsuccess=()=>{r(q.result.map(x=>x.text||x.k||x.id).sort());o.result.close()}}}),st);
+const seen=(p,s)=>p.evaluate(s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return e.offsetParent!==null&&r.top>=0&&r.bottom<=innerHeight},s);
+async function kp(){const p=await page({rec:true});await p.setViewportSize({width:390,height:664});await p.evaluate(()=>localStorage.setItem('taxi-nippo-ai-key','AIzaTEST'));await p.reload();await p.waitForTimeout(500);return p}
+const memo=async(p,t)=>{await p.locator('#new').click();await p.fill('#txt',t);await p.evaluate(()=>{document.getElementById('msg').textContent=''});await p.locator('#go').click();await waitMsg(p,/要約して保存しました/);await p.waitForTimeout(80)};
+p=await kp();
+await p.evaluate(()=>{window.__mic='deny'});await p.locator('#rec').click();await p.waitForTimeout(300);
+ok(await seen(p,'#amsg')&&/許可されていません/.test(await T(p,'#amsg')),'マイクを断られた知らせが、画面の中に見える');
+await p.evaluate(()=>{window.__mic='ok';window.__wait=300;window.__gum=0;window.__tr=[];const r=document.getElementById('rec');r.click();r.click()});await p.waitForTimeout(600);
+ok(await p.evaluate(()=>window.__gum)===1,'「録音する」をすばやく2回押しても、マイクは1つ');
+ok(await p.locator('#abtn').isHidden()&&await seen(p,'#rstop'),'録音中は「止めて文字にする」が見える所にある');
+await p.locator('#rcancel').click();await p.waitForTimeout(300);
+ok(await p.evaluate(()=>window.__tr.every(t=>t.off))&&/取り消しました/.test(await T(p,'#tm')),'取り消す → マイクが止まる');
+await p.locator('#undo').click();await p.waitForTimeout(200);
+ok(await p.locator('#plist li').count()===1,'取り消した録音も「元に戻す」で戻る（押しまちがい）');
+await p.locator('#plist [data-act=del]').click();await p.evaluate(()=>{window.__wait=0});
+G.delay=500;await p.evaluate(()=>scrollTo(0,0));await p.locator('#rec').click();await p.waitForTimeout(250);await p.locator('#rstop').click();await p.waitForTimeout(350);
+ok(await seen(p,'#amsg')&&await seen(p,'#astop')&&await p.locator('#pend').isHidden(),'文字起こし中：知らせと「やめる」が見える。処理中の録音は一覧に出さない');
+await waitMsg(p,/録音を文字にして要約し、保存しました/);G.delay=0;const tv=await p.locator('#toast').isVisible();for(let i=0;i<15&&!(await seen(p,'#rt'));i++)await p.waitForTimeout(200);
+ok(await seen(p,'#rt')&&tv,'終わったら要約の所へ動く');
+await p.locator('#copy').click();await p.waitForTimeout(150);
+ok(/コピー(しました|できません)/.test(await T(p,'#copy')),'コピーしたことが、押したボタンに出る：'+await T(p,'#copy'));
+
+ok(await p.evaluate(()=>/開く/.test(getComputedStyle(document.getElementById('fsum'),'::after').content)),'文字起こしの全文は「開く」と出て、押せると分かる');
+
+p=await kp();await memo(p,'メモA');await p.fill('#txt','');
+ok(await T(p,'#go')==='要約する','開いていたメモの文を全部消す → 新しいメモになる');
+await p.fill('#txt','メモB');await p.locator('#go').click();await p.waitForTimeout(500);
+ok(JSON.stringify(await db(p,'memos'))==='["メモA","メモB"]','前のメモを上書きしない');
+await p.fill('#txt','メモBを直した');await p.locator('#go').click();await p.waitForTimeout(500);
+ok(/書きかえました/.test(await T(p,'#tm')),'前のメモを書きかえたことを知らせる');
+await p.locator('#undo').click();await p.waitForTimeout(400);
+ok(JSON.stringify(await db(p,'memos'))==='["メモA","メモB","メモBを直した"]','元に戻す → 前のメモが戻り、直した方も残る');
+await p.locator('#rd input').first().check();await p.locator('#go').click();await p.waitForTimeout(500);
+ok(await p.locator('#rd input').first().isChecked(),'もう一度要約しても、同じ「やること」のチェックは残る');
+await p.locator('#new').click();
+ok(await p.locator('#out').isHidden()&&/一覧 3件/.test(await T(p,'#tolist')),'保存したメモがあれば、スマホでは見本を出さない。「一覧 3件」で飛べる');
+await p.locator('#tolist').click();for(let i=0;i<15&&!(await seen(p,'#h-h'));i++)await p.waitForTimeout(200);ok(await seen(p,'#h-h'),'「一覧」→ 保存したメモが見える');
+await p.locator('#reset').click();await p.locator('#rst-ok').click();await p.waitForTimeout(200);
+await p.fill('#txt','メモC');G.delay=600;await p.locator('#go').click();await p.waitForTimeout(150);await p.locator('#undo').click();await p.waitForTimeout(1300);G.delay=0;
+ok(JSON.stringify(await db(p,'memos'))==='["メモA","メモB","メモBを直した","メモC"]','リセットを、要約の途中で「元に戻す」→ 全部そろう：'+JSON.stringify(await db(p,'memos')));
+await p.locator('#new').click();await p.fill('#txt','書きかけ');await p.locator('#list .item').first().click();await p.waitForTimeout(150);
+await p.locator('#undo').click();await p.waitForTimeout(150);
+ok(await p.inputValue('#txt')==='書きかけ','書きかけのまま別のメモを開いても、元に戻せる');
+ok(p.E.length===0,'ページのエラーなし '+p.E.join(' / '));
+
+console.log('12. 録音を失わない');
+p=await kp();
+G.cut=true;await p.locator('#rec').click();await p.waitForTimeout(250);await p.locator('#rstop').click();
+ok(await waitMsg(p,/途中までです。録音は残してあります/)&&await p.locator('#plist li').count()===1,'文字起こしが途中で切れたら、録音は消さない');G.cut=false;
+await p.locator('#plist [data-act=del]').click();
+G.failOnce=1;await p.locator('#rec').click();await p.waitForTimeout(250);await p.locator('#rstop').click();
+ok(await waitMsg(p,/録音を文字にして要約し、保存しました/),'通信が1回切れても、自動でやり直す');
+await p.evaluate(()=>{window.__slice=40});await p.locator('#rec').click();await p.waitForTimeout(1200);
+const np=(await db(p,'part')).length;ok(np>=3,'録音中の分を端末に書いておく（'+np+'個）');
+await p.locator('#rpause').click();await p.locator('#rpause').click();await p.locator('#rstop').click();await waitMsg(p,/録音を文字にして要約し、保存しました/);await p.waitForTimeout(500);
+ok((await db(p,'part')).length===0&&(await db(p,'rec')).length===0,'文字にできたら、端末に書いた分も消す');
+await p.locator('#rec').click();await p.waitForTimeout(900);await p.reload();await p.waitForTimeout(500);
+await p.evaluate(()=>new Promise(r=>{const o=indexedDB.open('voice-memo-db');o.onsuccess=()=>{const t=o.result.transaction('part','readwrite'),s=t.objectStore('part'),q=s.getAll();q.onsuccess=()=>q.result.forEach(x=>{x.ts-=60000;s.put(x)});t.oncomplete=()=>{o.result.close();r()}}}));
+await p.reload();await p.waitForTimeout(800);
+ok(await p.locator('#plist li').count()===1&&/途中で止まっていました/.test(await T(p,'#amsg'))&&(await db(p,'part')).length===0,'録音中にアプリが落ちても、開き直すと途中までの録音が残っている');
+await p.evaluate(()=>{const o=IDBDatabase.prototype.transaction;let n=0;IDBDatabase.prototype.transaction=function(...a){if(!n++)throw new DOMException('Connection to Indexed Database server lost','InvalidStateError');return o.apply(this,a)}});
+await memo(p,'つなぎ直し');
+ok((await db(p,'memos')).includes('つなぎ直し'),'保存場所との接続が切れていても、つなぎ直して保存する（iPhone）');
+await p.evaluate(()=>{localStorage.setItem('voice-memo-memos',JSON.stringify([{id:'mlocal',at:1,text:'よけておいたメモ',sum:{title:'x',oneLine:'',points:[],todos:[],facts:[],tags:[]}}]))});
+await p.reload();await p.waitForTimeout(700);
+ok((await db(p,'memos')).includes('よけておいたメモ')&&await p.evaluate(()=>localStorage.getItem('voice-memo-memos'))===null,'保存場所を開けなかった間のメモは、次に開いたとき元の置き場に移す');
+G.mode='ok';const hc=G.calls.length;await p.evaluate(()=>{window.__slice=1e9});await p.locator('#rec').click();await p.waitForTimeout(200);
+const hide=v=>p.evaluate(v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});document.dispatchEvent(new Event('visibilitychange'))},v);
+await hide(true);await p.waitForTimeout(700);ok(G.calls.length===hc,'画面を閉じている間は送らない');
+await hide(false);ok(await waitMsg(p,/録音を文字にして要約し、保存しました/),'画面に戻ると、自動で文字にする');
+ok(p.E.length===0,'ページのエラーなし '+p.E.join(' / '));
+c=await page({claude:true});
+ok(/taxi-nippo\/test\/voice-memo\/$/.test(await c.locator('#guide .only-claude a').getAttribute('href')),'Claude版の案内は、開ける方（試し版）のアドレス');
 
 await b.close();
 })();
