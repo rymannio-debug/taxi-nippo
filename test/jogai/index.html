@@ -85,7 +85,7 @@ input{font:inherit;color:var(--ink);background:var(--field);border:1.5px solid v
 .ex{flex:none;font-weight:700;font-size:14px;color:var(--sub);white-space:nowrap}
 .act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.act .btn{min-height:58px;font-size:17px;font-weight:900;padding:4px 8px;line-height:1.25}.btn.hm{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 @media(max-width:819px){.act{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-top:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-left,0px)) max(10px,env(safe-area-inset-bottom,0px))}body{padding-bottom:84px}}
-.act2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.act2 .btn{padding:4px 8px}
+.act2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.act2 .btn{padding:4px 8px;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.25}.act2 .wide{grid-column:1/-1}.btn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 @media(max-width:819px){.act2{margin-top:0}}
 .cap{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;margin-top:12px}.cap .k{flex:none;font-size:40px;line-height:1;color:var(--green);white-space:nowrap}.cap .k small{font-size:.45em;margin-left:2px}
 .cb{position:relative;height:22px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:6px}.cb i{position:absolute;top:0;bottom:0}.cb .co{background:var(--gfill)}.cb .me{background:var(--red)}.cb .tk{width:3px;background:var(--ink)}
@@ -113,7 +113,7 @@ input{font:inherit;color:var(--ink);background:var(--field);border:1.5px solid v
   <div>
     <div class="h"><h2>この乗務の高速</h2><span class="ex">除外 <span class="k" id="s-ex"></span></span></div>
     <div class="act"><button type="button" class="btn pri" id="b-add">＋ 走った高速を足す</button><button type="button" class="btn hm" id="b-home">帰りの高速に乗る？</button></div>
-    <div class="act2"><button type="button" class="btn" id="b-yen">＋ 高速代だけ足す</button><button type="button" class="btn" id="b-voice">話して入れる</button></div>
+    <div class="act2"><button type="button" class="btn" id="b-cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>カメラで取り込む</button><button type="button" class="btn" id="b-voice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>話して入れる</button><button type="button" class="btn wide" id="b-yen">＋ 高速代だけ足す（首都高など）</button></div>
     <ul class="legs" id="legs"></ul>
     <p class="hint" id="legs-0" style="margin-top:10px">首都高より外の高速を走ったら「走った高速を足す」。帰る前に「帰りの高速に乗る？」を押すと、会社負担で帰れるかがわかり、そのまま記録できます。首都高は除けませんが、代金は「高速代だけ足す」で残せます。</p>
     <div class="fav" id="fav" hidden><p>よく使う区間</p><div id="fav-l"></div></div>
@@ -157,7 +157,7 @@ input{font:inherit;color:var(--ink);background:var(--field);border:1.5px solid v
 .rows .t{font-size:14px;line-height:1.4;color:var(--sub);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .rows .e{font-size:26px;line-height:1;color:var(--green);text-align:right}.rows .e small{font-size:.5em}
 .rows .b{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--sub)}.rows .b span{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:block}.rows .b i{display:block;height:100%;background:var(--ink)}.rows .m{grid-column:1/-1;font-size:14px;line-height:1.45}.rows .ov .b i{background:var(--red)}.rows .ov .b{color:var(--red);font-weight:700}
-.cols{display:grid;gap:24px 40px}@media(min-width:820px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#pv{z-index:28}.cols{display:grid;gap:24px 40px}@media(min-width:820px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cols li{padding:6px 0 6px 1em;text-indent:-1em}.cols li::before{content:"・"}
 .qt{border-collapse:collapse;width:100%;max-width:340px}.qt th,.qt td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right;font-weight:700}.qt th{font-size:14px;color:var(--sub)}
 textarea{width:100%;height:84px;font:16px monospace;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);padding:8px}
@@ -239,6 +239,12 @@ svg text{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weigh
 .lgd{position:absolute;left:8px;bottom:6px;font-size:14px;font-weight:700;background:var(--bg);border-radius:8px;padding:3px 10px;display:flex;align-items:center;gap:5px}.lgd .vd:not(:first-child){margin-left:8px}
 .pk.home .rs .t,.pk.home .rs .k{order:-5}.pk.home .rs .j{order:-4}.pk.home .rs .n{order:-3;border-top:0;padding-top:0}.pk.home .rs .w{order:-2}.pk.home .rs .al{order:-1}.pk.home .ft{grid-template-columns:repeat(2,minmax(0,1fr))}.pk.home .sw{display:none}.il .hr{justify-content:flex-start}.il .hr>span:nth-child(2){flex:1}.il .hr .k{text-align:right;line-height:1.1}.il .hr .k small{font:700 14px/1.2 "Zen Kaku Gothic New",sans-serif;color:var(--sub)}
 .modal{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.6);display:grid;place-items:end center}.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom,0px));display:grid;gap:12px;max-height:92vh;overflow:auto}.sheet h2{font-size:20px}
+.thumbs{display:flex;gap:8px;overflow:auto}.thumbs:empty{display:none}.thumbs img{height:min(30vh,220px);max-width:100%;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;flex:none;object-fit:contain;background:var(--soft)}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pick label{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;min-height:58px;padding:4px 8px;line-height:1.25}.pick input{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden;font-size:1px;padding:0;border:0}.pick label:focus-within{outline:3px solid var(--green);outline-offset:2px}
+.cr{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;display:grid;gap:10px}.cr.off>:not(.ch){display:none}.ch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-weight:700}.ch label:not(.chk){display:flex;align-items:center;gap:8px}.ch input[type=date]{width:9.8em;height:46px;padding:0 10px;font-weight:700}.ch small{flex-basis:100%;font-size:14px;color:var(--sub);font-weight:500}
+.cf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;font-weight:700}.cf>span:first-child{flex:1 1 9em}.cf small,.cl small{display:block;font-size:14px;font-weight:500;color:var(--sub);line-height:1.4}.cr .yi{flex:none}.cr .yi input{width:5.9em}.cw,.cf small.cw{color:var(--red);font-weight:700;font-size:14px;line-height:1.45}.cr .seg{justify-self:start}
+.cl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;border-top:1px solid var(--line);padding-top:8px}.cl .chk{flex:1 1 100%;align-items:flex-start;padding-top:6px;line-height:1.35}
+.sheet .go2{position:sticky;bottom:calc(-1*max(18px,env(safe-area-inset-bottom,0px)));background:var(--bg);padding:8px 0 max(18px,env(safe-area-inset-bottom,0px));margin:0 0 calc(-1*max(18px,env(safe-area-inset-bottom,0px)));display:flex;gap:8px}.go2 .btn{flex:1 1 0;padding:0 6px;white-space:nowrap}.go2 .pri{flex:1.6 1 0;font-weight:900;font-size:17px}
 .live{font-weight:700;font-size:20px;line-height:1.5;min-height:60px;background:var(--soft);border-radius:10px;padding:10px 12px}.live.dim{color:var(--sub);font-weight:500;font-size:16px}.vr div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:8px 0;font-weight:700}.vr b{font:600 26px/1 "Barlow Condensed","Arial Narrow",sans-serif}.vr b.ms{font:700 15px "Zen Kaku Gothic New",sans-serif;color:var(--sub)}.big{max-width:100%;max-height:74vh;justify-self:center;border-radius:8px}
 .rs .lg{grid-column:1/-1;font-size:14px;line-height:1.45}.rs .lg div{display:flex;justify-content:space-between;gap:10px}
 .rs .n{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;font-weight:700;font-size:15px;border-top:1px solid rgba(255,255,255,.4);padding-top:4px;line-height:1.4}.rs .n label{display:flex;align-items:center;gap:8px;min-height:44px}
@@ -271,6 +277,12 @@ svg text{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weigh
   <h2 id="vs-t">話してください</h2><p class="hint">例：「営収6万6000、帰りの高速930と390」「水揚げ5万2300 首都高1320」</p>
   <div class="live dim" id="vs-live"></div><div class="hand" id="vs-type" hidden style="grid-template-columns:minmax(0,1fr) auto"><label for="vs-in">キーボードのマイクで話す<input id="vs-in" autocomplete="off" style="height:48px;padding:0 10px"></label><button type="button" class="btn" id="vs-read">読み取る</button></div>
   <div class="vr" id="vs-res"></div><div class="btns" style="margin:0"><button type="button" class="btn" id="vs-no">やめる</button><button type="button" class="btn" id="vs-again">もう一度</button><button type="button" class="btn pri" id="vs-ok" disabled>これで入れる</button></div></div></div>
+<div class="modal" id="cm" hidden><div class="sheet" id="cm-s" role="dialog" aria-modal="true" aria-labelledby="cm-t">
+  <h2 id="cm-t" aria-live="polite"></h2><div class="thumbs" id="cm-p"></div><p class="hint" id="cm-h"></p>
+  <div id="cm-key" hidden><label for="cm-k" style="font-weight:700">Gemini（Google）のキー</label><input id="cm-k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="キーを貼り付け" style="height:50px;padding:0 12px;margin:6px 0 8px"><button type="button" class="btn pri" id="cm-kb" style="width:100%">確かめて保存</button><p class="hint" id="cm-km" role="status" style="margin-top:6px"></p><p class="hint">日報アプリと同じ無料のキーです。<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--green)">Google AI Studio</a> で作れます。キーはこの端末の中だけに残します。</p></div>
+  <div class="pick" id="cm-pick"><label class="btn pri">写真を撮る<input type="file" id="cm-cam" accept="image/*" capture="environment"></label><label class="btn">写真から選ぶ<input type="file" id="cm-lib" accept="image/*" multiple></label></div>
+  <div id="cm-l"></div><p class="hint" id="cm-n"></p><button type="button" class="x" id="cm-ks" style="justify-self:start;text-align:left">Geminiのキーを入れ直す</button>
+  <div class="go2"><button type="button" class="btn" id="cm-stop">閉じる</button><button type="button" class="btn" id="cm-re" hidden>撮り直す</button><button type="button" class="btn pri" id="cm-ok" hidden>これで入れる</button></div></div></div>
 <div class="modal" id="pv" hidden><div class="sheet"><img class="big" id="pv-img" alt="領収書・明細の写真"><button type="button" class="btn" id="pv-x">閉じる</button></div></div>
 <div class="toast" id="toast" hidden role="status"><span id="toast-t"></span><button type="button" id="toast-b" hidden>元に戻す</button></div>
 <script>
@@ -520,7 +532,7 @@ function homeOf(p,night,old){const key=p+(night?'n':'')+(old?'o':'');if(HC.has(k
 /* 乗るか乗らないか：会社負担の上限の残りとくらべる（目安なので ±150円は「ギリギリ」） */
 function judgeOf(y,part,left){if(left==null)return {c:'na',t:'営収を入れると、乗るかどうかの判断が出ます',m:0};const m=left-y;let c=m>=150?'ok':m>=-150?'mid':'ng';if(part&&c==='ok')c='mid';
   return {c,m,t:y===0&&!part?'高速代はかかりません':c==='ok'?'乗ってOK：全額会社負担の見込み（残り '+cm(m)+'円）':c==='mid'?(part?'ギリギリ：料金がわからない道路があります':m>=0?'ギリギリ：残り '+cm(m)+'円':'ギリギリ：約'+cm(-m)+'円 自己負担になるかも'):'自己負担 約'+cm(-m)+'円'}}
-const JVER='j8',LIMIT=365;
+const JVER='j9',LIMIT=365;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 中身が同じなら作り直さない（作り直すと、押している途中のボタンが入れ替わって、押したことにならない） */
@@ -915,12 +927,14 @@ const urls=new Map();
 async function photoUrl(p){if(p.k==='a')return /^[\w-]+$/.test(p.id)?'/_blob/'+p.id:'';if(urls.has(p.id))return urls.get(p.id);try{const v=await idbDo(s=>s.get(p.id));if(!v)return '';const u=URL.createObjectURL(new Blob([v.d],{type:v.t||'image/jpeg'}));urls.set(p.id,u);return u}catch(e){return ''}}
 /* 外した写真は、「元に戻す」が消えてから本当に消す */
 const later9=p=>setTimeout(async()=>{if(recs().some(r=>(r.photos||[]).some(q=>q.id===p.id)))return;try{if(p.k==='a'){if(assets)await assets.delete(p.id)}else await idbDo(s=>s.delete(p.id))}catch(e){}},9000);
+/* 写真を1枚しまって、記録に付ける印を返す */
+async function keepPhoto(b){if(mode==='db'){if(!assets)throw 0;return {k:'a',id:(await tmo(assets.upload(b),20000)).id}}const id='p'+Date.now()+Math.random().toString(36).slice(2,6),d=await b.arrayBuffer();await idbDo(s=>s.put({t:b.type,d},id));return {k:'l',id}}
 const shrink=f=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const s=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',.72)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u});
 function drawPhotos(r){const L=r.photos||[],k=r.id+'|'+L.map(p=>p.id).join();$('addph').hidden=mode==='db'&&!assets;if(k===phKey)return;phKey=k;$('photos').querySelectorAll('.ph').forEach(n=>n.remove());
   L.forEach((p,i)=>{const d=document.createElement('div'),im=document.createElement('img'),x=document.createElement('button');d.className='ph';im.alt='領収書・明細の写真 '+(i+1);im.addEventListener('click',()=>{if(im.src){$('pv-img').src=im.src;$('pv').hidden=false}});photoUrl(p).then(u=>{if(u)im.src=u});
     x.type='button';x.textContent='×';x.setAttribute('aria-label','写真'+(i+1)+'を外す');x.addEventListener('click',()=>{change(r=>{r.photos=(r.photos||[]).filter(q=>q.id!==p.id)},'写真を外しました');later9(p)});d.append(im,x);$('photos').insertBefore(d,$('addph'))})}
 $('f-photo').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const id0=live().id;
-  try{const b=await shrink(f);let p;if(mode==='db'){if(!assets)throw 0;p={k:'a',id:(await tmo(assets.upload(b),20000)).id}}else{const id='p'+Date.now()+Math.random().toString(36).slice(2,6),d=await b.arrayBuffer();await idbDo(s=>s.put({t:b.type,d},id));p={k:'l',id}}
+  try{const p=await keepPhoto(await shrink(f));
     if(live().id!==id0){later9(p);toast('写真を付ける途中で、別の乗務に変わりました。もう一度付けてください');return}change(r=>{r.photos=(r.photos||[]).concat(p)},'写真を付けました')}
   catch(err){toast(mode==='db'?'写真を送れませんでした。電波のある所でもう一度付けてください':'写真を保存できませんでした')}});
 $('pv-x').addEventListener('click',()=>{$('pv').hidden=true});$('pv').addEventListener('click',e=>{if(e.target===$('pv'))$('pv').hidden=true});
@@ -966,12 +980,134 @@ $('n-kiro-b').addEventListener('click',async()=>{const l=kiroL(),ph=new Map();$(
 $('n-kiro-x').addEventListener('click',()=>{kiroDone(kiroL());render()});
 $('q-cap').innerHTML=[50000,55000,60000,65000,70000,75000,80000,90000,100000].map(v=>'<tr><td>'+cm(v)+'円</td><td>'+cm(capOf(v))+'円</td></tr>').join('');
 $('q-sh').innerHTML=[5,10,15,20,25,30,40,50,60].map(k=>'<tr><td>'+k+'km</td><td>'+cm(shY(k))+'円</td></tr>').join('');
+/* ---------- カメラで取り込む：写真をAIが読み、確かめてから記録に入れる ----------
+   iPhone版は Gemini（日報アプリ・ボイスメモ要約と同じキー）、Claude版は Claude。写真は読み取りにだけ使い、残すのは「写真も付ける」を選んだときだけ */
+const AIKEY='taxi-nippo-ai-key',GEM='https://generativelanguage.googleapis.com/v1beta/',CLA=!!(window.claude&&window.claude.use);
+const aiKey=()=>{try{return localStorage.getItem(AIKEY)||''}catch(e){return ''}};
+let smp=null,smpOk=false,C=null,cac=null,cTurn=0;
+if(CLA)window.claude.use('sample').then(async s=>{smp=s||null;if(s){const l=await s.limits().catch(()=>null);smpOk=!!(l&&l.images)}if(!$('cm').hidden)camDraw()}).catch(()=>{});
+const cerr=(code,m)=>Object.assign(new Error(m||code),{code});
+/* 答えは少しずつ受け取る（Safariは約60秒なにも届かないと通信を切る）。混んでいるときは次のモデルへ */
+async function gemAsk(parts,o){const key=o.key||aiKey();if(!key)throw cerr('no_key');if(/[^\x21-\x7e]/.test(key))throw cerr('bad_key');
+  const body=JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0,maxOutputTokens:o.max||8192,...(o.json?{responseMimeType:'application/json'}:{})}});let last=null;
+  const one=async m=>{const ac=new AbortController(),ab=()=>ac.abort();let why='',t=0;const arm=ms=>{clearTimeout(t);t=setTimeout(()=>{why='slow';ac.abort()},ms)};if(o.signal){if(o.signal.aborted)throw cerr('cancelled');o.signal.addEventListener('abort',ab)}arm(100000);
+    try{const r=await fetch(GEM+'models/'+m+':streamGenerateContent?alt=sse',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body});
+      if(!r.ok){let j={};try{j=await r.json()}catch(e){}if(Array.isArray(j))j=j[0]||{};return {status:r.status,msg:((j.error||{}).message||'')+' '+((j.error||{}).status||'')}}
+      let out='',blk=false,er=null;const eat=l=>{if(!l.startsWith('data:'))return;let j;try{j=JSON.parse(l.slice(5))}catch(e){return}if(j.error){er=j.error;return}if((j.promptFeedback||{}).blockReason)blk=true;const c=(j.candidates||[])[0];if(!c)return;if(c.finishReason==='SAFETY')blk=true;out+=((c.content||{}).parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('')};
+      if(r.body&&r.body.getReader){const rd=r.body.getReader(),td=new TextDecoder();let buf='';for(;;){const x=await rd.read();if(x.done)break;arm(60000);buf+=td.decode(x.value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){eat(buf.slice(0,i));buf=buf.slice(i+1)}}eat(buf+td.decode())}else (await r.text()).split('\n').forEach(eat);
+      if(er)return {status:+er.code||500,msg:String(er.message||'')};return {status:200,text:out.trim(),blk}}
+    catch(e){if(o.signal&&o.signal.aborted)throw cerr('cancelled');throw cerr(why||(navigator.onLine===false?'offline':'network'))}finally{clearTimeout(t);if(o.signal)o.signal.removeEventListener('abort',ab)}};
+  let q=['gemini-flash-latest','gemini-flash-lite-latest'],listed=false,n=0;const tried=new Set();
+  while(n<6){if(!q.length){if(listed)break;listed=true;try{const L=await fetch(GEM+'models?pageSize=200',{signal:o.signal,headers:{'x-goog-api-key':key}});if(!L.ok)break;const j=await L.json();q=(j.models||[]).filter(x=>(x.supportedGenerationMethods||[]).includes('generateContent')).map(x=>x.name.replace(/^models\//,'')).filter(x=>/^gemini-[\d.]+-flash(-lite)?$/.test(x)&&!tried.has(x)).sort((a,b)=>parseFloat(b.slice(7))-parseFloat(a.slice(7))||a.length-b.length)}catch(e){break}continue}
+    const m=q.shift();if(tried.has(m))continue;tried.add(m);n++;let r;try{r=await one(m)}catch(e){if(e.code!=='network'||document.hidden===false&&n>1)throw e;await new Promise(z=>setTimeout(z,1200));r=await one(m)}
+    if(r.status===200){if(r.text)return r.text;if(r.blk)throw cerr('refused');last={status:0,msg:'empty'};continue}
+    if(![404,429,500,503].includes(r.status)){last=r;break}if(!last||last.status===404||last.status===0)last=r}
+  const f=last||{status:0,msg:''};throw cerr(f.status===429?'rate_limited':f.status===503||f.status===500?'busy':f.status===400&&/api.?key/i.test(f.msg)||f.status===401||f.status===403?'bad_key':f.status===0?'empty':'upstream',f.msg)}
+const CERR={no_key:'Geminiのキーが入っていません。',bad_key:'Geminiのキーが使えませんでした。キーを確かめてください。',rate_limited:CLA?'混み合っているか、使える回数を超えました。少し待ってからもう一度押してください。':'Geminiの無料で使える回数を超えました。しばらく（長いときは翌日）待ってからもう一度押してください。',busy:'いまGeminiが混み合っています。少し時間をおいてください。',offline:'電波がないので読み取れません。写真を撮っておいて、あとで「写真から選ぶ」で取り込めます。',network:'通信が切れました。電波のよい所でもう一度押してください。',slow:'返事が来ませんでした。もう一度押してください。',refused:'この写真は読み取れませんでした。別の写真で試してください。',empty:'答えが空でした。もう一度押してください。',invalid_json:'うまく読み取れませんでした。明るい所で、まっすぐ撮り直してください。',
+  not_granted:'Claudeに写真を送る許可がないので、読み取れません。',images_unavailable:'この画面では写真を送れません。iPhone版で試してください。',image_rejected:'この写真は使えませんでした。別の写真で試してください。',session_expired:'Claudeに入り直してから、もう一度押してください。',photo:'写真を開けませんでした。別の写真で試してください。'};
+
+const camPrompt=()=>`タクシー乗務員の写真から、数字を書き写してください。写っているのは、車のメーター（オドメーター）、乗務記録・日報、ETCの利用明細や領収書、手書きのメモなどです。今日は${ymd(new Date())}です。
+次の形のJSONだけを返してください。説明は付けないこと。
+{"records":[{"date":"乗務日や利用日 YYYY-MM-DD","meter":オドメーターが1つだけ写っているときの数字,"out":出庫時のメーター,"now":帰庫時のメーター,"sales":営収の合計（円）,"taxIncluded":営収が税込ならtrue・税抜ならfalse,"highwayKm":「高速利用k」など除外高速の距離の合計（km）,"tolls":[{"from":"入口のIC・料金所の名前","to":"出口のIC・料金所の名前","yen":料金（円）,"date":"利用日 YYYY-MM-DD","time":"HH:MM","who":"customer か return"}]}],"receipt":領収書や利用明細の写真ならtrue}
+きまり：
+・写っていないもの、はっきり読めないものは null。推測で数字を作らない。計算もしない。
+・オドメーターは積算（ふつう5〜6桁）だけ。TRIP（区間距離）、時計、速度は入れない。小数があれば整数の部分だけ。
+・出庫（始業）と帰庫（終業）の両方のメーターが書いてあれば out と now に入れ、meter は null。
+・日付ごとに records を分ける。日付が書いていなければ date は null。年がなければ、今日より先にならない、いちばん近い年にする。
+・ETCの明細は1行ごとに tolls に入れる。料金は割引後の、実際に払う額。首都高は from と to に出入口の名前を入れ、わからなければ to に「首都高」。
+・who は、お客様の利用・立替と書いてあれば customer、帰路・回送と書いてあれば return、なければ null。
+・氏名、住所、電話番号、カード番号、車両番号、登録番号は書き写さない。`;
+
+/* 数字のおかしなものは入れない */
+const cInt=(v,a,b)=>{const n=typeof v==='number'?v:typeof v==='string'?parseFloat(nz(v).replace(/[,\s円]/g,'').replace(/km$/i,'')):NaN;return Number.isFinite(n)&&n>=a&&n<=b?Math.floor(n):null};
+const cDate=v=>{const s=typeof v==='string'?v.trim().replace(/\//g,'-').replace(/-(\d)(?=-|$)/g,'-0$1'):'';return okDate(s)&&s>='2020-01-01'&&s<=ymd(new Date(Date.now()+864e5))?s:null};
+const cTime=v=>{const m=typeof v==='string'&&v.match(/^(\d{1,2}):(\d\d)/);return m&&+m[1]<24?+m[1]+m[2]/60:null};
+/* 明細の名前 → 表のIC。はっきり同じ名前のときだけ */
+const TOLLN={用賀:'東京',東京本線:'東京',東名東京:'東京',川崎浮島:'浮島JCT',浮島:'浮島JCT',川口本線:'川口JCT',三郷本線:'三郷JCT',高谷:'高谷JCT'};
+function icOf(s){let n=nz(s).replace(/\s/g,'').replace(/[（(].*?[)）]/g,'').replace(/(東名|中央|関越|東北|常磐|東関東|京葉|館山|圏央|外環)(高速|自動車)?道(路)?/,'').replace(/(料金所|インターチェンジ|インター|ＩＣ|IC|出口|入口|TB)$/i,'');if(!n)return null;if(TOLLN[n])return PI[TOLLN[n]];n=n.replace(/(本線|第[一二]|料金所)$/,'');if(TOLLN[n])return PI[TOLLN[n]];
+  if(PI[n]!=null)return PI[n];const L=PL.map((p,i)=>i).filter(i=>jn(PL[i].n)===n||(YOMI[PL[i].n]||'').split(',').includes(n));return L.length?L.sort((a,b)=>jcOnly(a)-jcOnly(b))[0]:null}
+const prevDay=d=>{const x=dOf(d);x.setDate(x.getDate()-1);return ymd(x)};
+/* 夜中〜朝の利用は、前の日に始めた乗務に入れる（その日の乗務がまだないとき） */
+function shiftDay(d,h){if(!d||h==null)return d;const p=prevDay(d),has=k=>recs().some(r=>r.date===k);return h<5&&!(has(d)&&!has(p))||h<12&&has(p)&&!has(d)?p:d}
+function legFrom(t){const y=cInt(t.yen,1,30000),f=String(t.from||'').trim().slice(0,30),g=String(t.to||'').trim().slice(0,30);if(y==null&&!(f&&g))return null;
+  const sh=/首都高/.test(f+g);let a=sh?null:icOf(f),b=sh?null:icOf(g),as='';
+  const df=p=>{const x=PL[p].on.find(o=>FROM[o]!=null&&PI[FROM[o]]!==p);return x?PI[FROM[x]]:null};
+  if(!sh&&a==null&&b!=null&&!f&&!EDGE[PL[b].n]){a=df(b);if(a!=null)as='乗った所は'+PL[a].n+'とみています'}else if(!sh&&b==null&&a!=null&&!g&&!EDGE[PL[a].n]){b=df(a);if(b!=null)as='降りた所は'+PL[b].n+'とみています'}
+  const p=a!=null&&b!=null&&a!==b?paths(a,b)[0]:null,who=t.who==='return'?'k':t.who==='customer'?'c':p&&EDGE[PL[b].n]&&!EDGE[PL[a].n]?'k':'c';
+  if(p){const bk=revOf(p),l={a:PL[a].n,b:PL[b].n,km:p.km,rt:false,via:viaOf(p),pay:who,ya:y,yb:null,ea:false,eb:false};if(bk.km!==p.km)l.kb=bk.km;return {l,as}}
+  return {l:{a:[f,g].filter(Boolean).join('→').slice(0,40)||'高速代',b:'',km:0,rt:false,via:'',pay:who,ya:y,yb:null,ea:false,eb:false},as:sh||HOPN(f)&&HOPN(g)?'首都高は除外なし':f||g?'除外の距離は入りません。表のICと名前が合わないためです':''}}
+const HOPN=n=>{const i=icOf(n);return i!=null&&HOP.includes(i)};
+/* AIの答え → 確かめる画面の中身。日付ごとに1つ */
+function camNorm(j){const m=new Map(),get=(d,q)=>{const k=d||'';if(!m.has(k))m.set(k,{on:true,date:d,out:null,now:null,meter:null,as:null,sales:null,incl:null,ex:null,legs:[]});return m.get(k)};
+  for(const r of Array.isArray(j&&j.records)?j.records.slice(0,40):[]){if(!r||typeof r!=='object')continue;const d=cDate(r.date),x={out:cInt(r.out,1,9999999),now:cInt(r.now,1,9999999),meter:cInt(r.meter,1,9999999),sales:cInt(r.sales,1,999999),ex:null},e=parseFloat(r.highwayKm);if(e>0&&e<1000)x.ex=r1(e);
+    if(x.out!=null&&x.now!=null)x.meter=null;if(Object.values(x).some(v=>v!=null)){const o=get(d);for(const k in x)if(x[k]!=null&&o[k]==null)o[k]=x[k];if(typeof r.taxIncluded==='boolean')o.incl=r.taxIncluded}
+    for(const t of Array.isArray(r.tolls)?r.tolls.slice(0,60):[]){if(!t||typeof t!=='object')continue;const g=legFrom(t);if(g)get(shiftDay(cDate(t.date)||d,cTime(t.time))).legs.push(Object.assign(g,{on:true,h:cTime(t.time),sure:t.who==='customer'||t.who==='return'}))}}
+  const L=[...m.values()].sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1);
+  for(const o of L){const t=target(o);if(o.meter!=null&&o.out==null&&o.now==null){o.as=t&&t.out!=null&&o.meter>=t.out?'now':'out'}else o.meter=null;
+    /* 帰りの高速のすぐあと（1時間以内）の首都高は、続きの帰りとみる */
+    const tl=o.legs.filter(g=>g.h!=null).sort((a,b)=>a.h-b.h);tl.forEach((g,i)=>{const p=tl[i-1];if(!g.sure&&!g.l.km&&p&&p.l.pay==='k'&&g.h-p.h<=1)g.l.pay='k'});
+    /* 高速利用k は、区間がわからないときだけ使う */
+    if(o.legs.some(g=>g.l.km>0)||t&&exOf(t)>0)o.ex=null;
+    const have=(t&&t.legs||[]).slice();for(const g of o.legs){const i=have.findIndex(h=>(h.ya===g.l.ya||h.yb===g.l.ya)&&(g.l.km?h.a===g.l.a&&h.b===g.l.b||!h.km:true));if(i>=0){g.on=false;g.dup=true;have.splice(i,1)}}}
+  return L}
+/* 日付のない写真と今日の写真は、いまの乗務へ。ほかは同じ日の記録へ */
+function target(o){const v=live();if(!o.date)return v.id?v:null;if(v.id&&v.date===o.date)return v;return recs().filter(r=>r.date===o.date).sort((a,b)=>(b.ts||0)-(a.ts||0))[0]||null}
+
+const SHK=(f,max,q)=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(cerr('photo')),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);no(cerr('photo'))};im.src=u});
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).replace(/^[^,]*,/,''));r.onerror=()=>no(cerr('photo'));r.readAsDataURL(b)});
+const jsonIn=t=>{const i=t.indexOf('{'),k=t.lastIndexOf('}');try{return JSON.parse(t.slice(i,k+1))}catch(e){throw cerr('invalid_json')}};
+async function camRead(files){const my=++cTurn;if(cac)cac.abort();cac=new AbortController();const sig=cac.signal;C={st:'read',files:[],urls:[],L:[],msg:''};camDraw();
+  try{const B=[];for(const f of files.slice(0,4))B.push(await SHK(f,1600,.85));if(my!==cTurn)return;C.files=B;C.urls=B.map(b=>URL.createObjectURL(b));camDraw();let j;
+    if(CLA){if(!smp||!smpOk)throw cerr('images_unavailable');j=await smp.json(camPrompt(),{images:B,signal:sig,cache:false})}
+    else{const P=[{text:camPrompt()}];for(const b of B)P.push({inlineData:{mimeType:'image/jpeg',data:await b64(b)}});j=jsonIn(await gemAsk(P,{signal:sig,json:true}))}
+    if(my!==cTurn)return;C.L=camNorm(j);C.keep=!!(j&&j.receipt)&&!(mode==='db'&&!assets);C.st=C.L.length?'ok':'none'}
+  catch(e){if(my!==cTurn||e&&e.code==='cancelled')return;C.st='err';C.code=e&&e.code||'';C.msg=CERR[C.code]||'うまく読み取れませんでした。もう一度試してください。'}
+  camDraw()}
+function camDraw(){const c=C||{st:'pick'},need=!CLA&&!aiKey(),st=c.st;
+  $('cm-t').textContent=st==='read'?'読み取っています…':st==='ok'?'写真と見くらべて、確かめてください':st==='none'?'数字が見つかりませんでした':st==='err'?'読み取れませんでした':'カメラで取り込む';
+  $('cm-p').innerHTML=(c.urls||[]).map((u,i)=>'<img src="'+u+'" alt="読み取った写真 '+(i+1)+'" data-u="'+i+'">').join('');
+  $('cm-h').hidden=st==='ok';$('cm-h').textContent=st==='read'?'ふつう10〜30秒かかります。':st==='none'?'メーターや明細の数字が大きく写るように、明るい所でまっすぐ撮ってください。':st==='err'?c.msg:'メーター、乗務記録、ETCの利用明細、領収書、手書きのメモを撮ると、日付・メーター・営収・高速代・ICを読み取ります。入れる前に確かめて直せます。';
+  const keyUi=!CLA&&(st==='pick'||st==='err')&&(need||c.code==='bad_key'||c.key);$('cm-key').hidden=!keyUi;$('cm-ks').hidden=CLA||keyUi||st!=='pick';$('cm-n').hidden=st!=='pick';
+  $('cm-n').textContent=CLA?smp&&smpOk?'写真はClaudeに送って読み取ります。お客様の名前や住所が写らないように撮ってください。':'この画面では写真を読み取れません。iPhone版を使ってください。':'写真はGoogle（Gemini）に送って読み取ります。無料枠では、Googleのサービス改善に使われることがあります。お客様の名前や住所が写らないように撮ってください。';
+  $('cm-pick').hidden=st==='read'||st==='ok'||need;$('cm-stop').textContent=st==='read'?'やめる':'閉じる';$('cm-ok').hidden=st!=='ok';$('cm-re').hidden=st!=='ok'&&st!=='err'||need;$('cm-re').textContent=st==='err'&&(c.files||[]).length?'もう一度読む':'撮り直す';
+  $('cm-l').innerHTML=st==='ok'?c.L.map(camBlock).join('')+(mode==='db'&&!assets?'':'<label class="chk"><input type="checkbox" id="cm-keep"'+(c.keep?' checked':'')+'>写真も記録に付ける</label>'):'';
+  if(st==='ok'){c.L.forEach((o,i)=>{const s=(k,v)=>{const n=$('cm-l').querySelector('[data-c="'+k+'"][data-i="'+i+'"]');if(n)n.value=v==null?'':v};s('date',o.date||live().date);for(const k of ['out','now','meter'])s(k,o[k]);s('sales',o.sales==null?null:cm(o.sales));s('ex',o.ex);o.legs.forEach((g,q)=>{const n=$('cm-l').querySelector('[data-c="yen"][data-i="'+i+'"][data-q="'+q+'"]');if(n)n.value=g.l.ya==null?'':cm(g.l.ya)})});camCheck()}}
+function camBlock(o,i){const t=target(o),cur=(k,v)=>t&&t[k]!=null&&t[k]!==v?'<small class="cw">いまの記録は '+(k==='sales'?cm(t[k])+'円':t[k])+'。入れると置き換わります</small>':'',
+  inp=(k,lab,u,m)=>'<label class="cf"><span>'+lab+cur(k==='meter'?o.as:k,o[k])+'</span><span class="yi"><input data-c="'+k+'" data-i="'+i+'" inputmode="'+(m||'numeric')+'" autocomplete="off">'+u+'</span></label>',seg=(d,on,x,q)=>'<button type="button" data-g="'+d+'" data-i="'+i+'"'+(q!=null?' data-q="'+q+'"':'')+' aria-pressed="'+on+'">'+x+'</button>';
+  return '<fieldset class="cr'+(o.on?'':' off')+'"><div class="ch">'+(C.L.length>1?'<label class="chk"><input type="checkbox" data-c="on" data-i="'+i+'"'+(o.on?' checked':'')+'>入れる</label>':'')+'<label>乗務日<input type="date" data-c="date" data-i="'+i+'"></label><small>'+(t?'この日の記録に足します':o.date&&o.date!==live().date?'新しい記録になります':'いまの乗務に入れます')+'</small></div>'
+    +(o.meter!=null?inp('meter','メーター','km')+'<div class="seg" role="group" aria-label="どのメーターか">'+seg('mo',o.as==='out','出庫時')+seg('mn',o.as==='now','今（帰庫時）')+'</div>':'')+(o.out!=null?inp('out','出庫時のメーター','km'):'')+(o.now!=null?inp('now','今（帰庫時）のメーター','km'):'')
+    +(o.sales!=null?inp('sales','営収','円')+'<div class="seg" role="group" aria-label="営収の入れ方">'+seg('ti',o.incl!==false,'税込')+seg('te',o.incl===false,'税抜')+'</div>':'')+(o.ex!=null?inp('ex','除外高速の合計（高速利用k）','km','decimal'):'')
+    +o.legs.map((g,q)=>'<div class="cl"><label class="chk"><input type="checkbox" data-c="leg" data-i="'+i+'" data-q="'+q+'"'+(g.on?' checked':'')+'><span>'+esc(legName(g.l))+'<small>'+(g.dup?'<b class="cw">もう入っているようです</b> ':'')+(g.l.km?'除外 '+f1(g.l.km)+'km'+(g.as?'。':''):'')+esc(g.as)+'</small></span></label><span class="yi"><input data-c="yen" data-i="'+i+'" data-q="'+q+'" inputmode="numeric" autocomplete="off" aria-label="'+esc(legName(g.l))+'の高速代">円</span><div class="seg" role="group" aria-label="だれの高速代か">'+seg('pc',g.l.pay!=='k','お客様',q)+seg('pk',g.l.pay==='k','帰り',q)+'</div></div>').join('')+'<p class="cw" data-w="'+i+'" hidden></p></fieldset>'}
+/* 数字のつじつま */
+function camCheck(){C.L.forEach((o,i)=>{const t=target(o)||{},out=o.as==='out'?o.meter:o.out!=null?o.out:t.out,now=o.as==='now'?o.meter:o.now!=null?o.now:t.now,w=[];if(out!=null&&now!=null&&(o.meter!=null||o.out!=null||o.now!=null)){const d=now-out;if(d<0)w.push('帰庫のメーターが、出庫より小さくなっています。');else if(d>800)w.push('走った距離が'+cm(d)+'kmになります。')}if(o.sales!=null&&(o.sales<3000||o.sales>250000))w.push('営収が'+cm(o.sales)+'円になっています。');if(o.legs.some(g=>g.on&&g.l.ya>8000))w.push('高速代が8,000円を超えている所があります。');
+    const n=$('cm-l').querySelector('[data-w="'+i+'"]');if(n){n.hidden=!w.length;n.textContent=w.length?w.join('')+'写真を確かめてください。':''}});
+  $('cm-ok').disabled=!C.L.some(o=>o.on&&(['out','now','meter','sales','ex'].some(k=>o[k]!=null)||o.legs.some(g=>g.on)))}
+$('cm-l').addEventListener('input',e=>{const D=e.target.dataset,o=C&&C.L[+D.i],v=e.target.value;if(!o||!D.c)return;if(['out','now','meter','sales'].includes(D.c))o[D.c]=digits(v);else if(D.c==='ex'){const n=parseFloat(nz(v).replace(/[^\d.]/g,''));o.ex=n>0&&n<1000?r1(n):null}else if(D.c==='yen')o.legs[+D.q].l.ya=digits(v);else return;camCheck()});
+$('cm-l').addEventListener('change',e=>{const D=e.target.dataset;if(e.target.id==='cm-keep'){C.keep=e.target.checked;return}const o=C&&C.L[+D.i];if(!o)return;if(D.c==='on'){o.on=e.target.checked;camDraw()}else if(D.c==='leg'){o.legs[+D.q].on=e.target.checked;camCheck()}else if(D.c==='date'){if(okDate(e.target.value)){o.date=e.target.value;camDraw()}}});
+$('cm-l').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const D=b.dataset,o=C.L[+D.i],g=D.g;if(g==='mo'||g==='mn')o.as=g==='mo'?'out':'now';else if(g==='ti'||g==='te')o.incl=g==='ti';else o.legs[+D.q].l.pay=g==='pk'?'k':'c';const y=$('cm-s').scrollTop;camDraw();$('cm-s').scrollTop=y});
+/* 記録に入れる。まとめて元に戻せる */
+async function camApply(){const L=C.L.filter(o=>o.on),was=[],files=C.keep?C.files:[],done=[];$('cm-ok').disabled=true;const ph=[];for(const b of files)try{ph.push(await keepPhoto(await SHK(b,1280,.72)))}catch(e){}
+  for(const o of L){const t=target(o),fresh=!t,v=live(),base=t||(!o.date||o.date===v.date?JSON.parse(JSON.stringify(v)):{id:null,date:o.date,open:o.date===today()&&!openRec(),out:null,now:null,sales:null,incl:true,paid:false,legs:[]}),r=JSON.parse(JSON.stringify(base));if(!r.id)r.id='s'+Date.now().toString(36)+done.length;was.push([r.id,fresh?null:JSON.parse(JSON.stringify(t))]);
+    r.legs=r.legs||[];if(o.meter!=null)r[o.as]=o.meter;for(const k of ['out','now','sales'])if(o[k]!=null)r[k]=o[k];if(o.sales!=null&&o.incl!=null)r.incl=o.incl;if(o.ex!=null)r.legs.push({a:'高速利用k（写真から）',b:'',km:o.ex,rt:false,via:'乗務記録の合計',pay:'c',ya:null,yb:null,ea:false,eb:false});
+    for(const g of o.legs)if(g.on)r.legs.push(Object.assign({},g.l));if(ph.length&&!done.length)r.photos=(r.photos||[]).concat(ph);r.ts=Date.now();r.v=JVER;draft=null;dayBy=false;put(r);done.push(r)}
+  camShut();const one=done.length===1&&done[0];if(one&&(!one.open||openRec()&&openRec().id!==one.id)){viewId=one.id}if(one)curM=monthOf(one.date);render();
+  toast(one?md(one.date)+'の記録に入れました':done.length+'日分を入れました',()=>{was.forEach(([id,w])=>w?put(w):del(id));ph.forEach(later9);viewId=null;render()})}
+function camShut(){cTurn++;if(cac)cac.abort();if(C)(C.urls||[]).forEach(u=>URL.revokeObjectURL(u));C=null;$('cm').hidden=true;document.body.classList.remove('open')}
+function camOpen(){C={st:'pick'};$('cm').hidden=false;document.body.classList.add('open');$('toast').hidden=true;camDraw();$('cm-s').scrollTop=0}
+$('b-cam').addEventListener('click',camOpen);$('cm-stop').addEventListener('click',camShut);$('cm-ok').addEventListener('click',camApply);
+$('cm-re').addEventListener('click',()=>{if(C.st==='err'&&C.files.length){camRead(C.files);return}C={st:'pick'};camDraw()});
+for(const id of ['cm-cam','cm-lib'])$(id).addEventListener('change',e=>{const f=[...(e.target.files||[])];e.target.value='';if(f.length)camRead(f)});
+$('cm-p').addEventListener('click',e=>{if(e.target.dataset.u!=null){$('pv-img').src=e.target.src;$('pv').hidden=false}});
+$('cm-ks').addEventListener('click',()=>{C={st:'pick',key:true};camDraw()});
+$('cm-kb').addEventListener('click',async()=>{const k=$('cm-k').value.trim(),st=t=>{$('cm-km').textContent=t};if(!k){st('キーを貼り付けてから押してください。');return}st('確かめています…');$('cm-kb').disabled=true;const save=()=>{try{localStorage.setItem(AIKEY,k)}catch(e){}$('cm-k').value='';if(aiKey()!==k){st('この端末に保存できませんでした。');return}st('');C={st:'pick'};camDraw();toast('キーを保存しました')};
+  try{await gemAsk([{text:'「はい」とだけ答えてください。'}],{key:k,max:2048});save()}catch(e){if(['empty','refused','rate_limited','busy'].includes(e.code))save();else st(e.code==='bad_key'?'このキーは使えませんでした。コピーした文字を確かめてください。':'つながりませんでした。電波を確かめてください。保存していません。')}finally{$('cm-kb').disabled=false}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cm').hidden)camShut()});
 /* ---------- どこで動いているか ---------- */
 const SOLO=/github\.io$/.test(location.hostname)||/^(127\.0\.0\.1|localhost)$/.test(location.hostname),INC=!!(window.claude&&window.claude.use),alone=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 if(!INC&&SOLO&&!alone){$('tip').hidden=false;$('tip').textContent='Safariの共有ボタン（□に↑）→「ホーム画面に追加」で、アイコン1回で開けます。電波がなくても使えます。'}
 if(!INC&&SOLO&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});addEventListener('pageshow',e=>{if(e.persisted)newDay()});
-window.JG={parseSay,takeKiro,homeOf,judgeOf,shY,shKm,EXITS,revOf,find,word,tollOf,money,capOf,toBase,needMore,PL,PI,ND,R,paths,viaOf,recs,live,calc,match,backup,restore,monthOf,periodOf,pend:()=>pend,K:()=>K,view:()=>vb,XY,EDGE};
+window.JG={camNorm,icOf,parseSay,takeKiro,homeOf,judgeOf,shY,shKm,EXITS,revOf,find,word,tollOf,money,capOf,toBase,needMore,PL,PI,ND,R,paths,viaOf,recs,live,calc,match,backup,restore,monthOf,periodOf,pend:()=>pend,K:()=>K,view:()=>vb,XY,EDGE};
 render();startStore();
 
 }
