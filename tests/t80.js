@@ -5,6 +5,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?'✓ ':'✗ ')+m);if(!c){bad++;process
 (async()=>{const b=await chromium.launch();
 async function page(o){o=o||{};const c=await b.newContext({viewport:{width:o.w||390,height:o.h||844},isMobile:!!o.touch,hasTouch:true,colorScheme:o.cs||'light'}),p=await c.newPage();p.E=[];p.on('pageerror',e=>p.E.push(e.message));await p.route(/fonts\.(googleapis|gstatic)\.com/,r=>r.abort());
   await p.clock.install({time:o.at||new Date(2026,11,30,14)});if(o.init)await p.addInitScript(o.init,o.arg);await p.goto(o.url||APP);await p.waitForTimeout(300);return p}
+const WIDE=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?'':document.documentElement.scrollWidth+' '+[...document.querySelectorAll('body *')].filter(n=>n.offsetParent&&(n.getBoundingClientRect().right>innerWidth+1||n.scrollWidth>n.clientWidth+40&&n.tagName==='INPUT')).slice(0,6).map(n=>n.tagName+'#'+n.id+'.'+n.className+' '+Math.round(n.getBoundingClientRect().right)).join(' / '));
 const T=async(p,s)=>(await p.textContent(s)).replace(/\s+/g,' ').trim(),end=async p=>{ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close()};
 const ride=async(p,q)=>{await p.click('#b-home');await p.fill('#q',q);await p.locator('#ql button').first().click()};
 
@@ -72,8 +73,8 @@ p=await page();ok(await p.locator('#n-kiro').isHidden(),'記録がなければ�
 const jb=await p.evaluate(()=>JG.backup());await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(300);await p.evaluate(t=>JG.restore(t),jb);await p.evaluate(o=>JG.restore(JSON.stringify({app:'kiro-kosoku',records:o})),old);ok(await p.evaluate(()=>JG.recs().reduce((s,r)=>s+JG.money(r).k,0))===2920,'この管理帳のバックアップを通しても、引っ越しの印が残る');await end(p);
 
 console.log('7. 画面');
-for(const w of [320,390,1100]){p=await page({w,h:w>800?800:664,touch:w<800,cs:w===390?'dark':'light'});await p.fill('#f-sales','123456');await ride(p,'新空港');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w+'px 帰りの画面が横にはみ出さない');
+for(const w of [320,390,1100]){p=await page({w,h:w>800?800:664,touch:w<800,cs:w===390?'dark':'light'});await p.fill('#f-sales','123456');await ride(p,'新空港');{const x=await WIDE(p);ok(!x,w+'px 帰りの画面が横にはみ出さない '+x)}
   ok(await p.evaluate(()=>{const g=document.querySelector('#rs .go').getBoundingClientRect(),j=document.getElementById('rs-j').getBoundingClientRect(),y=document.getElementById('rs-yt').getBoundingClientRect();return j.top>=0&&j.bottom<=g.top&&y.bottom<=g.top}),w+'px 判断と除外の距離が、ボタンの上に見えている');await p.click('#rs-b');
-  await p.evaluate(()=>{document.getElementById('toast').hidden=true;scrollTo(0,1e6)});await p.waitForTimeout(100);ok(await p.evaluate(()=>{const a=document.querySelector('.act').getBoundingClientRect(),d=[...document.querySelectorAll('main details summary')].pop().getBoundingClientRect();return innerWidth>=820||d.bottom<=a.top+1&&a.bottom<=innerHeight+1}),w+'px 下のボタンが、いちばん下の中身にかぶらない');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w+'px 記録の画面');
+  await p.evaluate(()=>{document.getElementById('toast').hidden=true;scrollTo(0,1e6)});await p.waitForTimeout(100);ok(await p.evaluate(()=>{const a=document.querySelector('.act').getBoundingClientRect(),d=[...document.querySelectorAll('main details summary')].pop().getBoundingClientRect();return innerWidth>=820||d.bottom<=a.top+1&&a.bottom<=innerHeight+1}),w+'px 下のボタンが、いちばん下の中身にかぶらない');{const x=await WIDE(p);ok(!x,w+'px 記録の画面 '+x)}
   ok(await p.evaluate(()=>[...document.querySelectorAll('.act .btn,.act2 .btn')].every(b=>b.getBoundingClientRect().height>=48&&b.scrollWidth<=b.clientWidth+1)),w+'px ボタンが押しやすい');await end(p)}
 await b.close();console.log(bad?'NG '+bad:'ALL OK')})();
