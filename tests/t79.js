@@ -5,7 +5,7 @@ const ok=(c,m)=>console.log((c?'  ✓ ':'  ✗ ')+m);
 const APP=(process.env.APP_URL||'file://'+__dirname+'/../index.html').replace(/index\.html$/,'jogai/index.html');
 async function page(w,h,opt,init,at){const ctx=await b.newContext(Object.assign({viewport:{width:w||390,height:h||844},hasTouch:true,isMobile:(w||390)<700},opt||{}));await fr(ctx);
   const p=await ctx.newPage();const E=[];p.on('pageerror',e=>E.push(e.message));p.E=E;await p.clock.install({time:at||new Date(2026,11,30,9,30)});
-  await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear()});if(init)await p.addInitScript(init);
+  if(init)await p.addInitScript(init);
   await p.goto(APP);await p.waitForTimeout(400);return p}
 const T=async(p,s)=>(await p.textContent(s)).replace(/\s+/g,' ').trim();
 const add=async(p,q,re)=>{await p.click('#b-add');await p.fill('#q',q);const l=p.locator('#ql button');await (re?l.filter({hasText:re}):l).first().click();await p.waitForTimeout(200)};
@@ -111,9 +111,42 @@ ok(await p.evaluate(()=>{const s=Object.values(__net.store);return s.length===1&
 await p.fill('#f-now','250');await p.clock.runFor(1500);await p.waitForTimeout(100);ok(await p.evaluate(()=>Object.values(__net.store)[0].now)===250&&/Claudeに保存/.test(await T(p,'#status')),'続けて保存される');
 ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
 
-console.log('9. 狭い画面・広い画面・夜の色');
+console.log('9. 高速代');
+p=await page();
+const tl=(a,b,n)=>p.evaluate(([a,b,n])=>JG.tollOf(JG.paths(JG.PI[a],JG.PI[b])[0],n).yen,[a,b,n]);
+ok(await tl('東京','横浜町田')===800&&await tl('東京','御殿場')===2620&&await tl('東京','御殿場',true)===1830&&await tl('篠崎','幕張',true)===330,'目安：東京→横浜町田800円、御殿場2,620円（深夜1,830円）、京葉道路は深夜割引なし');
+ok(await tl('東京','平塚')===null,'料金がわからない道路が入ると、目安を出さない');
+ok(await p.evaluate(()=>JG.PL.every((x,a)=>[0,18,34,52,70,96,110,120,140,160,180].every(b=>b>=JG.PL.length||JG.paths(a,b).every(q=>{const t=JG.tollOf(q,false),n=JG.tollOf(q,true);return t.yen==null?n.yen==null:t.yen>=0&&t.yen<20000&&n.yen<=t.yen&&t.yen%10===0&&n.yen%10===0})))),'どの組み合わせでも、目安がおかしな数字にならない');
+await p.click('#b-add');await p.fill('#q','町田');await p.locator('#ql button').first().click();ok(/片道 約800円/.test(await T(p,'#rs-yt'))&&!(await p.isChecked('#rs-n')),'選ぶと、高速代の目安が出る（昼は深夜割引なし）');
+await p.check('#rs-n');ok(/約560円/.test(await T(p,'#rs-yt')),'深夜にすると3割引');await p.uncheck('#rs-n');await p.click('#rt-2');await p.click('#rs-b');
+ok(await p.inputValue('[data-ya="0"]')==='800'&&await p.inputValue('[data-yb="0"]')==='800'&&await T(p,'[data-tya="0"]')==='目安','往復は、行き（お客様）と帰りに目安が入る');
+ok(await T(p,'#y-c')==='800円'&&await T(p,'#y-k')==='800円'&&await T(p,'#y-co')==='―'&&/営収を入れると/.test(await T(p,'#y-cap')),'営収を入れるまで、会社負担は出さない');
+await p.fill('#f-sales','68530');ok(/上限 2,400円/.test(await T(p,'#y-cap'))&&await T(p,'#y-co')==='800円'&&await T(p,'#y-me')==='0円','営収68,530円（税込）→ 上限2,400円（営業所の掲示の例）');
+await p.locator('[data-yb="0"]').tap();await p.keyboard.type('2600',{delay:20});ok(await p.inputValue('[data-yb="0"]')==='2600'&&await T(p,'#y-co')==='2,400円'&&await T(p,'#y-me')==='200円'&&/営収があと約2,970円（税込）/.test(await T(p,'#y-n')),'金額を押してそのまま打つと、目安が置き換わる。途中で入力が切れない。帰り2,600円 → 会社2,400・自己200、あと2,970円 '+await T(p,'#y-n'));
+ok(await T(p,'[data-tyb="0"]')===''&&await T(p,'[data-tya="0"]')==='目安','直した方だけ「目安」が消える');
+ok(await p.evaluate(()=>[JG.capOf(62300),JG.capOf(JG.toBase(66000,true)),JG.needMore(2600,68530,true)].join())==='2400,2400,2970','上限の計算');
+await p.fill('[data-yb="0"]','12600');ok(!/営収があと/.test(await T(p,'#y-n'))&&await T(p,'#y-me')==='10,200円','とどかない営収の案内は出さない');await p.fill('[data-yb="0"]','2600');
+await p.click('#t-ex');ok(/上限 2,700円/.test(await T(p,'#y-cap')),'税抜に切り替え（68,530円 → 2,700円）');await p.click('#t-in');
+await p.click('#b-yen');await p.keyboard.type('1010');ok(await p.inputValue('[data-ya="1"]')==='1010'&&await T(p,'#y-c')==='1,810円'&&await T(p,'#w-e')==='39.4km','「高速代だけ足す」はすぐ金額を打てる。除外の距離は変わらない');
+await p.locator('[data-pk="1"]').click();ok(await T(p,'#y-c')==='800円'&&await T(p,'#y-k')==='3,610円','お客様 → 帰り に変えられる');
+await p.fill('[data-nm="1"]','首都高 用賀→錦糸町');await p.fill('[data-ya="1"]','');ok(/未入力の所が1つ/.test(await T(p,'#y-n')),'未入力があると知らせる');await p.fill('[data-ya="1"]','500');
+await p.locator('[data-one="0"]').click();ok(await p.locator('[data-yb="0"]').count()===0&&await p.inputValue('[data-ya="0"]')==='800'&&await T(p,'#y-c')==='800円','往復 → 片道にすると、行きの分だけ残る');
+await add(p,'新空港から高谷');await p.click('#rs-b');ok(await p.getAttribute('[data-pk="2"]','aria-pressed')==='true','都内へ向かう片道は、はじめから「帰り」');
+await p.fill('[data-ya="2"]','1000');await p.check('#f-paid');ok(await T(p,'#t-c')==='800円'&&await T(p,'#t-co')==='1,500円'&&await p.locator('#b-paid').isHidden(),'月の合計。精算済みは「まだ精算していない」に入らない');
+await p.uncheck('#f-paid');ok(/まだ精算していない会社負担 1,500円/.test(await T(p,'#t-w')),'まだ精算していない額');await p.click('#b-paid');ok(await p.isChecked('#f-paid')&&await T(p,'#t-w')==='','まとめて精算済み');await p.click('#toast-b');ok(!(await p.isChecked('#f-paid')),'それも戻せる');
+await p.click('#b-close');ok(/高速代 お客様 800円・帰り 1,500円（会社 1,500・自己 0）/.test(await T(p,'#rows')),'一覧にも高速代 '+await T(p,'#rows'));
+ok(await p.locator('#fav-l button',{hasText:'首都高 用賀→錦糸町'}).count()===1,'首都高の代金も「よく使う区間」に');
+await p.reload();await p.waitForTimeout(300);ok(await T(p,'#t-co')==='1,500円','開き直しても残る');
+const b2=await p.evaluate(()=>JG.backup());await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(300);await p.evaluate(t=>JG.restore(t),b2);ok(await T(p,'#t-co')==='1,500円'&&await T(p,'#t-c')==='800円','バックアップにも高速代が入る');
+ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+p=await page(390,844,null,()=>{if(!localStorage.getItem('jogai-v1'))localStorage.setItem('jogai-v1',JSON.stringify([{id:'old1',date:'2026-12-30',open:true,out:100,now:300,legs:[{a:'東京',b:'横浜町田',km:19.7,rt:true,via:'東名'}],ts:1}]))});
+ok(await T(p,'#w-e')==='39.4km'&&await p.inputValue('[data-ya="0"]')===''&&await T(p,'#y-c')==='0円','前の版の記録（高速代なし）もそのまま開ける');ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+p=await page(390,844,null,null,new Date(2027,1,4,1,0));await p.click('#b-add');await p.fill('#q','町田');await p.locator('#ql button').first().click();ok(/約800円/.test(await T(p,'#rs-yt'))&&await p.locator('#rs-nl').isHidden(),'2027年2月4日からは、深夜でも割引前の料金を出す');await p.context().close();
+p=await page(390,844,null,null,new Date(2027,1,3,1,0));await p.click('#b-add');await p.fill('#q','町田');await p.locator('#ql button').first().click();ok(/約560円/.test(await T(p,'#rs-yt'))&&await p.isChecked('#rs-n'),'2月3日の深夜1時は、はじめから深夜割引');await p.context().close();
+
+console.log('10. 狭い画面・広い画面・夜の色');
 for(const [w,h] of [[320,568],[360,640]]){p=await page(w,h);await p.fill('#f-out','352345');const o1=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
   await add(p,'三郷から市川北');const r=await p.locator('#rs-b').boundingBox();ok(o1&&await p.evaluate(()=>document.getElementById('pp').scrollWidth<=document.getElementById('pp').clientWidth&&document.documentElement.scrollWidth<=innerWidth)&&r.y+r.height<=h+1,w+'pxで横にはみ出さず、「足す」が見える');
-  await p.click('#rs-b');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w+'pxの記録の画面');ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close()}
+  await p.click('#rt-2');await p.click('#rs-b');await p.fill('#f-sales','123456');await p.fill('[data-yb="0"]','12345');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w+'pxの記録の画面');ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close()}
 p=await page(1180,800,{colorScheme:'dark'});await p.click('#b-add');await p.waitForTimeout(200);const m=await p.locator('.mapw').boundingBox(),q=await p.locator('#pp').boundingBox();ok(q.x>=m.x+m.width-1&&m.height>600,'広い画面では、地図と選ぶ所が横に並ぶ');ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
 await b.close()})();
