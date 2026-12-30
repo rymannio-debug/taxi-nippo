@@ -19,6 +19,12 @@ if os.path.isdir(os.path.join(src,'voice-memo')):
     vm=json.load(open(os.path.join(dst,'voice-memo','manifest.webmanifest'),encoding='utf8'))
     vm['name']='試し版 '+vm['name'];vm['short_name']='試し版 ボイス'
     json.dump(vm,open(os.path.join(dst,'voice-memo','manifest.webmanifest'),'w',encoding='utf8'),ensure_ascii=False,indent=1)
+# 除外高速の管理帳（jogai/）も試し版に入れる。名前に「試し版」を付ける（記録の保存場所も本番と別になる）
+if os.path.isdir(os.path.join(src,'jogai')):
+    shutil.copytree(os.path.join(src,'jogai'), os.path.join(dst,'jogai'))
+    jm=json.load(open(os.path.join(dst,'jogai','manifest.webmanifest'),encoding='utf8'))
+    jm['name']='試し版 '+jm['name'];jm['short_name']='試し版 除外'
+    json.dump(jm,open(os.path.join(dst,'jogai','manifest.webmanifest'),'w',encoding='utf8'),ensure_ascii=False,indent=1)
 m=json.load(open(os.path.join(dst,'manifest.webmanifest'),encoding='utf8'))
 m['name']='試し版 '+m['name'];m['short_name']='試し版'
 json.dump(m,open(os.path.join(dst,'manifest.webmanifest'),'w',encoding='utf8'),ensure_ascii=False,indent=1)

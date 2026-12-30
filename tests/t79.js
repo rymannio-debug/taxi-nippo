@@ -1,0 +1,118 @@
+// 除外高速の管理帳（jogai/）：控除距離一覧表（研修マニュアル27〜28ページ）との照合、乗った所→降りた所、365kmの残り、乗務記録の数字、
+// 締める・直す・元に戻す、月（15日締め）、バックアップ、Claude版で電波がないとき、狭い画面
+(async()=>{const {chromium}=require('./pw');const fr=require('./fontroute');const fs=require('fs');const b=await chromium.launch();
+const ok=(c,m)=>console.log((c?'  ✓ ':'  ✗ ')+m);
+const APP=(process.env.APP_URL||'file://'+__dirname+'/../index.html').replace(/index\.html$/,'jogai/index.html');
+async function page(w,h,opt,init,at){const ctx=await b.newContext(Object.assign({viewport:{width:w||390,height:h||844},hasTouch:true,isMobile:(w||390)<700},opt||{}));await fr(ctx);
+  const p=await ctx.newPage();const E=[];p.on('pageerror',e=>E.push(e.message));p.E=E;await p.clock.install({time:at||new Date(2026,11,30,9,30)});
+  await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear()});if(init)await p.addInitScript(init);
+  await p.goto(APP);await p.waitForTimeout(400);return p}
+const T=async(p,s)=>(await p.textContent(s)).replace(/\s+/g,' ').trim();
+const add=async(p,q,re)=>{await p.click('#b-add');await p.fill('#q',q);const l=p.locator('#ql button');await (re?l.filter({hasText:re}):l).first().click();await p.waitForTimeout(200)};
+const res=async p=>(await T(p,'#rs-t'))+' '+(await T(p,'#rs-k'));
+const calc=(p,a,b)=>p.evaluate(([a,b])=>JG.paths(JG.PI[a],JG.PI[b]).map(x=>x.km),[a,b]);
+
+console.log('1. 控除距離一覧表との照合');
+const blk=f=>{const s=fs.readFileSync(__dirname+'/../'+f,'utf8'),i=s.indexOf('const R=['),j=s.indexOf('\n];',i);return s.slice(i,j)};
+ok(blk('jogai/index.html')===blk('kosoku/index.html')&&blk('jogai/index.html').length>5000,'表の数字は、帰路高速アプリと同じ');
+let p=await page();
+const chk=await p.evaluate(()=>{const {R,PI,paths}=JG,cl=n=>n.replace(/（→[^）]*）/g,'').replace(/[▶◀]/g,'').trim(),SM={'館山道 市原':'市原','館山道 姉崎袖ケ浦':'姉崎袖ケ浦','横浜町田JCT':'横浜町田','新保土ヶ谷':'新保土ヶ谷JCT','港北・横浜港北JCT':'港北'};
+  const O={tomei:['東京'],chuo:['高井戸'],kanetsu:['練馬','大泉JCT'],tohoku:['川口JCT'],joban:['三郷JCT'],keiyo:['篠崎','高谷JCT'],higashikanto:['高谷JCT','篠崎'],aqua:['浮島JCT'],daisan:['玉川'],yokoshin:['玉川','三ツ沢（首都高K2）'],yokoyoko:['玉川','三ツ沢（首都高K2）'],hodogaya:['新保土ヶ谷JCT'],odaatsu:['厚木'],seisho:['国道134号（大磯東）'],togane:['千葉東JCT'],honcho:['横須賀'],kanazawa:['並木']};
+  let n=0;const ng=[];const t=(a,b,k,all)=>{if(k==null||a===b)return;n++;const l=paths(PI[a],PI[b]).map(x=>x.km);if(!(all?l.some(v=>Math.abs(v-k)<.05):Math.abs(l[0]-k)<.05))ng.push(a+'→'+b+' 表'+k+' 計算'+l.join('/'))};
+  for(const r of R){if(r.gx){for(const T of r.T)T.cols.forEach((c,j)=>T.rows.forEach(x=>{const v=x[1+j];if(v!=null&&v!=='乗')t(c,cl(x[0]),parseFloat(v),1)}));continue}
+    for(const x of r.ic){const c=cl(x[0]),nm=SM[c]||c,ks=Array.isArray(x[1])?x[1]:[x[1]];ks.forEach((k,j)=>{if(k===0)return;t(O[r.id][j],nm,k,nm==='新保土ヶ谷JCT')})}}
+  return {n,ng}});
+ok(chk.n>330&&chk.ng.length===0,'表の数字 '+chk.n+'個が全部合う '+chk.ng.slice(0,5).join('、'));
+ok((await calc(p,'松戸','京葉JCT'))[0]===5.3&&(await calc(p,'三郷南','三郷JCT'))[0]===4.1,'マニュアルの例：松戸→京葉JCT 5.3km、三郷南→三郷JCT 4.1km');
+ok((await calc(p,'高谷JCT','蘇我'))[0]===29.5&&(await calc(p,'篠崎','千葉北'))[0]===22.5,'東関道経由の蘇我 29.5、京葉道経由の千葉北 22.5（宮野木JCTで乗り継ぎ）');
+ok((await calc(p,'新空港','三郷JCT'))[0]===68.4&&(await calc(p,'東京','平塚'))[0]===43.6,'路線をまたぐ：新空港→外環→三郷JCT 68.4、東京→厚木→平塚 43.6');
+ok((await calc(p,'新空港','大栄')).length===0&&(await calc(p,'木更津南','君津')).length===0,'表から出せない組み合わせは出さない');
+ok(await p.evaluate(()=>{const n=JG.PL.length;for(let a=0;a<n;a++)for(let b=0;b<n;b+=7){for(const x of JG.paths(a,b))if(!(x.km>=0)||!x.legs.length||Math.abs(x.legs.reduce((s,l)=>s+l.km,0)-x.km)>.05)return false}return true}),'どの組み合わせでも、区間の足し算と合計が合う');
+
+console.log('2. 最初の画面');
+ok(await T(p,'#m-d')==='365.0km'&&/この乗務で走れる距離/.test(await T(p,'#m-l'))&&await p.inputValue('#f-date')==='2026-12-30','365.0km、乗務日は今日');
+ok(await p.locator('#b-close').isDisabled()&&await p.locator('#rows-0').isVisible(),'何も入れていないうちは締められない');
+
+console.log('3. 名前で探して足す');
+await add(p,'町田');
+ok(await T(p,'#fa-n')==='東京'&&/首都高3号/.test(await T(p,'#fa-s'))&&await res(p)==='東京 → 横浜町田 19.7km','「町田」→ 東京（首都高3号）から 19.7km');
+await p.click('#rt-2');ok(await res(p)==='東京 ⇄ 横浜町田 39.4km','往復 39.4km（マニュアルの例）');
+await p.click('#rs-b');ok(await p.locator('#pk').isHidden()&&/39\.4/.test(await T(p,'#s-ex'))&&await T(p,'#m-d')==='404.4km','足すと、走れる距離が 404.4km にのびる');
+ok(await p.locator('#toast-b').isVisible(),'元に戻すが出る');await p.click('#toast-b');ok(await p.locator('#legs li').count()===0&&await T(p,'#m-d')==='365.0km','元に戻せる');
+await add(p,'なりた',/^新空港/);ok(await res(p)==='高谷JCT → 新空港 48.8km','ひらがなの「なりた」で新空港も');await p.click('#rs-b');
+await add(p,'三郷から川越まで往復');ok(await res(p)==='三郷JCT ⇄ 川越 100.0km','「三郷から川越まで往復」（外環 29.6 ＋ 関越 20.4）× 2 '+await res(p));
+await p.click('#pk-x');
+await p.click('#b-add');await p.fill('#q','逗葉新道');ok(/対象外です。除けません/.test(await T(p,'#ql')),'対象外の道路は、除けないと出る');
+await p.fill('#q','むりむり');ok(/表にありません/.test(await T(p,'#ql')),'ない名前の案内');await p.fill('#q','');await p.click('#pk-x');
+
+console.log('4. 路線・地図から選ぶ');
+await p.click('#b-add');await p.locator('#rr [data-road=gaikan]').click();await p.waitForTimeout(300);
+ok(/どこから乗りましたか/.test(await T(p,'#q-l'))&&/首都高5号池袋線/.test(await T(p,'#il')),'外環は入口がいくつもあるので、乗った所から聞く');
+await p.locator('#il button',{hasText:'三郷JCT'}).first().click();await p.locator('#il button',{hasText:'市川北'}).first().click();await p.waitForTimeout(200);
+ok(await res(p)==='三郷JCT → 市川北 6.2km'&&await p.locator('#rs-w').isVisible()&&/川口JCTの列で計算 11\.6km/.test(await T(p,'#rs-a')),'順番が合わない数字は、※と別の列の数字も出す');
+await p.locator('#rs-a button').nth(1).click();ok(/11\.6/.test(await T(p,'#rs-k')),'別の列の数字を選べる');
+await p.click('#fd-s');ok(await T(p,'#fa-n')==='市川北'&&await T(p,'#fb-n')==='三郷JCT'&&/11\.6/.test(await T(p,'#rs-k')),'⇄で乗り降りを入れかえ（内回り 11.6）');
+await p.click('#fd-a');ok(/どこから乗りましたか/.test(await T(p,'#q-l'))&&/首都高・一般道から入った所/.test(await T(p,'#il')),'乗った所を押して変えられる');
+await p.click('#pk-x');await p.click('#b-add');await p.locator('#rr [data-road=tomei]').click();await p.waitForTimeout(400);
+const pos=await p.evaluate(()=>{const e=document.getElementById('map').getBoundingClientRect(),v=JG.view(),s=Math.min(e.width/v.w,e.height/v.h),q=JG.XY[JG.PI['大井松田']];return [e.left+(e.width-v.w*s)/2+(q[0]-v.x)*s,e.top+(e.height-v.h*s)/2+(q[1]-v.y)*s]});
+await p.mouse.click(pos[0]+4,pos[1]-3);await p.waitForTimeout(400);ok(await res(p)==='東京 → 大井松田 57.9km','地図の点の近くを押すと選べる');
+ok(await p.locator('#mg .way').count()===1,'走った所が地図に太い線で出る');
+const v0=await p.getAttribute('#map','viewBox'),bx=await p.locator('#map').boundingBox();await p.mouse.move(bx.x+120,bx.y+100);await p.mouse.down();await p.mouse.move(bx.x+180,bx.y+130,{steps:5});await p.mouse.up();
+ok(await p.getAttribute('#map','viewBox')!==v0&&await T(p,'#fb-n')==='大井松田','地図を動かしても、選び直しにならない');
+await p.keyboard.press('Escape');ok(await p.locator('#pk').isHidden(),'Escで閉じる');
+
+console.log('5. メーターと残り');
+await p.fill('#f-out','52345');ok(await T(p,'#m-l')==='上限になるオドメーター'&&await T(p,'#m-d')==='52758','出庫時だけ入れると、上限のオドメーター（52345＋365＋48.8）');
+await p.fill('#f-now','５２６９０');ok(await T(p,'#m-l')==='あと走れる距離'&&await T(p,'#m-d')==='68.8km','今のメーター（全角でも）→ あと68.8km');
+ok(await T(p,'#w-m')==='345km'&&await T(p,'#w-e')==='48.8km'&&await T(p,'#w-r')==='296.2km','乗務記録：メーター粁345、高速利用k48.8、実走行k296.2');
+await p.fill('#f-now','52740');ok(/残りわずか/.test(await T(p,'#m-w')),'残り30km以下で注意');
+await p.fill('#f-now','52800');ok(/上限を超えています/.test(await T(p,'#m-l'))&&await T(p,'#m-d')==='41.2km'&&/理由書/.test(await T(p,'#m-w')),'41.2km超えると、超えたと出る');
+await p.fill('#f-now','100');ok(/小さくなっています/.test(await T(p,'#m-w'))&&await T(p,'#w-r')==='―','出庫時より小さいと注意');
+await p.fill('#f-now','53800');ok(/1,000km/.test(await T(p,'#m-w')),'1,000kmを超えると確かめる');
+await p.fill('#f-now','52690');
+await p.locator('[data-two="0"]').click();ok(await T(p,'#w-e')==='97.6km','足したあとで、往復に変えられる');await p.locator('[data-one="0"]').click();
+await p.locator('[data-x="0"]').click();ok(await p.locator('#legs li').count()===0,'区間を消せる');await p.click('#toast-b');ok(await T(p,'#w-e')==='48.8km','消したのも戻せる');
+await p.click('#b-add');await p.locator('#hd summary').click();await p.fill('#h-n','新東名 伊勢原→秦野');await p.fill('#h-k','12.3');await p.click('#h-b');ok(await T(p,'#w-e')==='61.1km'&&/手で入れた距離/.test(await T(p,'#legs')),'表にない区間を距離で足せる');
+await p.reload();await p.waitForTimeout(400);ok(await T(p,'#w-e')==='61.1km'&&await p.inputValue('#f-out')==='52345','開き直しても残る');
+
+console.log('6. 締める・よく使う区間・直す・月');
+await p.click('#b-close');ok(await T(p,'#m-d')==='365.0km'&&await p.locator('#legs li').count()===0&&await p.inputValue('#f-out')==='','締めると、新しい乗務になる');
+ok(/1月分/.test(await T(p,'#mo-t'))&&/12\/16〜1\/14/.test(await T(p,'#mo-p'))&&/12\/30（水）.*61\.1km.*実走行 283\.9km/.test(await T(p,'#rows')),'15日締めの1月分（12/16〜1/14）に並ぶ '+await T(p,'#rows'));
+ok(await p.locator('#fav-l button').count()===2,'前の区間が「よく使う区間」に出る');await p.locator('#fav-l button',{hasText:'新空港'}).click();ok(await T(p,'#w-e')==='48.8km','1回押すだけで足せる');
+await p.fill('#f-date','2026-12-16');await p.locator('#f-date').blur();ok(/12\/16（水）/.test(await T(p,'#rows')),'乗務日を変えられる');
+await p.locator('#rows button',{hasText:'12/30'}).click();ok(/12\/30（水）の記録です/.test(await T(p,'#n-past-t'))&&await p.locator('#b-close').isHidden()&&await p.locator('#b-del').isVisible(),'前の記録を押すと、直せる');
+await p.fill('#f-now','52700');ok(/293\.9km/.test(await T(p,'#rows')),'直すと月の一覧も変わる');
+await p.click('#b-del');ok(await p.locator('#rows button').count()===2,'消すは1回では消えない');await p.click('#b-del');ok(await p.locator('#rows button').count()===1,'2回で消える');
+await p.click('#toast-b');ok(await p.locator('#rows button').count()===2,'消した記録を戻せる');
+await p.click('#mo-b');ok(/12月分/.test(await T(p,'#mo-t'))&&await p.locator('#rows-0').isVisible(),'前の月');await p.click('#mo-n');
+ok(await p.evaluate(()=>[JG.monthOf('2026-12-15'),JG.monthOf('2026-12-16'),JG.monthOf('2027-01-14'),JG.monthOf('2027-01-15'),JG.monthOf('2027-02-13'),JG.monthOf('2027-02-14')].join())==='2026-12,2027-01,2027-01,2027-02,2027-02,2027-03','締め日（1月14日・2月13日・ほか15日）');
+const bk=await p.evaluate(()=>JG.backup());await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(400);ok(await p.locator('#rows button').count()===0,'消えた状態から');
+await p.locator('details summary',{hasText:'バックアップ'}).click();await p.fill('#bk-t','でたらめ');await p.click('#bk-in');ok(/ではないようです/.test(await T(p,'#bk-m')),'違う文字は戻さない');
+await p.fill('#bk-t',bk);await p.click('#bk-in');ok(/2件/.test(await T(p,'#bk-m'))&&await p.locator('#rows button').count()===2,'バックアップから戻せる');
+ok(await p.evaluate(()=>{const n=JG.restore(JSON.stringify({app:'jogai',records:[{id:'x1',date:'2026-12-20',legs:[{a:'<img src=x onerror=window.__x=1>',b:'',km:5,via:'<b>'}],ts:1}]}));return n===1&&!document.querySelector('#rows img')&&!window.__x}),'貼り付けた文字は、文字のまま出す');
+ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+
+console.log('7. 日をまたぐとき・走った距離だけのとき');
+p=await page(390,844,null,null,new Date(2026,11,31,2,10));ok(await p.inputValue('#f-date')==='2026-12-30','夜中の2時に開くと、前の日の乗務');
+await p.fill('#f-now','380');ok(await T(p,'#w-m')==='380km'&&/上限を超えています/.test(await T(p,'#m-l')),'出庫時を空けて、走った距離だけでも使える');
+await p.clock.setSystemTime(new Date(2026,11,31,13,0));await p.reload();await p.waitForTimeout(400);ok(/12\/30の乗務が、まだ締められていません/.test(await T(p,'#n-old-t')),'次の日の昼まで締めていないと知らせる');
+await p.click('#n-old-b');ok(await p.locator('#n-old').isHidden()&&await p.inputValue('#f-date')==='2026-12-31','その場で締められる');
+ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+
+console.log('8. Claude版（電波がないときは端末に残して、戻ったら送る）');
+p=await page(390,844,null,()=>{const store={},subs=[];window.__net={up:false,store};const snap=()=>({docs:Object.entries(store).map(([id,d])=>({id,exists:true,data:()=>JSON.parse(JSON.stringify(d))})),metadata:{fromCache:false}});const fire=()=>subs.forEach(f=>f(snap()));
+  const col={doc:id=>({set:b=>window.__net.up?(store[id]=b,fire(),Promise.resolve()):new Promise(()=>{}),delete:()=>window.__net.up?(delete store[id],fire(),Promise.resolve()):new Promise(()=>{})}),onSnapshot:f=>{subs.push(f);setTimeout(()=>f(snap()),30);return ()=>{}}};
+  window.claude={use:n=>Promise.resolve(n==='db'?{collection:()=>col}:null)}});
+await p.clock.runFor(200);await add(p,'川越');await p.click('#rs-b');await p.fill('#f-out','100');await p.clock.runFor(9500);
+ok(await p.evaluate(()=>Object.keys(JG.pend()).length)===1&&await T(p,'#w-e')==='21.2km','送れないあいだも、記録は見える');
+await p.evaluate(()=>{window.__net.up=true;dispatchEvent(new Event('online'))});await p.clock.runFor(31000);await p.waitForTimeout(100);
+ok(await p.evaluate(()=>{const s=Object.values(__net.store);return s.length===1&&s[0].out===100&&s[0].legs[0].km===21.2&&!Object.keys(JG.pend()).length}),'電波が戻ると、最後の内容が送られる');
+await p.fill('#f-now','250');await p.clock.runFor(1500);await p.waitForTimeout(100);ok(await p.evaluate(()=>Object.values(__net.store)[0].now)===250&&/Claudeに保存/.test(await T(p,'#status')),'続けて保存される');
+ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+
+console.log('9. 狭い画面・広い画面・夜の色');
+for(const [w,h] of [[320,568],[360,640]]){p=await page(w,h);await p.fill('#f-out','352345');const o1=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+  await add(p,'三郷から市川北');const r=await p.locator('#rs-b').boundingBox();ok(o1&&await p.evaluate(()=>document.getElementById('pp').scrollWidth<=document.getElementById('pp').clientWidth&&document.documentElement.scrollWidth<=innerWidth)&&r.y+r.height<=h+1,w+'pxで横にはみ出さず、「足す」が見える');
+  await p.click('#rs-b');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w+'pxの記録の画面');ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close()}
+p=await page(1180,800,{colorScheme:'dark'});await p.click('#b-add');await p.waitForTimeout(200);const m=await p.locator('.mapw').boundingBox(),q=await p.locator('#pp').boundingBox();ok(q.x>=m.x+m.width-1&&m.height>600,'広い画面では、地図と選ぶ所が横に並ぶ');ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+await b.close()})();
