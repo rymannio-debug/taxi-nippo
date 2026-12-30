@@ -103,7 +103,18 @@ ok(/Claudeに保存/.test(await txt(p,'#status'))&&!/未送信/.test(await txt(p
 ok(/ホーム画面から1回で開ける版/.test(await txt(p,'#tip')),'Claude版には、ホーム画面版の案内');
 ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
 
-console.log('7. 狭い画面');
+console.log('7. 開いたまま日が変わる・2つのタブ');
+p=await page();{const D=()=>p.inputValue('#f-date'),d0=await D();await p.clock.setSystemTime(new Date(2026,11,20,15));await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));ok(d0==='2026-12-04'&&await D()==='2026-12-20','日付が今日の出番に合う（'+d0+' → '+await D()+'）');
+await p.fill('#f-memo','途中');await p.clock.setSystemTime(new Date(2026,11,22,15));await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));ok(await D()==='2026-12-20','入れかけのときは、日付を変えない')}
+await p.evaluate(()=>{localStorage.setItem('kiro-kosoku-v1',JSON.stringify([{id:'other',date:'2026-12-20',sales:50000,incl:true,toll:500}]))});await p.evaluate(()=>dispatchEvent(new StorageEvent('storage',{key:'kiro-kosoku-v1'})));ok(await p.evaluate(()=>KK.recsNow().some(r=>r.id==='other')),'ほかのタブで書いた記録も出る');ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+
+p=await page(390,()=>{const store={},subs=[];window.__net={up:true,store};const wrap=s=>({docs:Object.entries(s).map(([id,d])=>({id,exists:true,data:()=>JSON.parse(JSON.stringify(d))})),metadata:{fromCache:false}}),copy=()=>JSON.parse(JSON.stringify(store)),fire=()=>{const s=copy();setTimeout(()=>subs.forEach(f=>f(wrap(s))),700)};
+  const col={doc:id=>({set:b=>new Promise(r=>setTimeout(()=>{store[id]=JSON.parse(JSON.stringify(b));fire();r()},20)),delete:()=>new Promise(r=>setTimeout(()=>{delete store[id];fire();r()},20))}),onSnapshot:f=>{subs.push(f);setTimeout(()=>f(wrap(copy())),30);return ()=>{}}};
+  window.claude={use:n=>Promise.resolve(n==='db'?{collection:()=>col}:null)}});
+{const rec=(t,s)=>({id:'2026-12-04',date:'2026-12-04',sales:s,incl:true,toll:t,memo:'',paid:false,photos:[],ts:Date.now(),v:'t'});await p.evaluate(r=>{KK.put(r)},rec(500,50000));await p.waitForTimeout(5);await p.evaluate(r=>{KK.put(r)},rec(900,60000));const seen=[];for(let i=0;i<9;i++){await p.waitForTimeout(150);seen.push(await p.evaluate(()=>KK.recsNow().map(r=>r.toll).join()))}
+ok(seen.every(v=>v==='900')&&await p.evaluate(()=>window.__net.store['2026-12-04'].toll)===900,'Claude版：送っているあいだに直した分も残り、遅れた知らせで前に戻らない '+seen.join(' '))}ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+
+console.log('8. 狭い画面');
 for(const w of [320,375]){p=await page(w);await p.locator('#f-sales').click();
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w+'px で横にはみ出さない');
   ok(await p.evaluate(()=>{const k=document.querySelector('#keys [data-k="7"]').getBoundingClientRect();return k.height>=56&&k.bottom<=innerHeight}),w+'px で数字キーが大きく、画面に収まる');

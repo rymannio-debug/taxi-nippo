@@ -15,6 +15,7 @@ iPhoneのホーム画面に置いて使う、タクシーの売上日報アプ�
 | `index.html` ほか | 公開されるファイル（`tools/build.py` で作る） |
 | `CHANGELOG.md` | 変更の記録 |
 | `kosoku/` | 別のアプリ「帰路高速 会社負担」（帰りの高速代の会社負担と自己負担を出して残す）。公開先：https://rymannio-debug.github.io/taxi-nippo/kosoku/（試し版は …/test/kosoku/）。ビルドは要らず、このまま配る。Claude版と同じもの |
+| `jogai/` | 別のアプリ「除外高速の管理帳」（除外高速の距離と高速代を記録し、365kmの上限まであと何km走れるか、乗務記録に書く数字、帰りの高速代の会社負担と自己負担を出す）。公開先：https://rymannio-debug.github.io/taxi-nippo/jogai/（試し版は …/test/jogai/）。ビルドは要らず、このまま配る。Claude版と同じもの。控除距離の数字は `kosoku/` と同じ（直すときは両方直す。テスト t79 が確かめる） |
 
 ## 更新の流れ
 1. `src/app.html` やマニュアルの原稿を直し、`python3 tools/build.py` で公開用のファイルを作る

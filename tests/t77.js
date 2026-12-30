@@ -18,10 +18,16 @@ const find=async(p,q)=>{await p.fill('#jr-q',q);await p.locator('#jr-qr button')
 
 console.log('1. 会社負担の判断（看板）');
 let p=await page();
+ok(await T(p,'#o-base')==='例：営収68,530円（税込）→ 税抜営収 62,300円 → 62,000円 100円未満切り捨て\n62,000円× 4% ＝ 2,480円 → 100円未満切り捨て'&&/^2,400/.test(await T(p,'#o-cap')),'営収がないときの例は 68,530円（税込）→ 2,400円');
 await sales(p,'66000','2600');
 ok(/自己負担 200円。営収があと約5,500円（税込）増えれば全額会社負担/.test(await T(p,'#o-verdict')),'高速代2,600円：自己負担200円、営収があと5,500円で全額 → '+await T(p,'#o-verdict'));
 await p.locator('#f-toll').click();await p.waitForTimeout(300);await p.locator('#keys [data-k="clr"]').click();await keys(p,'1320');await p.locator('#k-ok').click();
 ok(/全額会社負担です（上限まであと 1,080円）/.test(await T(p,'#o-verdict')),'高速代1,320円：全額会社負担（あと1,080円）');
+await p.locator('#f-toll').click();await p.waitForTimeout(300);await p.locator('#keys [data-k="clr"]').click();await keys(p,'2400');await p.locator('#k-ok').click();
+ok(/全額会社負担です（ちょうど上限）/.test(await T(p,'#o-verdict')),'高速代がちょうど上限：「ちょうど上限」');
+await p.locator('#t-excl').click();await sales(p,'62300');
+ok(/税抜営収 62,300円 → 62,000円 100円未満切り捨て\n62,000円× 4% ＝ 2,480円 → 100円未満切り捨て/.test(await T(p,'#o-base'))&&/^2,400/.test(await T(p,'#o-cap')),'営業所の掲示と同じ手順で出る（62,300円 → 2,480円 → 2,400円）');
+await p.locator('#t-incl').click();await sales(p,'66000','1320');
 
 console.log('2. 帰りに乗るICで探す（首都圏に帰る）');
 await open(p);
@@ -41,6 +47,7 @@ await p.locator('#mr-add').click();ok(/^39\.4/.test(await T(p,'#ms-k'))&&await p
 await p.locator('#mr-ow').click();
 await p.check('#tl-night');ok(await yen(p)==='560','深夜割引：東名3割引で560円');
 await p.uncheck('#tl-night');
+await p.clock.setSystemTime(new Date(2027,1,4,1,0));await p.check('#tl-night');ok(await yen(p)==='800','2027年2月4日からは、深夜でもNEXCOの3割引を入れない '+await yen(p));await p.uncheck('#tl-night');await p.clock.setSystemTime(new Date(2026,11,5,9,40));
 
 console.log('3. 遠くから・ギリギリ・降りる所を変える');
 await ic(p,'御殿場').click();
@@ -54,6 +61,7 @@ await p.locator('#f-to').click();await p.locator('#jr-list [data-k="d"]').click(
 console.log('4. いろいろな路線');
 await p.locator('#jr-change').click();await find(p,'草加');
 ok(await yen(p)==='830'&&/外環 草加 → 三郷JCT.*400円/.test(await T(p,'#mr-legs'))&&/加平/.test(await T(p,'#mr-legs'))&&await T(p,'#ft-n')==='首都高 加平（足立区）'&&/^7\.2/.test(await T(p,'#mr-jg')),'外環 草加：三郷JCT→首都高 加平（足立区）がいちばん安い 830円、7.2km');
+await p.locator('#jr-change').click();await find(p,'松戸');ok(/^7\.5/.test(await T(p,'#mr-jg')),'外環 松戸：京葉JCT 5.3＋京葉道路 2.2＝7.5km');await p.locator('#mr-rt').click();ok(/^16\.4/.test(await T(p,'#mr-jg')),'往復は行きを内回りの表で出す：7.5＋8.9＝16.4km '+await T(p,'#mr-jg'));await p.locator('#mr-ow').click();
 await p.locator('#jr-change').click();await find(p,'川越');
 ok(await yen(p)==='850'&&await T(p,'#ft-n')==='練馬IC（練馬区）'&&/^21\.2/.test(await T(p,'#mr-jg')),'関越 川越：練馬ICまで 850円、21.2km');
 await p.locator('#jr-change').click();await find(p,'幕張');

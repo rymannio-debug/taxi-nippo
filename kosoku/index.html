@@ -449,7 +449,7 @@ svg .dot.v-na{stroke:var(--muted)}
       <div class="icl" id="jr-list"></div>
       <p class="hint" style="margin:0">● 緑＝乗ってOK（全額会社負担の見込み）　● 黄＝ギリギリ　● 赤＝自己負担　―：表から出せない</p>
       <details class="nt"><summary>この路線の数え方</summary><p class="hint" id="jr-note"></p></details>
-      <details class="nt"><summary>高速代の目安の出し方</summary><p class="hint">営業区域（23区・武蔵野市・三鷹市）に入って最初に降りられる出口まで（東名は東京IC、中央道は高井戸IC、関越は練馬IC、京葉道路は篠崎IC、第三京浜は玉川IC、外環は大泉IC、首都高は上りで降りられる扇大橋・加平・葛西・空港中央）、いちばん安い道順で計算します。NEXCOの高速は（150円＋1kmあたり29.52円〔大都市近郊区間〕・24.6円〔その先・圏央道〕）×1.1、首都高は（150円＋1kmあたり32.472円）×1.1（300〜2,130円）。京葉道路・第三京浜・横浜新道・横横・千葉東金は全線の料金を距離で割った目安です。深夜割引（0〜4時）はNEXCO3割引（京葉道路・第三京浜・横浜新道・横横・アクアラインを除く）、首都高2割引。NEXCOの深夜割引は2026年度内に「22〜5時に走った分だけ」に変わる予定です。目安なので、上限との差が150円以内は「ギリギリ」にしています。</p></details>
+      <details class="nt"><summary>高速代の目安の出し方</summary><p class="hint">営業区域（23区・武蔵野市・三鷹市）に入って最初に降りられる出口まで（東名は東京IC、中央道は高井戸IC、関越は練馬IC、京葉道路は篠崎IC、第三京浜は玉川IC、外環は大泉IC、首都高は上りで降りられる扇大橋・加平・葛西・空港中央）、いちばん安い道順で計算します。NEXCOの高速は（150円＋1kmあたり29.52円〔大都市近郊区間〕・24.6円〔その先・圏央道〕）×1.1、首都高は（150円＋1kmあたり32.472円）×1.1（300〜2,130円）。京葉道路・第三京浜・横浜新道・横横・千葉東金は全線の料金を距離で割った目安です。深夜割引（0〜4時）はNEXCO3割引（京葉道路・第三京浜・横浜新道・横横・アクアラインを除く）、首都高2割引。NEXCOの深夜割引は2027年2月4日0時から、料金所での割引ではなく、22〜5時に走った分をあとで還元する形に変わります。その日からは、NEXCOの分を割引前の料金で出します。目安なので、上限との差が150円以内は「ギリギリ」にしています。</p></details>
     </div>
     <div class="msum" id="ms" hidden>
       <h3>除ける距離の合計<b class="num" id="ms-k"></b></h3>
@@ -487,7 +487,7 @@ svg .dot.v-na{stroke:var(--muted)}
 
 <script>
 {
-const KVER='k9';
+const KVER='k12';
 const $=id=>document.getElementById(id);
 const pad2=n=>String(n).padStart(2,'0');
 const yen=n=>Math.round(n||0).toLocaleString('ja-JP');
@@ -546,9 +546,17 @@ const LS='kiro-kosoku-v1',LP='kiro-kosoku-pending-v1';
 const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'')||d}catch(e){return d}};
 const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let mode='local',col=null,assets=null,dbRecs=[],localRecs=jget(LS,[]),pending=jget(LP,{}),flushing=false,loaded=false;
+/* ほかのタブで書いた記録を消さないよう、書く前に読み直す */
+const fresh=()=>{const f=jget(LS,null);if(Array.isArray(f))localRecs=f};
+addEventListener('storage',e=>{if(mode!=='db'&&e.key===LS){fresh();render()}});
+/* 送り終えたあと、その知らせ（onSnapshot）が届くまでは、送った中身を使う。遅れて届いた古い一覧で、記録が前に戻らないように */
+let sent={};const lts={};
+const caught=(id,doc)=>{const q=sent[id];if(q.op==='del'?!doc:!!doc&&(doc.ts||0)>=(q.body.ts||0))delete sent[id]};
+const acked=(id,p)=>{const q=sent[id]=Object.assign({},p);setTimeout(()=>{if(sent[id]===q){delete sent[id];render()}},60000)};
 function recsNow(){
   if(mode!=='db')return localRecs;
   const m=new Map(dbRecs.map(r=>[r.id,r]));
+  Object.entries(sent).forEach(([id,p])=>{if(p.op==='del')m.delete(id);else m.set(id,Object.assign({id},p.body))});
   Object.entries(pending).forEach(([id,p])=>{if(p.op==='del')m.delete(id);else m.set(id,Object.assign({id},p.body,{_wait:true}))});
   return [...m.values()];
 }
@@ -559,23 +567,26 @@ function setStatus(){
   else s.textContent='記録はこのiPhone（この端末のブラウザ）に保存しています。ほかの端末とは別です。ときどき「記録のバックアップ」でコピーしておくと安心です。';
 }
 const timeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))]);
+let again=false;                /* 送っているあいだに直した分は、続けて送る */
 async function flush(){
-  if(mode!=='db'||flushing||!pendN())return;flushing=true;
+  if(mode==='db'&&flushing){again=true;return}
+  if(mode!=='db'||!pendN())return;flushing=true;
   try{for(const [id,p] of Object.entries(pending)){
-    try{if(p.op==='del')await timeout(col.doc(id).delete(),8000);else await timeout(col.doc(id).set(p.body),8000);delete pending[id];jset(LP,pending)}
+    try{if(p.op==='del')await timeout(col.doc(id).delete(),8000);else await timeout(col.doc(id).set(p.body),8000);acked(id,p);if(pending[id]===p){delete pending[id];jset(LP,pending)}}
     catch(e){break}
   }}finally{flushing=false;setStatus();render()}
+  if(again){again=false;if(pendN())flush()}
 }
 async function put(r){
   const body=Object.assign({},r);delete body.id;delete body._wait;
-  if(mode==='db'){pending[r.id]={op:'set',body};jset(LP,pending);render();await flush();return}
-  localRecs=localRecs.filter(x=>x.id!==r.id).concat([Object.assign({id:r.id},body)]);jset(LS,localRecs);render();
+  if(mode==='db'){const c=recsNow().find(x=>x.id===r.id);body.ts=lts[r.id]=Math.max(body.ts||0,Math.max(lts[r.id]||0,c&&c.ts||0)+1);pending[r.id]={op:'set',body};jset(LP,pending);render();await flush();return}
+  fresh();localRecs=localRecs.filter(x=>x.id!==r.id).concat([Object.assign({id:r.id},body)]);jset(LS,localRecs);render();
 }
 async function remove(id,keep){
   const r=recsNow().find(x=>x.id===id),k=new Set((keep||[]).map(p=>p.id));
   if(r&&r.photos)for(const p of r.photos)if(!k.has(p.id))await dropPhoto(p);
   if(mode==='db'){pending[id]={op:'del'};jset(LP,pending);render();await flush();return}
-  localRecs=localRecs.filter(x=>x.id!==id);jset(LS,localRecs);render();
+  fresh();localRecs=localRecs.filter(x=>x.id!==id);jset(LS,localRecs);render();
 }
 async function startStore(){
   let db=null;
@@ -587,6 +598,7 @@ async function startStore(){
   const timer=setTimeout(()=>{if(!loaded){$('status').textContent='記録の読み込みに時間がかかっています。電波のよい所で開き直してください。'}},10000);
   col.onSnapshot(s=>{
     dbRecs=s.docs.filter(d=>d.exists).map(d=>Object.assign({id:d.id},d.data()));
+    Object.keys(sent).forEach(id=>caught(id,dbRecs.find(r=>r.id===id)));
     if(!s.metadata.fromCache){clearTimeout(timer);loaded=true}
     setStatus();render();flush();
   },e=>{clearTimeout(timer);$('status').textContent='記録を読み込めませんでした（'+e.code+'）。開き直してください。'});
@@ -652,6 +664,10 @@ function board(){
 }
 /* 高速代を全額会社負担にするのに足りない営収（上限は税抜営収の1,000円ごとに40円ずつ、100円単位で上がる） */
 function needMore(toll,f){f=f||form();const want=Math.ceil(toll/100),base=Math.ceil(want*5/2)*1000,need=f.incl?Math.ceil(base*11/10):base;return Math.max(0,need-f.sales)}
+/* 開いたまま日が変わったら、まだ何も入れていない欄の日付を今日の出番に合わせる */
+let lastDay=defaultDate();
+function newDay(){const d=defaultDate();if(d===lastDay)return;lastDay=d;const f=form();if(editing||f.sales||f.toll||f.memo||draftPhotos.length)return;$('f-date').value=d;curM=monthOf(d);board();render()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});addEventListener('pageshow',e=>{if(e.persisted)newDay()});
 ['f-memo','f-date'].forEach(id=>$(id).addEventListener('input',()=>{$('msg').textContent='';board()}));
 function setIncl(v){incl=v;$('t-incl').setAttribute('aria-pressed',String(v));$('t-excl').setAttribute('aria-pressed',String(!v));$('l-sales').textContent='営収（'+(v?'税込':'税抜')+'）円';$('f-sales').placeholder=v?'66,000':'60,000';board()}
 $('t-incl').addEventListener('click',()=>setIncl(true));
@@ -819,7 +835,7 @@ if(!INCLAUDE&&SOLO&&!standalone){$('tip').hidden=false;$('tip').textContent='Saf
 else if(INCLAUDE){$('tip').hidden=false;$('tip').innerHTML='iPhoneのホーム画面から1回で開ける版：<a href="https://rymannio-debug.github.io/taxi-nippo/kosoku/" target="_blank" rel="noopener">rymannio-debug.github.io/taxi-nippo/kosoku/</a>（記録はiPhoneに保存。Claude版の記録は「記録のバックアップ」で移せます）'}
 if(!INCLAUDE&&SOLO&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
-window.KK={padHide:()=>padHide(),formNow:()=>form(),refresh:()=>board(),needMore:(t)=>needMore(t),parseSpeech,jnum,capOf,shutoToll,shutoKm,monthOf,periodOf,backupText,restoreText,calc,recsNow:()=>recsNow(),pending:()=>pending};
+window.KK={put:r=>put(r),padHide:()=>padHide(),formNow:()=>form(),refresh:()=>board(),needMore:(t)=>needMore(t),parseSpeech,jnum,capOf,shutoToll,shutoKm,monthOf,periodOf,backupText,restoreText,calc,recsNow:()=>recsNow(),pending:()=>pending};
 board();render();drawPhotos();startStore();
 }
 </script>
@@ -1047,11 +1063,13 @@ function radY(r,A,B,col){col=col||0;const lim=(SUBEND[r.id]!=null?SUBEND[r.id]:I
   return nx(sub,(hi-lo-sub)+Math.abs(a.e-b.e))}
 const GX=()=>RI.gaikan;
 const gxIdx=n=>GK(GX()).indexOf(n);
+/* 外環の行き（帰りの逆向き）。内回りと外回りで表の数字が違う */
+const gxBack=(G,a,b)=>{const d=gxDist(G,b,a);return d&&!d.err?d.d:null};
 /* 外環のある所（fi）から営業区域への出口を全部ためす */
 function gxPlans(fi,pre){const G=GX(),ks=GK(G),out=[];
   for(const [n,key] of [['大泉JCT','oizumi'],['川口JCT','ogi'],['三郷JCT','kahei'],['京葉JCT','shinozaki'],['高谷JCT','kasai']]){
     const e=ks.indexOf(n),legs=pre.slice();
-    if(e!==fi){const d=gxDist(G,fi,e);if(!d||d.err)continue;legs.push({n:'外環 '+ks[fi]+' → '+(key==='oizumi'?'大泉':n),y:nx(d.d,0),d:'n',km:d.d})}
+    if(e!==fi){const d=gxDist(G,fi,e);if(!d||d.err)continue;legs.push({n:'外環 '+ks[fi]+' → '+(key==='oizumi'?'大泉':n),y:nx(d.d,0),d:'n',km:d.d,kb:gxBack(G,fi,e)})}
     if(key==='shinozaki')legs.push({n:'京葉道路 京葉JCT → 篠崎',y:KYO(2.2),d:'',km:2.2});else if(key!=='oizumi')legs.push(shLeg(key));
     out.push(P_(legs,key))}
   return out}
@@ -1092,15 +1110,17 @@ function segY(r,A,B){switch(r.id){case 'tomei':case 'chuo':case 'tohoku':case 'j
   case 'hodogaya':return {y:0,d:''};
   case 'aqua':return {y:A.br==='main'&&B.br==='main'?800:null,d:''};
   default:return {y:null,d:''}}}
+/* NEXCOの深夜割引は、2027年2月4日0時から後日の還元に変わる（料金所では割引にならない） */
+const NIGHT_END=+new Date(2027,1,4);
 const night=()=>S.night!=null?S.night:(h=>h<4)(new Date().getHours());
-const legY=l=>l.y==null?null:night()?(l.d==='n'?r10(l.y*0.7):l.d==='s'?r10(l.y*0.8):l.y):l.y;
-function sumPlan(p){let t=0,part=false,km=0;for(const l of p.legs){const y=legY(l);if(y==null)part=true;else t+=y;km+=l.km||0}return {t,part,km:Math.round(km*10)/10,p}}
+const legY=l=>l.y==null?null:night()?(l.d==='n'?(Date.now()<NIGHT_END?r10(l.y*0.7):l.y):l.d==='s'?r10(l.y*0.8):l.y):l.y;
+function sumPlan(p){let t=0,part=false,km=0,kb=0;for(const l of p.legs){const y=legY(l);if(y==null)part=true;else t+=y;km+=l.km||0;kb+=l.kb!=null?l.kb:l.km||0}return {t,part,km:Math.round(km*10)/10,kr:Math.round((km+kb)*10)/10,p}}
 /* 営業区域に入るまでのいちばん安い道順 */
 const BC=new Map();let BCn=null;
 function best(r,i){const n=night();if(BCn!==n){BC.clear();BCn=n}const key=r.id+':'+i;if(BC.has(key))return BC.get(key);let b=null;for(const p of plans(r,i)){const s=sumPlan(p);if(!b||s.t<b.t)b=s}BC.set(key,b);return b}
 /* 降りる所を選んだときの1区間 */
 function custom(r,i,off){
-  if(r.gx){const d=gxDist(r,i,off.i);if(!d||d.err)return {err:'表から出せない組み合わせです'};const ks=GK(r);return sumPlan({legs:[{n:'外環 '+ks[i]+' → '+ks[off.i],y:nx(d.d,0),d:'n',km:d.d}]})}
+  if(r.gx){const d=gxDist(r,i,off.i);if(!d||d.err)return {err:'表から出せない組み合わせです'};const ks=GK(r);return sumPlan({legs:[{n:'外環 '+ks[i]+' → '+ks[off.i],y:nx(d.d,0),d:'n',km:d.d,kb:gxBack(r,i,off.i)}]})}
   const c=r.ic[i];
   const B=r.ic[off.i];if(off.i===i)return null;if(!okPair(r,c,B))return {err:'本線の先と乗り継ぎ先なので、表から出せません'};
   let km=null;for(let j=0;j<r.cols.length;j++)if(c.k[j]!=null&&B.k[j]!=null){km=Math.round(Math.abs(c.k[j]-B.k[j])*10)/10;break}
@@ -1196,12 +1216,12 @@ function render(){
       const jj=$('mr-j');jj.className='judge v-'+(j?j.c:'na');jj.textContent=j?j.t:'';
       $('mr-more').hidden=!(j&&j.more);if(j&&j.more)$('mr-more').textContent='営収があと約'+yn(j.more)+'円（'+(KK.formNow().incl?'税込':'税抜')+'）増えれば、全額会社負担';
       $('mr-legs').innerHTML=e.p.legs.map(l=>{const y=legY(l);return '<li><span>'+esc(l.n)+(l.km?'<small>'+f1(l.km)+'km</small>':'')+'</span><b class="num">'+(y==null?'料金は入っていません':yn(y)+'円')+'</b></li>'}).join('')+(e.p.note?'<li class="nt">'+esc(e.p.note)+'</li>':'');
-      const km=S.rt?Math.round(e.km*20)/10:e.km;$('mr-jg').innerHTML=f1(km)+'<small>km</small>';$('mr-jgs').textContent=S.rt?'行きも高速（往復）':'帰りだけ';
+      const km=S.rt?e.kr:e.km;$('mr-jg').innerHTML=f1(km)+'<small>km</small>';$('mr-jgs').textContent=S.rt?'行きも高速（往復）':'帰りだけ';
       const done=S.added===keyNow();$('mr-add').disabled=done||!e.km;$('mr-add').textContent=done?'足しました':'合計に足す'}}
   $('mr-ow').setAttribute('aria-pressed',!S.rt);$('mr-rt').setAttribute('aria-pressed',S.rt);
   drawAll();drawSel();renderSum()}
 function result(){const r=cur();if(!r||S.on==null)return null;const e=estOf(r,S.on);if(!e)return null;if(e.err)return {err:e.err};
-  const km=S.rt?Math.round(e.km*20)/10:e.km;return {t:e.t,part:e.part,km,d:e.km,legs:e.p.legs,judge:judge(e),text:r.lab+' '+$('ff-n').textContent+(S.rt?'⇄':'→')+offName()+(S.rt?'（往復）':'')}}
+  const km=S.rt?e.kr:e.km;return {t:e.t,part:e.part,km,d:e.km,legs:e.p.legs,judge:judge(e),text:r.lab+' '+$('ff-n').textContent+(S.rt?'⇄':'→')+offName()+(S.rt?'（往復）':'')}}
 $('jr-list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;
   if(k==='d')pickOff(null);else if(k[0]==='o')pickOff({o:+k.slice(1)});else pickIC(+k.slice(1))});
 $('f-from').addEventListener('click',()=>{S.pick='on';render()});
