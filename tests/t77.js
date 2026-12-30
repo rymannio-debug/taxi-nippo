@@ -61,6 +61,7 @@ await p.locator('#f-to').click();await p.locator('#jr-list [data-k="d"]').click(
 console.log('4. いろいろな路線');
 await p.locator('#jr-change').click();await find(p,'草加');
 ok(await yen(p)==='830'&&/外環 草加 → 三郷JCT.*400円/.test(await T(p,'#mr-legs'))&&/加平/.test(await T(p,'#mr-legs'))&&await T(p,'#ft-n')==='首都高 加平（足立区）'&&/^7\.2/.test(await T(p,'#mr-jg')),'外環 草加：三郷JCT→首都高 加平（足立区）がいちばん安い 830円、7.2km');
+await p.locator('#jr-change').click();await find(p,'松戸');ok(/^7\.5/.test(await T(p,'#mr-jg')),'外環 松戸：京葉JCT 5.3＋京葉道路 2.2＝7.5km');await p.locator('#mr-rt').click();ok(/^16\.4/.test(await T(p,'#mr-jg')),'往復は行きを内回りの表で出す：7.5＋8.9＝16.4km '+await T(p,'#mr-jg'));await p.locator('#mr-ow').click();
 await p.locator('#jr-change').click();await find(p,'川越');
 ok(await yen(p)==='850'&&await T(p,'#ft-n')==='練馬IC（練馬区）'&&/^21\.2/.test(await T(p,'#mr-jg')),'関越 川越：練馬ICまで 850円、21.2km');
 await p.locator('#jr-change').click();await find(p,'幕張');

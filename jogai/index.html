@@ -425,6 +425,8 @@ function paths(a,b){
   const w=l.find(p=>p.legs.some(q=>q.warn&&q.alt));
   if(w){const L=w.legs.map(q=>q.warn&&q.alt?Object.assign({},q,q.alt,{warn:false,alt:null}):q);l.splice(l.indexOf(w)+1,0,{km:r1(L.reduce((s,q)=>s+q.km,0)),hop:w.hop,legs:L,other:true})}
   PC.set(key,l);return l}
+/* 同じ道順の帰り。外環は内回りと外回りで表の数字が違うので、逆向きの表で出し直す */
+function revOf(p){const L=p.legs.slice().reverse().map(l=>{const o={hop:l.hop,rid:l.rid,a:l.b,b:l.a,x:l.y,y:l.x,road:l.road,calc:l.calc,km:l.km};return l.hop?o:Object.assign(o,inRoad(RI[l.rid],l.y,l.x)||{})});return {km:r1(L.reduce((s,l)=>s+l.km,0)),hop:p.hop,legs:L}}
 const viaOf=p=>[...new Set(p.legs.map(l=>l.road))].join('・');
 /* 行き先の言葉 → 表のIC、またはことわり書き。IC名でない言葉でも探せるように */
 const SHU='首都高だけで行けるので、除外はありません。代金は「高速代だけ足す」で残せます。',FAR=(r,e)=>r+'の表は'+e+'までです。その先は、事業所で確かめた距離を足してください。';
@@ -463,7 +465,7 @@ function tollOf(p,night){let t=0,no=[];p.legs.forEach((l,i)=>{const v=legToll(l)
 /* 帰りの高速代の会社負担：税抜営収（1,000円未満切り捨て）× 4%、100円未満切り捨て（江東営業所。帰路高速アプリと同じ） */
 const toBase=(v,incl)=>incl?Math.floor(v*10/11):v,capOf=b=>Math.floor(Math.floor(b/1000)*40/100)*100;
 const needMore=(toll,sales,incl)=>{const b=Math.ceil(Math.ceil(toll/100)*5/2)*1000;return Math.max(0,(incl?Math.ceil(b*11/10):b)-sales)};
-const JVER='j4',LIMIT=365;
+const JVER='j5',LIMIT=365;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 中身が同じなら作り直さない（作り直すと、押している途中のボタンが入れ替わって、押したことにならない） */
@@ -514,7 +516,9 @@ const openRec=()=>recs().filter(r=>r.open).sort((a,b)=>a.date<b.date?1:a.date>b.
 function live(){if(viewId){const r=recs().find(x=>x.id===viewId);if(r)return r;viewId=null}const o=openRec();if(o)return o;if(!draft)draft=blank();return draft}
 function change(fn,msg){const old=live(),r=JSON.parse(JSON.stringify(old));const was=old.id?JSON.parse(JSON.stringify(old)):null,v=viewId;r.legs=r.legs||[];fn(r);if(!r.id){r.id='s'+Date.now().toString(36);if(!msg){undo=null;$('toast').hidden=true}}r.ts=Date.now();r.v=JVER;draft=null;put(r);
   if(msg)toast(msg,()=>{if(was)put(was);else del(r.id);viewId=v;render()});return r}
-const legKm=l=>r1(l.km*(l.rt?2:1));
+/* km：行き、kb：帰り（外環のように行きと違うときだけ） */
+const legKm=l=>r1(l.rt?l.km+(l.kb!=null?l.kb:l.km):l.km);
+const rtText=(km,kb)=>kb==null||kb===km?f1(km)+' × 2':'行き '+f1(km)+' ＋ 帰り '+f1(kb);
 const exOf=r=>r1((r.legs||[]).reduce((s,l)=>s+legKm(l),0));
 /* 出庫時を空けて、小さい数字だけ入れたら「走った距離」とみる */
 const distOnly=r=>r.out==null&&r.now!=null&&r.now<3000;
@@ -553,7 +557,7 @@ function render(){
   $('n-past').hidden=!past;if(past)$('n-past-t').textContent=md(r.date)+'（'+wd(r.date)+'）の記録です。このまま直せます';
   $('s-ex').innerHTML=km(c.ex);
   setH('legs',(r.legs||[]).map((l,i)=>{const only=!l.km&&!l.b,nm=esc(only?'高速代だけの行':legName(l)),seg=(d,on,t)=>'<button type="button" data-'+d+'="'+i+'" aria-pressed="'+on+'">'+t+'</button>',yen=(k,t)=>'<label>'+t+'<span class="yi"><input inputmode="numeric" autocomplete="off" data-'+k+'="'+i+'" aria-label="'+nm+' '+t+'">円</span><small data-t'+k+'="'+i+'"></small></label>';
-    return '<li>'+(only?'<b><input class="nm" data-nm="'+i+'" aria-label="どこの高速代か" maxlength="40"></b>':'<b>'+nm+'<small>'+esc(l.via)+(l.rt?'　'+f1(l.km)+' × 2':'')+'</small></b><span class="k">'+km(legKm(l))+'</span>')
+    return '<li>'+(only?'<b><input class="nm" data-nm="'+i+'" aria-label="どこの高速代か" maxlength="40"></b>':'<b>'+nm+'<small>'+esc(l.via)+(l.rt?'　'+rtText(l.km,l.kb):'')+'</small></b><span class="k">'+km(legKm(l))+'</span>')
       +'<div class="c'+(only&&!l.rt?' only':'')+'"><div class="seg" role="group" aria-label="片道か往復か"'+'>'+seg('one',!l.rt,'片道')+seg('two',!!l.rt,'往復')+'</div><button type="button" class="x" data-x="'+i+'" aria-label="'+nm+'を消す">消す</button></div>'
       +'<div class="y">'+(l.rt?yen('ya','行き（お客様）')+yen('yb','帰り'):'<div class="seg" role="group" aria-label="だれが払う高速代か">'+seg('pc',l.pay!=='k','お客様')+seg('pk',l.pay==='k','帰り')+'</div>'+yen('ya',only?'高速代（除外なし）':'高速代'))+'</div></li>'}).join(''));
   (r.legs||[]).forEach((l,i)=>{for(const [k,e] of [['ya','ea'],['yb','eb']]){const n=$('legs').querySelector('[data-'+k+'="'+i+'"]');if(!n)continue;if(n!==document.activeElement)n.value=l[k]==null?'':cm(l[k]);const t=$('legs').querySelector('[data-t'+k+'="'+i+'"]');t.textContent=l[k]!=null&&l[e]?'目安':l[k]==null?'未入力':''}
@@ -632,7 +636,7 @@ const okDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')&&ymd(dOf(s))===s,intOr=v=>Number
 const backup=()=>JSON.stringify({app:'jogai',v:JVER,records:recs()});
 function restore(t){let j;try{j=JSON.parse(t)}catch(e){return -1}if(!j||j.app!=='jogai'||!Array.isArray(j.records))return -1;let n=0;
   for(const r of j.records){if(!r||!okDate(r.date)||typeof r.id!=='string'||!/^[\w-]{1,40}$/.test(r.id))continue;const have=recs().find(x=>x.id===r.id);if(have&&(have.ts||0)>=(+r.ts||0)){n++;continue}
-    put({id:r.id,date:r.date,open:!!r.open,out:intOr(r.out),now:intOr(r.now),sales:intOr(r.sales),incl:r.incl!==false,paid:!!r.paid,legs:(Array.isArray(r.legs)?r.legs:[]).filter(l=>l&&l.km>=0&&l.km<1000).map(l=>({pay:l.pay==='k'?'k':'c',ya:intOr(l.ya),yb:intOr(l.yb),ea:!!l.ea,eb:!!l.eb,a:String(l.a||'').slice(0,40),b:String(l.b||'').slice(0,40),km:r1(+l.km),rt:!!l.rt,via:String(l.via||'').slice(0,60)})),ts:+r.ts||Date.now(),v:JVER});n++}
+    put({id:r.id,date:r.date,open:!!r.open,out:intOr(r.out),now:intOr(r.now),sales:intOr(r.sales),incl:r.incl!==false,paid:!!r.paid,legs:(Array.isArray(r.legs)?r.legs:[]).filter(l=>l&&l.km>=0&&l.km<1000).map(l=>({pay:l.pay==='k'?'k':'c',ya:intOr(l.ya),yb:intOr(l.yb),ea:!!l.ea,eb:!!l.eb,a:String(l.a||'').slice(0,40),b:String(l.b||'').slice(0,40),km:r1(+l.km),...(Number.isFinite(l.kb)&&l.kb>=0&&l.kb<1000?{kb:r1(l.kb)}:{}),rt:!!l.rt,via:String(l.via||'').slice(0,60)})),ts:+r.ts||Date.now(),v:JVER});n++}
   return n}
 $('bk-copy').addEventListener('click',()=>copy(backup(),recs().length+'件の記録をコピーしました'));
 $('bk-in').addEventListener('click',()=>{const n=restore($('bk-t').value);$('bk-m').textContent=n<0?'この管理帳でコピーした記録ではないようです。':n+'件の記録を戻しました。';if(n>=0)$('bk-t').value=''});
@@ -698,9 +702,9 @@ function draw(){
   search();list();
   const l=sel(),box=$('rs');box.hidden=!l;$('pk').classList.toggle('has',!!l);
   if(l){const p=l[K.alt]||l[0];if(!p){const cty=HOP.includes(K.a)&&HOP.includes(K.b);$('rs-t').textContent=cty?'都内だけの移動です':'この2つは、表の数字からは出せません';$('rs-k').textContent='';$('rs-l').textContent=cty?'首都高・一般道は除けません。代金は「高速代だけ足す」で残せます。':'乗り継いだ所で分けて足すか、下の「表にない区間を、距離で足す」を使ってください。';$('rs-w').hidden=$('rs-a').hidden=true;$('rs-b').disabled=true}
-    else{$('rs-t').textContent=PL[K.a].n+(K.rt?' ⇄ ':' → ')+PL[K.b].n;$('rs-k').innerHTML=f1(p.km*(K.rt?2:1))+'<small>km</small>';
-      $('rs-l').innerHTML=p.legs.map(q=>'<div><span>'+esc(q.road+(q.dir?'（'+q.dir+'）':'')+(p.legs.length>1?' '+PL[q.a].n+'→'+PL[q.b].n:''))+'</span><span>'+esc(q.calc.replace(/^([\d.]+) − 0\.0$/,'$1')+(q.warn?'※':''))+(/−/.test(q.calc.replace(/ − 0\.0$/,''))?' ＝ '+f1(q.km):'')+'</span></div>').join('')+(K.rt?'<div><span>往復</span><span>'+f1(p.km)+' × 2</span></div>':'');
-      const w=p.legs.some(q=>q.warn);$('rs-w').hidden=!w;$('rs-w').textContent='※この数字は、マニュアルの表の中で前後と順番が合いません。どちらを書くか、事業所で確かめてください。';
+    else{$('rs-t').textContent=PL[K.a].n+(K.rt?' ⇄ ':' → ')+PL[K.b].n;const bk=revOf(p);$('rs-k').innerHTML=f1(K.rt?p.km+bk.km:p.km)+'<small>km</small>';
+      $('rs-l').innerHTML=p.legs.map(q=>'<div><span>'+esc(q.road+(q.dir?'（'+q.dir+'）':'')+(p.legs.length>1?' '+PL[q.a].n+'→'+PL[q.b].n:''))+'</span><span>'+esc(q.calc.replace(/^([\d.]+) − 0\.0$/,'$1')+(q.warn?'※':''))+(/−/.test(q.calc.replace(/ − 0\.0$/,''))?' ＝ '+f1(q.km):'')+'</span></div>').join('')+(K.rt?'<div><span>往復'+(bk.km!==p.km?'（外環は、内回りと外回りで表の数字が違います）':'')+'</span><span>'+rtText(p.km,bk.km)+'</span></div>':'');
+      const w=p.legs.some(q=>q.warn)||K.rt&&!p.other&&bk.legs.some(q=>q.warn);$('rs-w').hidden=!w;$('rs-w').textContent='※この数字は、マニュアルの表の中で前後と順番が合いません。どちらを書くか、事業所で確かめてください。';
       const hp=l.some(q=>q.hop),wide=K.more||w||hp||K.alt>0;$('rs-a').hidden=l.length<2;box.classList.toggle('hp',hp&&l.length>1);$('rs-a').innerHTML=l.length<2?'':!wide?'<button type="button" class="mo" data-more="1">別の道順で走った（'+(l.length-1)+'）</button>':(hp?'<p>どこを通りましたか（距離が変わります）</p>':'')+l.map((q,i)=>'<button type="button" data-alt="'+i+'" aria-pressed="'+(q===p)+'">'+esc(q.other?q.legs.find(z=>z.calc.includes('列')).calc.replace(/の列.*$/,'')+'の列で計算':hp&&q.hop?hopName(q):w&&!i?'表の数字':viaOf(q))+(hp?'<b>'+f1(q.km)+'km</b>':' '+f1(q.km)+'km')+'</button>').join('');
       $('rs-b').disabled=!(p.km>0)}}
   const g=l&&(l[K.alt]||l[0]),old=refDate()<NIGHT_END,t=g?tollOf(g,K.night&&old):null;$('rs-y').hidden=!g;$('rs-nl').hidden=!(t&&t.n&&old&&!t.no.length);$('rs-n').checked=K.night;
@@ -717,7 +721,7 @@ const refDate=()=>{const r=live();return viewId&&!r.open?dOf(r.date):new Date()}
 $('rs-n').addEventListener('change',e=>{K.night=e.target.checked;draw()});
 $('rt-1').addEventListener('click',()=>{K.rt=false;draw()});$('rt-2').addEventListener('click',()=>{K.rt=true;draw()});
 $('rs-a').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.more)K.more=true;else K.alt=+b.dataset.alt;draw();fit()});
-$('rs-b').addEventListener('click',()=>{const l=sel(),p=l&&(l[K.alt]||l[0]);if(!p||!(p.km>0))return;const t=tollOf(p,K.night&&refDate()<NIGHT_END).yen,A=PL[K.a].n,B=PL[K.b].n,leg={a:A,b:B,km:p.km,rt:K.rt,via:viaOf(p),pay:EDGE[B]&&!EDGE[A]?'k':'c',ya:t,yb:K.rt?t:null,ea:t!=null,eb:K.rt&&t!=null};shut();addLeg(leg)});
+$('rs-b').addEventListener('click',()=>{const l=sel(),p=l&&(l[K.alt]||l[0]);if(!p||!(p.km>0))return;const nt=K.night&&refDate()<NIGHT_END,bk=revOf(p),t=tollOf(p,nt).yen,A=PL[K.a].n,B=PL[K.b].n,leg={a:A,b:B,km:p.km,rt:K.rt,via:viaOf(p),pay:EDGE[B]&&!EDGE[A]?'k':'c',ya:t,yb:K.rt?tollOf(bk,nt).yen:null,ea:t!=null,eb:K.rt&&t!=null};if(bk.km!==p.km)leg.kb=bk.km;shut();addLeg(leg)});
 $('h-b').addEventListener('click',()=>{const n=$('h-n').value.trim().slice(0,40),v=parseFloat(nz($('h-k').value).replace(/[^\d.]/g,''));if(!n||!(v>0)||v>=1000){toast(!n?'区間の名前を入れてください':'距離を入れてください');return}$('h-n').value=$('h-k').value='';shut();addLeg({a:n,b:'',km:r1(v),rt:false,via:'手で入れた距離',pay:'c',ya:null,yb:null,ea:false,eb:false})});
 let back=null;
 function openPk(){back=document.activeElement;K={a:null,b:null,on:'b',rid:null,rt:false,alt:0,more:false,night:!(viewId&&!live().open)&&new Date().getHours()<4};$('q').value='';$('hd').open=false;$('pk').hidden=false;document.body.classList.add('open');$('toast').hidden=true;draw();fit(true);$('pp').scrollTop=0;$('pk-x').focus({preventScroll:true})}
@@ -790,7 +794,7 @@ const SOLO=/github\.io$/.test(location.hostname)||/^(127\.0\.0\.1|localhost)$/.t
 if(!INC&&SOLO&&!alone){$('tip').hidden=false;$('tip').textContent='Safariの共有ボタン（□に↑）→「ホーム画面に追加」で、アイコン1回で開けます。電波がなくても使えます。'}
 if(!INC&&SOLO&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
-window.JG={find,word,tollOf,money,capOf,toBase,needMore,PL,PI,ND,R,paths,viaOf,recs,live,calc,match,backup,restore,monthOf,periodOf,pend:()=>pend,K:()=>K,view:()=>vb,XY,EDGE};
+window.JG={revOf,find,word,tollOf,money,capOf,toBase,needMore,PL,PI,ND,R,paths,viaOf,recs,live,calc,match,backup,restore,monthOf,periodOf,pend:()=>pend,K:()=>K,view:()=>vb,XY,EDGE};
 render();startStore();
 
 }

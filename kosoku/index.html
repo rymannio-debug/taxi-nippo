@@ -487,7 +487,7 @@ svg .dot.v-na{stroke:var(--muted)}
 
 <script>
 {
-const KVER='k10';
+const KVER='k11';
 const $=id=>document.getElementById(id);
 const pad2=n=>String(n).padStart(2,'0');
 const yen=n=>Math.round(n||0).toLocaleString('ja-JP');
@@ -1047,11 +1047,13 @@ function radY(r,A,B,col){col=col||0;const lim=(SUBEND[r.id]!=null?SUBEND[r.id]:I
   return nx(sub,(hi-lo-sub)+Math.abs(a.e-b.e))}
 const GX=()=>RI.gaikan;
 const gxIdx=n=>GK(GX()).indexOf(n);
+/* 外環の行き（帰りの逆向き）。内回りと外回りで表の数字が違う */
+const gxBack=(G,a,b)=>{const d=gxDist(G,b,a);return d&&!d.err?d.d:null};
 /* 外環のある所（fi）から営業区域への出口を全部ためす */
 function gxPlans(fi,pre){const G=GX(),ks=GK(G),out=[];
   for(const [n,key] of [['大泉JCT','oizumi'],['川口JCT','ogi'],['三郷JCT','kahei'],['京葉JCT','shinozaki'],['高谷JCT','kasai']]){
     const e=ks.indexOf(n),legs=pre.slice();
-    if(e!==fi){const d=gxDist(G,fi,e);if(!d||d.err)continue;legs.push({n:'外環 '+ks[fi]+' → '+(key==='oizumi'?'大泉':n),y:nx(d.d,0),d:'n',km:d.d})}
+    if(e!==fi){const d=gxDist(G,fi,e);if(!d||d.err)continue;legs.push({n:'外環 '+ks[fi]+' → '+(key==='oizumi'?'大泉':n),y:nx(d.d,0),d:'n',km:d.d,kb:gxBack(G,fi,e)})}
     if(key==='shinozaki')legs.push({n:'京葉道路 京葉JCT → 篠崎',y:KYO(2.2),d:'',km:2.2});else if(key!=='oizumi')legs.push(shLeg(key));
     out.push(P_(legs,key))}
   return out}
@@ -1096,13 +1098,13 @@ function segY(r,A,B){switch(r.id){case 'tomei':case 'chuo':case 'tohoku':case 'j
 const NIGHT_END=+new Date(2027,1,4);
 const night=()=>S.night!=null?S.night:(h=>h<4)(new Date().getHours());
 const legY=l=>l.y==null?null:night()?(l.d==='n'?(Date.now()<NIGHT_END?r10(l.y*0.7):l.y):l.d==='s'?r10(l.y*0.8):l.y):l.y;
-function sumPlan(p){let t=0,part=false,km=0;for(const l of p.legs){const y=legY(l);if(y==null)part=true;else t+=y;km+=l.km||0}return {t,part,km:Math.round(km*10)/10,p}}
+function sumPlan(p){let t=0,part=false,km=0,kb=0;for(const l of p.legs){const y=legY(l);if(y==null)part=true;else t+=y;km+=l.km||0;kb+=l.kb!=null?l.kb:l.km||0}return {t,part,km:Math.round(km*10)/10,kr:Math.round((km+kb)*10)/10,p}}
 /* 営業区域に入るまでのいちばん安い道順 */
 const BC=new Map();let BCn=null;
 function best(r,i){const n=night();if(BCn!==n){BC.clear();BCn=n}const key=r.id+':'+i;if(BC.has(key))return BC.get(key);let b=null;for(const p of plans(r,i)){const s=sumPlan(p);if(!b||s.t<b.t)b=s}BC.set(key,b);return b}
 /* 降りる所を選んだときの1区間 */
 function custom(r,i,off){
-  if(r.gx){const d=gxDist(r,i,off.i);if(!d||d.err)return {err:'表から出せない組み合わせです'};const ks=GK(r);return sumPlan({legs:[{n:'外環 '+ks[i]+' → '+ks[off.i],y:nx(d.d,0),d:'n',km:d.d}]})}
+  if(r.gx){const d=gxDist(r,i,off.i);if(!d||d.err)return {err:'表から出せない組み合わせです'};const ks=GK(r);return sumPlan({legs:[{n:'外環 '+ks[i]+' → '+ks[off.i],y:nx(d.d,0),d:'n',km:d.d,kb:gxBack(r,i,off.i)}]})}
   const c=r.ic[i];
   const B=r.ic[off.i];if(off.i===i)return null;if(!okPair(r,c,B))return {err:'本線の先と乗り継ぎ先なので、表から出せません'};
   let km=null;for(let j=0;j<r.cols.length;j++)if(c.k[j]!=null&&B.k[j]!=null){km=Math.round(Math.abs(c.k[j]-B.k[j])*10)/10;break}
@@ -1198,12 +1200,12 @@ function render(){
       const jj=$('mr-j');jj.className='judge v-'+(j?j.c:'na');jj.textContent=j?j.t:'';
       $('mr-more').hidden=!(j&&j.more);if(j&&j.more)$('mr-more').textContent='営収があと約'+yn(j.more)+'円（'+(KK.formNow().incl?'税込':'税抜')+'）増えれば、全額会社負担';
       $('mr-legs').innerHTML=e.p.legs.map(l=>{const y=legY(l);return '<li><span>'+esc(l.n)+(l.km?'<small>'+f1(l.km)+'km</small>':'')+'</span><b class="num">'+(y==null?'料金は入っていません':yn(y)+'円')+'</b></li>'}).join('')+(e.p.note?'<li class="nt">'+esc(e.p.note)+'</li>':'');
-      const km=S.rt?Math.round(e.km*20)/10:e.km;$('mr-jg').innerHTML=f1(km)+'<small>km</small>';$('mr-jgs').textContent=S.rt?'行きも高速（往復）':'帰りだけ';
+      const km=S.rt?e.kr:e.km;$('mr-jg').innerHTML=f1(km)+'<small>km</small>';$('mr-jgs').textContent=S.rt?'行きも高速（往復）':'帰りだけ';
       const done=S.added===keyNow();$('mr-add').disabled=done||!e.km;$('mr-add').textContent=done?'足しました':'合計に足す'}}
   $('mr-ow').setAttribute('aria-pressed',!S.rt);$('mr-rt').setAttribute('aria-pressed',S.rt);
   drawAll();drawSel();renderSum()}
 function result(){const r=cur();if(!r||S.on==null)return null;const e=estOf(r,S.on);if(!e)return null;if(e.err)return {err:e.err};
-  const km=S.rt?Math.round(e.km*20)/10:e.km;return {t:e.t,part:e.part,km,d:e.km,legs:e.p.legs,judge:judge(e),text:r.lab+' '+$('ff-n').textContent+(S.rt?'⇄':'→')+offName()+(S.rt?'（往復）':'')}}
+  const km=S.rt?e.kr:e.km;return {t:e.t,part:e.part,km,d:e.km,legs:e.p.legs,judge:judge(e),text:r.lab+' '+$('ff-n').textContent+(S.rt?'⇄':'→')+offName()+(S.rt?'（往復）':'')}}
 $('jr-list').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;
   if(k==='d')pickOff(null);else if(k[0]==='o')pickOff({o:+k.slice(1)});else pickIC(+k.slice(1))});
 $('f-from').addEventListener('click',()=>{S.pick='on';render()});
