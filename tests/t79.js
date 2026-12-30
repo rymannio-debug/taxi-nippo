@@ -175,7 +175,25 @@ ok(await p.locator('#b-jump').isHidden(),'メーターを入れるまで「書�
 await p.click('#b-close');ok(await p.locator('#toast-b').isVisible(),'締めた直後は戻せる');await p.fill('#f-out','500');ok(await p.locator('#toast').isHidden()&&await p.evaluate(()=>JG.recs().filter(r=>r.open).length)===1,'次の乗務を入れ始めたら、締めたのを戻すボタンは消える（乗務中が2つにならない）');
 ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
 
-console.log('11. 狭い画面・広い画面・夜の色');
+console.log('11. 日の変わり目・元に戻す・2つのタブ');
+p=await page(390,844,null,null,new Date(2026,11,31,6));await p.clock.setSystemTime(new Date(2027,0,2,8));await p.fill('#f-out','100');ok(await p.inputValue('#f-date')==='2027-01-02','開いたまま日が変わっても、次の乗務は今日の日付 '+await p.inputValue('#f-date'));
+await p.click('#b-close');await p.locator('#rows button').first().click();await p.clock.setSystemTime(new Date(2027,0,16,8));await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));ok(await p.locator('#n-past').isHidden()&&await p.inputValue('#f-date')==='2027-01-16'&&/2月分/.test(await T(p,'#mo-t')),'前の記録を見たまま日が変わったら、今日の乗務に戻る（月も）');
+await p.fill('#f-date','2027-01-10');await p.locator('#f-date').blur();ok(await p.inputValue('#f-date')==='2027-01-10','自分で選んだ日付は、そのまま');await p.fill('#f-out','7');ok(await p.evaluate(()=>JG.live().date)==='2027-01-10','選んだ日付で記録される');await p.context().close();
+p=await page();await add(p,'町田');await p.click('#rs-b');ok(await p.locator('#toast-b').isVisible(),'足した直後は戻せる');await p.fill('#f-out','52345');ok(await p.locator('#toast').isHidden()&&await p.inputValue('#f-out')==='52345','あとから入力したら「元に戻す」はしまう（入れた数字まで消えない）');
+const bk4=await p.evaluate(()=>JG.backup());await p.click('#b-close');await p.fill('#f-out','60000');await p.evaluate(t=>JG.restore(t.replace(/"id":"s/g,'"id":"old')),bk4);ok(await p.evaluate(()=>JG.recs().filter(r=>r.open).length)===1&&await p.inputValue('#f-out')==='60000','バックアップを戻しても、乗務中は1つ');
+const q2=await p.context().newPage();await q2.goto(APP);await q2.waitForTimeout(300);await q2.fill('#f-now','60200');await p.fill('#f-sales','50000');await q2.reload();await q2.waitForTimeout(300);ok(await q2.inputValue('#f-out')==='60000'&&await q2.inputValue('#f-now')==='60200'&&await q2.inputValue('#f-sales')==='50,000','2つのタブで書いても、どちらも残る');await q2.close();
+await p.click('#b-add');for(const [q,no] of [['かわ',/大月まで/],['おお',/さいたま市/],['みな',/首都高だけ/],['東',/対象外/]]){await p.fill('#q',q);ok(!no.test(await T(p,'#ql'))&&await p.locator('#ql [data-p]').count()>0,'「'+q+'」の打ちかけで、関係のないことわりは出さない')}
+await p.fill('#q','くに');ok(/^国立府中/.test(await T(p,'#ql')),'「くに」で国立府中');await p.fill('#q','');await p.locator('#rr [data-road=tomei]').click();await p.click('#fd-a');await p.fill('#q','厚木から');ok(/^厚木/.test(await T(p,'#ql'))&&!/→/.test(await T(p,'#ql')),'「乗った所」の欄で「厚木から」は、乗った所だけを選ぶ');
+ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+
+p=await page(390,844,null,()=>{const store={},subs=[];window.__net={up:true,store};const wrap=s=>({docs:Object.entries(s).map(([id,d])=>({id,exists:true,data:()=>JSON.parse(JSON.stringify(d))})),metadata:{fromCache:false}}),copy=()=>JSON.parse(JSON.stringify(store)),fire=()=>{const s=copy();setTimeout(()=>subs.forEach(f=>f(wrap(s))),700)};
+  const col={doc:id=>({set:b=>new Promise(r=>setTimeout(()=>{store[id]=JSON.parse(JSON.stringify(b));fire();r()},20)),delete:()=>new Promise(r=>setTimeout(()=>{delete store[id];fire();r()},20))}),onSnapshot:f=>{subs.push(f);setTimeout(()=>f(wrap(copy())),30);return ()=>{}}};
+  window.claude={use:n=>Promise.resolve(n==='db'?{collection:()=>col}:null)}});
+await p.fill('#f-out','52345');let bad=0;for(let i=0;i<4;i++){await p.waitForTimeout(760);if(await p.evaluate(()=>JG.live().out+'/'+JG.live().legs.length)!=='52345/'+i)bad++;await p.click('#b-yen');await p.keyboard.type(String(100+i))}
+await p.locator('[data-x="0"]').click();await p.waitForTimeout(1800);ok(bad===0&&await p.evaluate(()=>{const v=Object.values(window.__net.store);return v.length===1&&v[0].out===52345&&v[0].legs.map(l=>l.ya).join()==='101,102,103'&&JG.live().legs.length===3}),'Claude版：保存の知らせが遅れて届いても、入力が前に戻らない（戻った回数 '+bad+'）');
+await p.click('#b-close');await p.waitForTimeout(900);await p.locator('#rows button').first().click();await p.click('#b-del');await p.click('#b-del');await p.waitForTimeout(760);ok(await p.locator('#rows button').count()===0,'消した記録も、遅れて届いた一覧で戻ってこない');await p.click('#toast-b');await p.waitForTimeout(1900);ok(await p.locator('#rows button').count()===1&&await p.evaluate(()=>Object.keys(window.__net.store).length)===1,'「元に戻す」も残る');ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+
+console.log('12. 狭い画面・広い画面・夜の色');
 for(const [w,h] of [[320,568],[360,640]]){p=await page(w,h);await p.fill('#f-out','352345');const o1=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
   await add(p,'三郷から市川北');const r=await p.locator('#rs-b').boundingBox();ok(o1&&await p.evaluate(()=>document.getElementById('pp').scrollWidth<=document.getElementById('pp').clientWidth&&document.documentElement.scrollWidth<=innerWidth)&&r.y+r.height<=h+1,w+'pxで横にはみ出さず、「足す」が見える');
   await p.click('#rt-2');await p.click('#rs-b');await p.fill('#f-sales','123456');await p.fill('[data-yb="0"]','12345');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w+'pxの記録の画面');ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close()}
