@@ -466,7 +466,7 @@ function tollOf(p,night){let t=0,no=[];p.legs.forEach((l,i)=>{const v=legToll(l)
 /* 帰りの高速代の会社負担：税抜営収（1,000円未満切り捨て）× 4%、100円未満切り捨て（江東営業所。帰路高速アプリと同じ） */
 const toBase=(v,incl)=>incl?Math.floor(v*10/11):v,capOf=b=>Math.floor(Math.floor(b/1000)*40/100)*100;
 const needMore=(toll,sales,incl)=>{const b=Math.ceil(Math.ceil(toll/100)*5/2)*1000;return Math.max(0,(incl?Math.ceil(b*11/10):b)-sales)};
-const JVER='j6',LIMIT=365;
+const JVER='j7',LIMIT=365;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 中身が同じなら作り直さない（作り直すと、押している途中のボタンが入れ替わって、押したことにならない） */
@@ -492,30 +492,41 @@ const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k)||'')||d}catch(e
 let lsOk=true;const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){lsOk=false}};
 let mode='local',col=null,dbR=[],locR=jget(LS,[]),pend=jget(LP,{}),flushing=false,loaded=false,fT=0;
 if(!Array.isArray(locR))locR=[];
-function recs(){if(mode!=='db')return locR;const m=new Map(dbR.map(r=>[r.id,r]));for(const [id,p] of Object.entries(pend)){if(p.del)m.delete(id);else m.set(id,Object.assign({id},p.b))}return [...m.values()]}
+/* 送り終えたあと、その知らせ（onSnapshot）が届くまでは、送った中身を使う。遅れて届いた古い一覧で、入力が前に戻らないように */
+let sent={};const lts={};
+const caught=(id,doc)=>{const q=sent[id];if(q.del?!doc:!!doc&&(doc.ts||0)>=(q.b.ts||0))delete sent[id]};
+const acked=(id,p)=>{const q=sent[id]=Object.assign({},p);setTimeout(()=>{if(sent[id]===q){delete sent[id];render()}},60000)};
+function recs(){if(mode!=='db')return locR;const m=new Map(dbR.map(r=>[r.id,r]));for(const [id,p] of Object.entries(sent)){if(p.del)m.delete(id);else m.set(id,Object.assign({id},p.b))}for(const [id,p] of Object.entries(pend)){if(p.del)m.delete(id);else m.set(id,Object.assign({id},p.b))}return [...m.values()]}
 const pendN=()=>Object.keys(pend).length;
 const tmo=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
 async function flush(){if(mode!=='db'||flushing||!pendN())return;flushing=true;let ok=true;
-  try{for(const id of Object.keys(pend)){const p=pend[id];try{await tmo(p.del?col.doc(id).delete():col.doc(id).set(p.b),8000);if(pend[id]===p){delete pend[id];jset(LP,pend)}else ok=false}catch(e){break}}}
+  try{for(const id of Object.keys(pend)){const p=pend[id];try{await tmo(p.del?col.doc(id).delete():col.doc(id).set(p.b),8000);acked(id,p);if(pend[id]===p){delete pend[id];jset(LP,pend)}else ok=false}catch(e){break}}}
   finally{flushing=false;status();if(!ok)later()}}
 const later=()=>{clearTimeout(fT);fT=setTimeout(flush,700)};
-function put(r){const b=JSON.parse(JSON.stringify(r));delete b.id;if(mode==='db'){pend[r.id]={b};jset(LP,pend);later()}else{locR=locR.filter(x=>x.id!==r.id).concat([Object.assign({id:r.id},b)]);jset(LS,locR)}render()}
-function del(id){if(mode==='db'){pend[id]={del:1};jset(LP,pend);later()}else{locR=locR.filter(x=>x.id!==id);jset(LS,locR)}render()}
+/* ほかのタブで書いた記録を消さないよう、書く前に読み直す */
+const fresh=()=>{if(!lsOk)return;const f=jget(LS,null);if(Array.isArray(f))locR=f};
+function put(r){const b=JSON.parse(JSON.stringify(r));delete b.id;if(mode==='db'){const c=recs().find(x=>x.id===r.id);b.ts=lts[r.id]=Math.max(b.ts||0,Math.max(lts[r.id]||0,c&&c.ts||0)+1);pend[r.id]={b};jset(LP,pend);later()}else{fresh();locR=locR.filter(x=>x.id!==r.id).concat([Object.assign({id:r.id},b)]);jset(LS,locR)}render()}
+function del(id){if(mode==='db'){pend[id]={del:1};jset(LP,pend);later()}else{fresh();locR=locR.filter(x=>x.id!==id);jset(LS,locR)}render()}
 function status(){$('status').textContent=mode==='db'?(pendN()&&!navigator.onLine?'電波が届かないため、記録をこの端末に残しています。電波が戻ると自動で送ります。':loaded?'記録はClaudeに保存しています。どの端末で開いても同じ記録が見られます。':'記録を読み込んでいます…')
   :lsOk?'記録はこの端末に保存しています。ほかの端末とは別です。':'この画面では記録を保存できません。Safariのプライベートブラウズを切って開き直してください。'}
 async function startStore(){let db=null;try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
   if(!db){loaded=true;status();render();return}
   mode='db';col=db.collection('jogai');status();
-  col.onSnapshot(s=>{dbR=s.docs.filter(d=>d.exists).map(d=>Object.assign({id:d.id},d.data()));if(!s.metadata||!s.metadata.fromCache)loaded=true;status();render();if(pendN())later()},e=>{$('status').textContent='記録を読み込めませんでした（'+(e&&e.code||'通信')+'）。開き直してください。'});
+  col.onSnapshot(s=>{dbR=s.docs.filter(d=>d.exists).map(d=>Object.assign({id:d.id},d.data()));for(const id of Object.keys(sent))caught(id,dbR.find(r=>r.id===id));if(!s.metadata||!s.metadata.fromCache)loaded=true;status();render();if(pendN())later()},e=>{$('status').textContent='記録を読み込めませんでした（'+(e&&e.code||'通信')+'）。開き直してください。'});
 }
+addEventListener('storage',e=>{if(mode!=='db'&&(e.key===LS||e.key===null)){fresh();render()}});
 addEventListener('online',()=>{status();flush()});addEventListener('offline',status);setInterval(()=>{if(pendN())flush()},30000);
 
 /* ---------- いまの乗務 ---------- */
-let viewId=null,draft=null,curM=monthOf(today()),arm=0;
+let viewId=null,draft=null,dayBy=false,lastDay=today(),curM=monthOf(today()),arm=0;
 const blank=()=>{const l=recs().filter(r=>r.sales!=null).sort((a,b)=>(b.ts||0)-(a.ts||0))[0];return {id:null,date:today(),open:true,out:null,now:null,sales:null,incl:l?l.incl!==false:true,paid:false,legs:[]}};
 const openRec=()=>recs().filter(r=>r.open).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.ts||0)-(a.ts||0))[0];
-function live(){if(viewId){const r=recs().find(x=>x.id===viewId);if(r)return r;viewId=null}const o=openRec();if(o)return o;if(!draft)draft=blank();return draft}
-function change(fn,msg){const old=live(),r=JSON.parse(JSON.stringify(old));const was=old.id?JSON.parse(JSON.stringify(old)):null,v=viewId;r.legs=r.legs||[];fn(r);if(!r.id){r.id='s'+Date.now().toString(36);if(!msg){undo=null;$('toast').hidden=true}}r.ts=Date.now();r.v=JVER;draft=null;put(r);
+function live(){if(viewId){const r=recs().find(x=>x.id===viewId);if(r)return r;viewId=null}const o=openRec();if(o)return o;if(draft&&!dayBy&&draft.date!==today())draft=null;if(!draft)draft=blank();return draft}
+/* 開いたまま日が変わったら、今日の乗務に戻す（前の記録を見たままにしない） */
+function newDay(){const d=today();if(d!==lastDay){lastDay=d;viewId=null;dayBy=false;curM=monthOf(d)}render()}
+function change(fn,msg){const old=live(),r=JSON.parse(JSON.stringify(old));const was=old.id?JSON.parse(JSON.stringify(old)):null,v=viewId;r.legs=r.legs||[];fn(r);if(!r.id)r.id='s'+Date.now().toString(36);
+  if(!msg&&undo){undo=null;$('toast').hidden=true}        /* あとから入れた数字まで戻さないよう、「元に戻す」はしまう */
+  r.ts=Date.now();r.v=JVER;draft=null;dayBy=false;put(r);
   if(msg)toast(msg,()=>{if(was)put(was);else del(r.id);viewId=v;render()});return r}
 /* km：行き、kb：帰り（外環のように行きと違うときだけ） */
 const legKm=l=>r1(l.rt?l.km+(l.kb!=null?l.kb:l.km):l.km);
@@ -590,7 +601,7 @@ function month(){const [a,b]=periodOf(curM),l=monthRecs(),cs=l.map(calc);
   setH('rows',l.map((r,i)=>{const c=cs[i],y=ys[i],o=c.rem!=null&&c.rem<0;return '<button type="button" data-id="'+esc(r.id)+'" class="'+(o?'ov':'')+'"><span class="d">'+md(r.date)+'（'+wd(r.date)+'）'+(r.open?'<small>乗務中</small>':'')+'</span><span class="t">'+(esc((r.legs||[]).map(legName).join('、'))||'除外高速なし')+'</span><span class="k e">'+km(c.ex)+'</span><span class="b"><span><i style="width:'+(c.run==null?0:Math.max(0,Math.min(100,c.run/LIMIT*100)))+'%"></i></span>'+(c.run==null?'メーターなし':'実走行 '+f1(c.run)+'km'+(o?'（'+f1(-c.rem)+'km超え）':''))+'</span>'+(y.any?'<span class="m">高速代　お客様 '+cm(y.c)+'円・帰り '+cm(y.k)+'円'+(y.k?y.co==null?'':'（会社 '+cm(y.co)+'・自己 '+cm(y.me)+'）'+(r.paid?' 精算済み':''):'')+'</span>':'')+'</button>'}).join(''))}
 
 /* 入力 */
-$('f-date').addEventListener('change',e=>{const v=e.target.value;if(!/^\d{4}-\d\d-\d\d$/.test(v)){render();return}const r=live();if(r.id)change(x=>{x.date=v});else{draft=Object.assign(blank(),{date:v})}curM=monthOf(v);render()});
+$('f-date').addEventListener('change',e=>{const v=e.target.value;if(!/^\d{4}-\d\d-\d\d$/.test(v)){render();return}const r=live();if(r.id)change(x=>{x.date=v});else{draft=Object.assign(live(),{date:v});dayBy=true}curM=monthOf(v);render()});
 for(const [id,k] of [['f-out','out'],['f-now','now']]){$(id).addEventListener('input',e=>{const v=digits(e.target.value),r=live();if(!r.id&&v==null)return;change(x=>{x[k]=v})});$(id).addEventListener('blur',()=>{const v=live()[k];$(id).value=v==null?'':v})}
 $('legs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
   if(D.x!=null){const i=+D.x;change(r=>{r.legs.splice(i,1)},'消しました');return}
@@ -636,8 +647,9 @@ $('toast-b').addEventListener('click',()=>{$('toast').hidden=true;const f=undo;u
 const okDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')&&ymd(dOf(s))===s,intOr=v=>Number.isFinite(v)&&v>=0?Math.round(v):null;
 const backup=()=>JSON.stringify({app:'jogai',v:JVER,records:recs()});
 function restore(t){let j;try{j=JSON.parse(t)}catch(e){return -1}if(!j||j.app!=='jogai'||!Array.isArray(j.records))return -1;let n=0;
+  const now=openRec();
   for(const r of j.records){if(!r||!okDate(r.date)||typeof r.id!=='string'||!/^[\w-]{1,40}$/.test(r.id))continue;const have=recs().find(x=>x.id===r.id);if(have&&(have.ts||0)>=(+r.ts||0)){n++;continue}
-    put({id:r.id,date:r.date,open:!!r.open,out:intOr(r.out),now:intOr(r.now),sales:intOr(r.sales),incl:r.incl!==false,paid:!!r.paid,legs:(Array.isArray(r.legs)?r.legs:[]).filter(l=>l&&l.km>=0&&l.km<1000).map(l=>({pay:l.pay==='k'?'k':'c',ya:intOr(l.ya),yb:intOr(l.yb),ea:!!l.ea,eb:!!l.eb,a:String(l.a||'').slice(0,40),b:String(l.b||'').slice(0,40),km:r1(+l.km),...(Number.isFinite(l.kb)&&l.kb>=0&&l.kb<1000?{kb:r1(l.kb)}:{}),rt:!!l.rt,via:String(l.via||'').slice(0,60)})),ts:+r.ts||Date.now(),v:JVER});n++}
+    put({id:r.id,date:r.date,open:!!r.open&&(!now||now.id===r.id),out:intOr(r.out),now:intOr(r.now),sales:intOr(r.sales),incl:r.incl!==false,paid:!!r.paid,legs:(Array.isArray(r.legs)?r.legs:[]).filter(l=>l&&l.km>=0&&l.km<1000).map(l=>({pay:l.pay==='k'?'k':'c',ya:intOr(l.ya),yb:intOr(l.yb),ea:!!l.ea,eb:!!l.eb,a:String(l.a||'').slice(0,40),b:String(l.b||'').slice(0,40),km:r1(+l.km),...(Number.isFinite(l.kb)&&l.kb>=0&&l.kb<1000?{kb:r1(l.kb)}:{}),rt:!!l.rt,via:String(l.via||'').slice(0,60)})),ts:+r.ts||Date.now(),v:JVER});n++}
   return n}
 $('bk-copy').addEventListener('click',()=>copy(backup(),recs().length+'件の記録をコピーしました'));
 $('bk-in').addEventListener('click',()=>{const n=restore($('bk-t').value);$('bk-m').textContent=n<0?'この管理帳でコピーした記録ではないようです。':n+'件の記録を戻しました。';if(n>=0)$('bk-t').value=''});
@@ -660,24 +672,24 @@ function match(q){const k=kana(q);if(!k)return [];return PL.map((p,i)=>{const n=
   const s=n===k||j===k||ys.includes(k)?(n===k?0:1):n.startsWith(k)||ys.some(y=>y.startsWith(k))?2:n.includes(k)||ys.some(y=>y.includes(k))?3:9;return {i,s}}).filter(x=>x.s<9).sort((a,b)=>jcOnly(a.i)-jcOnly(b.i)||a.s-b.s||a.i-b.i).map(x=>x.i)}
 /* 降りられないJCT（乗り継ぐだけの所）は、うしろに出す */
 const jcOnly=p=>/JCT$/.test(PL[p].n)&&PL[p].n!=='小田原西JCT'&&!EDGE[PL[p].n]?1:0;
-const word=q=>{const k=kana(q);return k.length<2?null:WORD.find(x=>x.w.includes(k))||WORD.find(x=>x.w.some(w=>w.length>1&&(w.startsWith(k)||k.startsWith(w)&&w.length>2)))||null};
+const word=q=>{const k=kana(q);return k.length<2?null:WORD.find(x=>x.w.includes(k))||match(q).length?WORD.find(x=>x.w.includes(k))||null:WORD.find(x=>x.w.some(w=>w.length>1&&(w.startsWith(k)||k.startsWith(w)&&w.length>2)))||null};
 const isKenO=p=>ND[PL[p].on[0]].some(q=>q.p===p&&q.br.indexOf('圏央道')===0)||PL[p].on.some(o=>ND[o].some(q=>q.p===p&&q.br.indexOf('圏央道')===0));
 const find=q=>{const w=word(q),l=match(q);if(/^けんおう|^圏央/.test(kana(q))&&!l.length)return PL.map((_,i)=>i).filter(isKenO);if(!w||!w.to.length)return l;const k=kana(q),ex=l.filter(p=>!jcOnly(p)&&(kana(PL[p].n)===k||kana(jn(PL[p].n))===k||(YOMI[PL[p].n]||'').split(',').map(kana).includes(k)));return [...new Set(ex.concat(w.to,l))]};
 const NG=['首都高','逗葉新道','湯河原パークウェイ','箱根ターンパイク','芦ノ湖スカイライン','皆野寄居','新見沼大橋','三郷流山橋','東金九十九里有料道路','銚子連絡道路','横浜新道 川上','横浜新道 戸塚'];
 function search(){const q=$('q').value.trim(),box=$('ql');$('il').hidden=!!q||!K.rid&&K.on!=='a';$('rw').hidden=$('hd').hidden=!!q;box.hidden=!q;if(!q)return;
   let h='';const w=word(q.replace(/(から|まで|へ|に)$/,''));if(w&&w.t)h+='<p class="wd">'+esc(w.t)+'</p>';
-  const from=nz(q).match(/^(.{1,20}?)から$/),m=nz(q).replace(/[、。]/g,' ').match(/^(.+?)(?:から|→|〜|~)(.+?)(?:まで|へ|に)?(?:の?(?:片道|往復))?$/);
+  const from=K.on==='b'&&nz(q).match(/^(.{1,20}?)から$/),m=nz(q).replace(/[、。]/g,' ').match(/^(.+?)(?:から|→|〜|~)(.+?)(?:まで|へ|に)?(?:の?(?:片道|往復))?$/);
   if(m){const A=find(m[1]).slice(0,3),B=find(m[2].replace(/まで.*$/,'')).slice(0,4),seen=[];for(const a of A)for(const b of B)if(a!==b){const d=kmOf(a,b);if(d!=null)seen.push([a,b,d])}
     h+=seen.slice(0,6).map(([a,b,d])=>row(b,{a,name:PL[a].n+' → '+PL[b].n,sub:viaOf(paths(a,b)[0]),km:d})).join('')}
   else if(from){const seen=[];for(const p of find(from[1]).slice(0,8)){if(jcOnly(p))continue;for(const x of PL[p].on){const f=FROM[x]!=null?PI[FROM[x]]:null,pt=f!=null&&f!==p&&paths(p,f)[0];if(!pt||seen.includes(p+'>'+f))continue;seen.push(p+'>'+f);h+=row(f,{a:p,name:PL[p].n+' → '+PL[f].n,sub:'都内へ　'+viaOf(pt),km:pt.km})}}}
-  else{const L=find(q.replace(/(まで|へ|に)$/,''));
+  else{const L0=find(q),L=L0.length?L0:find(q.replace(/(から|まで|へ|に)$/,''));
     h+=L.slice(0,24).map(p=>{const other=K.on==='b'?K.a:K.b,ed=edge(p);
       if(other!=null&&K.rid&&other!==p){const d=K.on==='b'?kmOf(other,p):kmOf(p,other);const on=PL[p].on.includes(K.rid);if(on||K.on==='a')return row(p,{km:d,sub:PL[p].on.map(x=>RI[x].lab).join('・')+(ed?'　'+ed+'から':''),dis:d==null})}
       const rs=PL[p].on.filter(x=>FROM[x]!=null&&PI[FROM[x]]!==p),done=new Set();
       if(K.on==='b'&&rs.length)return rs.map(x=>{const f=PI[FROM[x]],pt=paths(f,p)[0];if(!pt||done.has(f))return '';done.add(f);return row(p,{rid:x,a:f,km:pt.km,sub:viaOf(pt)+'　'+PL[f].n+'から'+(PL[p].n==='大宮'?'　千葉市':'')})}).join('');
       return row(p,{sub:PL[p].on.map(x=>RI[x].lab).join('・')+(ed?'　'+ed+'とつながる':'')})}).join('');
     h+=R.filter(r=>kana(r.n).includes(kana(q))||kana(r.lab).includes(kana(q))).map(r=>'<button type="button" data-road="'+r.id+'"><span>'+esc(r.n)+'<small>この路線のICを見る</small></span><span class="k">›</span></button>').join('')}
-  const ng=NG.filter(n=>kana(n).includes(kana(q))||(kana(q).length>2&&kana(q).includes(kana(n))));
+  const ng=kana(q).length<2?[]:NG.filter(n=>kana(n).includes(kana(q))||(kana(q).length>2&&kana(q).includes(kana(n))));
   h+=ng.map(n=>'<p class="no">'+esc(n)+'は対象外です。除けません。</p>').join('');
   const none=!/data-p=|data-road=/.test(h);if(none&&!h)h='<p class="wd">「'+esc(q)+'」は表にありません。首都高の出入口なら除外はなく、代金は「高速代だけ足す」で残せます。</p>';
   if(none&&(!w||w.t===SHU))h+='<button type="button" data-yen="1"><span>高速代だけ足す<small>首都高など、除外のない道路の代金</small></span><span class="k">›</span></button>';
@@ -794,7 +806,7 @@ if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(!$('pk').hidden)fi
 const SOLO=/github\.io$/.test(location.hostname)||/^(127\.0\.0\.1|localhost)$/.test(location.hostname),INC=!!(window.claude&&window.claude.use),alone=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 if(!INC&&SOLO&&!alone){$('tip').hidden=false;$('tip').textContent='Safariの共有ボタン（□に↑）→「ホーム画面に追加」で、アイコン1回で開けます。電波がなくても使えます。'}
 if(!INC&&SOLO&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});addEventListener('pageshow',e=>{if(e.persisted)newDay()});
 window.JG={revOf,find,word,tollOf,money,capOf,toBase,needMore,PL,PI,ND,R,paths,viaOf,recs,live,calc,match,backup,restore,monthOf,periodOf,pend:()=>pend,K:()=>K,view:()=>vb,XY,EDGE};
 render();startStore();
 
