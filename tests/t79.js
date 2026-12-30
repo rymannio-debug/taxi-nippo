@@ -122,10 +122,13 @@ await p.check('#rs-n');ok(/約560円/.test(await T(p,'#rs-yt')),'深夜にする
 ok(await p.inputValue('[data-ya="0"]')==='800'&&await p.inputValue('[data-yb="0"]')==='800'&&await T(p,'[data-tya="0"]')==='目安','往復は、行き（お客様）と帰りに目安が入る');
 ok(await T(p,'#y-c')==='800円'&&await T(p,'#y-k')==='800円'&&await T(p,'#y-co')==='―'&&/営収を入れると/.test(await T(p,'#y-cap')),'営収を入れるまで、会社負担は出さない');
 await p.fill('#f-sales','68530');ok(/上限 2,400円/.test(await T(p,'#y-cap'))&&await T(p,'#y-co')==='800円'&&await T(p,'#y-me')==='0円','営収68,530円（税込）→ 上限2,400円（営業所の掲示の例）');
-await p.locator('[data-yb="0"]').tap();await p.keyboard.type('2600',{delay:20});ok(await p.inputValue('[data-yb="0"]')==='2600'&&await T(p,'#y-co')==='2,400円'&&await T(p,'#y-me')==='200円'&&/営収があと約2,970円（税込）/.test(await T(p,'#y-n')),'金額を押してそのまま打つと、目安が置き換わる。途中で入力が切れない。帰り2,600円 → 会社2,400・自己200、あと2,970円 '+await T(p,'#y-n'));
+await p.locator('[data-yb="0"]').tap();const at=await p.evaluate(()=>{const n=document.activeElement;return [n.tagName,n.dataset.yb,n.value,n.placeholder].join('/')});ok(at==='INPUT/0//800','目安の欄を押すと、空になって目安が薄く残る '+at);
+await p.locator('#f-sales').tap();ok(await p.inputValue('[data-yb="0"]')==='800'&&await T(p,'[data-tyb="0"]')==='目安','打たずに離れると、目安に戻る '+await p.inputValue('[data-yb="0"]'));
+await p.locator('[data-yb="0"]').tap();await p.keyboard.type('2600',{delay:20});ok(await p.inputValue('[data-yb="0"]')==='2600'&&await T(p,'#y-co')==='2,400円'&&await T(p,'#y-me')==='200円'&&/営収があと約2,970円（税込）/.test(await T(p,'#y-n')),'金額を押してそのまま打つと、目安が置き換わる。途中で入力が切れない。帰り2,600円 → 会社2,400・自己200、あと2,970円 '+await T(p,'#y-n')+'／'+await p.inputValue('[data-yb="0"]'));
 ok(await T(p,'[data-tyb="0"]')===''&&await T(p,'[data-tya="0"]')==='目安','直した方だけ「目安」が消える');
 ok(await p.evaluate(()=>[JG.capOf(62300),JG.capOf(JG.toBase(66000,true)),JG.needMore(2600,68530,true)].join())==='2400,2400,2970','上限の計算');
 await p.fill('[data-yb="0"]','12600');ok(!/営収があと/.test(await T(p,'#y-n'))&&await T(p,'#y-me')==='10,200円','とどかない営収の案内は出さない');await p.fill('[data-yb="0"]','2600');
+await p.locator('#f-date').focus();await p.locator('[data-yb="0"]').focus();await p.keyboard.press('End');await p.keyboard.press('Backspace');await p.keyboard.type('5');ok(await T(p,'#y-k')==='2,605円','カンマ付きの金額を、途中から直せる '+await T(p,'#y-k'));await p.fill('[data-yb="0"]','2600');
 await p.click('#t-ex');ok(/上限 2,700円/.test(await T(p,'#y-cap')),'税抜に切り替え（68,530円 → 2,700円）');await p.click('#t-in');
 await p.click('#b-yen');await p.keyboard.type('1010');ok(await p.inputValue('[data-ya="1"]')==='1010'&&await T(p,'#y-c')==='1,810円'&&await T(p,'#w-e')==='39.4km','「高速代だけ足す」はすぐ金額を打てる。除外の距離は変わらない');
 await p.locator('[data-pk="1"]').click();ok(await T(p,'#y-c')==='800円'&&await T(p,'#y-k')==='3,610円','お客様 → 帰り に変えられる');

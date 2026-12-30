@@ -93,7 +93,7 @@ input{font:inherit;color:var(--ink);background:var(--field);border:1.5px solid v
 .fav{margin-top:14px}.fav p{font-weight:700;font-size:14px;margin-bottom:6px}.fav div{display:flex;flex-wrap:wrap;gap:8px}
 .chip{font:inherit;font-weight:700;font-size:15px;min-height:44px;border:1.5px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);padding:4px 12px;cursor:pointer;text-align:left;line-height:1.3}.chip span{color:var(--green);font-weight:700;margin-left:6px;white-space:nowrap}
 .slip{background:var(--soft);border-radius:12px;padding:16px;align-self:start}
-.slip dl{margin:10px 0 0}.slip dl div{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding:8px 0}.slip dt{font-weight:700}.slip dt small{display:block;font-weight:500;font-size:13px;color:var(--sub)}.slip dd{margin:0;font-size:32px;line-height:1.1;white-space:nowrap}.slip dd small{font-size:.5em;margin-left:2px}
+.slip dl{margin:10px 0 0}.slip dl div{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding:8px 0}.slip dt{font-weight:700;min-width:0}.slip dl div{gap:8px}.slip dd{flex:none}.slip dt small{display:block;font-weight:500;font-size:13px;color:var(--sub)}.slip dd{margin:0;font-size:32px;line-height:1.1;white-space:nowrap}.slip dd small{font-size:.5em;margin-left:2px}
 .slip .g dd{color:var(--green)}.side{display:grid;gap:16px;align-content:start}.sal .seg button{white-space:nowrap}.sal{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;justify-content:space-between;margin-top:10px;font-weight:700;font-size:14px}.sal label{display:grid;gap:2px}.sal .yi input{width:6.4em}
 .chk{display:flex;align-items:center;gap:10px;font-weight:700;min-height:48px;cursor:pointer}.chk input,.rs .n input{appearance:auto;-webkit-appearance:auto;width:24px;height:24px;flex:none;accent-color:var(--gfill)}.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btns .btn{flex:1 1 auto}
 </style>
@@ -562,12 +562,10 @@ $('legs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
     else{if(l.pay==='k'){l.ya=l.yb;l.ea=l.eb}l.yb=null;l.eb=false}})});
 $('legs').addEventListener('input',e=>{const D=e.target.dataset;if(D.nm!=null){const v=e.target.value.slice(0,40);change(r=>{r.legs[+D.nm].a=v});return}
   const k=D.ya!=null?'ya':D.yb!=null?'yb':null;if(k){const v=digits(e.target.value);change(r=>{const l=r.legs[+D[k]];l[k]=v;l[k==='ya'?'ea':'eb']=false})}});
-/* 金額の欄は、押したら全体を選ぶ（目安をそのまま打ち直せる）。押し終わりで選択が外れる端末のため、clickでもう一度だけ選ぶ */
-let fresh=null;const isYen=n=>n.id==='f-sales'||n.dataset&&(n.dataset.ya!=null||n.dataset.yb!=null);
-document.addEventListener('focusin',e=>{const n=e.target;fresh=null;if(!isYen(n)||!n.value)return;n.value=n.value.replace(/,/g,'');n.select();fresh=n});
-document.addEventListener('input',()=>{fresh=null},true);
-document.addEventListener('click',e=>{if(fresh&&e.target===fresh)fresh.select();fresh=null});
-$('legs').addEventListener('focusout',e=>{const D=e.target.dataset;if(D.ya!=null||D.yb!=null){const v=digits(e.target.value);e.target.value=v==null?'':cm(v)}});
+/* 目安の欄は、押すと空になり（目安は薄く残る）、打てば置き換わる。打たずに離れたら目安に戻る。文字の選択には頼らない（iPhoneでは効かないことがある） */
+const legOf=n=>{const D=n.dataset||{},k=D.ya!=null?'ya':D.yb!=null?'yb':null;return k?{l:live().legs[+D[k]]||{},k,est:k==='ya'?'ea':'eb'}:null};
+$('legs').addEventListener('focusin',e=>{const n=e.target,q=legOf(n);if(q&&q.l[q.k]!=null&&q.l[q.est]){n.placeholder=cm(q.l[q.k]);n.value=''}});
+$('legs').addEventListener('focusout',e=>{const q=legOf(e.target);if(q){const v=q.l[q.k];e.target.placeholder='';e.target.value=v==null?'':cm(v)}});
 $('b-yen').addEventListener('click',()=>{const n=(live().legs||[]).length;change(r=>{r.legs.push({a:'首都高',b:'',km:0,rt:false,via:'',pay:'c',ya:null,yb:null,ea:false,eb:false})});const f=$('legs').querySelector('[data-ya="'+n+'"]');if(f)f.focus()});
 $('f-sales').addEventListener('input',e=>{const v=digits(e.target.value),r=live();if(!r.id&&v==null)return;change(x=>{x.sales=v})});
 $('f-sales').addEventListener('blur',e=>{const v=live().sales;e.target.value=v==null?'':cm(v)});
