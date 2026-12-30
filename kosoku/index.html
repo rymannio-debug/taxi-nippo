@@ -449,7 +449,7 @@ svg .dot.v-na{stroke:var(--muted)}
       <div class="icl" id="jr-list"></div>
       <p class="hint" style="margin:0">● 緑＝乗ってOK（全額会社負担の見込み）　● 黄＝ギリギリ　● 赤＝自己負担　―：表から出せない</p>
       <details class="nt"><summary>この路線の数え方</summary><p class="hint" id="jr-note"></p></details>
-      <details class="nt"><summary>高速代の目安の出し方</summary><p class="hint">営業区域（23区・武蔵野市・三鷹市）に入って最初に降りられる出口まで（東名は東京IC、中央道は高井戸IC、関越は練馬IC、京葉道路は篠崎IC、第三京浜は玉川IC、外環は大泉IC、首都高は上りで降りられる扇大橋・加平・葛西・空港中央）、いちばん安い道順で計算します。NEXCOの高速は（150円＋1kmあたり29.52円〔大都市近郊区間〕・24.6円〔その先・圏央道〕）×1.1、首都高は（150円＋1kmあたり32.472円）×1.1（300〜2,130円）。京葉道路・第三京浜・横浜新道・横横・千葉東金は全線の料金を距離で割った目安です。深夜割引（0〜4時）はNEXCO3割引（京葉道路・第三京浜・横浜新道・横横・アクアラインを除く）、首都高2割引。NEXCOの深夜割引は2026年度内に「22〜5時に走った分だけ」に変わる予定です。目安なので、上限との差が150円以内は「ギリギリ」にしています。</p></details>
+      <details class="nt"><summary>高速代の目安の出し方</summary><p class="hint">営業区域（23区・武蔵野市・三鷹市）に入って最初に降りられる出口まで（東名は東京IC、中央道は高井戸IC、関越は練馬IC、京葉道路は篠崎IC、第三京浜は玉川IC、外環は大泉IC、首都高は上りで降りられる扇大橋・加平・葛西・空港中央）、いちばん安い道順で計算します。NEXCOの高速は（150円＋1kmあたり29.52円〔大都市近郊区間〕・24.6円〔その先・圏央道〕）×1.1、首都高は（150円＋1kmあたり32.472円）×1.1（300〜2,130円）。京葉道路・第三京浜・横浜新道・横横・千葉東金は全線の料金を距離で割った目安です。深夜割引（0〜4時）はNEXCO3割引（京葉道路・第三京浜・横浜新道・横横・アクアラインを除く）、首都高2割引。NEXCOの深夜割引は2027年2月4日0時から、料金所での割引ではなく、22〜5時に走った分をあとで還元する形に変わります。その日からは、NEXCOの分を割引前の料金で出します。目安なので、上限との差が150円以内は「ギリギリ」にしています。</p></details>
     </div>
     <div class="msum" id="ms" hidden>
       <h3>除ける距離の合計<b class="num" id="ms-k"></b></h3>
@@ -487,7 +487,7 @@ svg .dot.v-na{stroke:var(--muted)}
 
 <script>
 {
-const KVER='k9';
+const KVER='k10';
 const $=id=>document.getElementById(id);
 const pad2=n=>String(n).padStart(2,'0');
 const yen=n=>Math.round(n||0).toLocaleString('ja-JP');
@@ -1092,8 +1092,10 @@ function segY(r,A,B){switch(r.id){case 'tomei':case 'chuo':case 'tohoku':case 'j
   case 'hodogaya':return {y:0,d:''};
   case 'aqua':return {y:A.br==='main'&&B.br==='main'?800:null,d:''};
   default:return {y:null,d:''}}}
+/* NEXCOの深夜割引は、2027年2月4日0時から後日の還元に変わる（料金所では割引にならない） */
+const NIGHT_END=+new Date(2027,1,4);
 const night=()=>S.night!=null?S.night:(h=>h<4)(new Date().getHours());
-const legY=l=>l.y==null?null:night()?(l.d==='n'?r10(l.y*0.7):l.d==='s'?r10(l.y*0.8):l.y):l.y;
+const legY=l=>l.y==null?null:night()?(l.d==='n'?(Date.now()<NIGHT_END?r10(l.y*0.7):l.y):l.d==='s'?r10(l.y*0.8):l.y):l.y;
 function sumPlan(p){let t=0,part=false,km=0;for(const l of p.legs){const y=legY(l);if(y==null)part=true;else t+=y;km+=l.km||0}return {t,part,km:Math.round(km*10)/10,p}}
 /* 営業区域に入るまでのいちばん安い道順 */
 const BC=new Map();let BCn=null;

@@ -47,6 +47,7 @@ await p.locator('#mr-add').click();ok(/^39\.4/.test(await T(p,'#ms-k'))&&await p
 await p.locator('#mr-ow').click();
 await p.check('#tl-night');ok(await yen(p)==='560','深夜割引：東名3割引で560円');
 await p.uncheck('#tl-night');
+await p.clock.setSystemTime(new Date(2027,1,4,1,0));await p.check('#tl-night');ok(await yen(p)==='800','2027年2月4日からは、深夜でもNEXCOの3割引を入れない '+await yen(p));await p.uncheck('#tl-night');await p.clock.setSystemTime(new Date(2026,11,5,9,40));
 
 console.log('3. 遠くから・ギリギリ・降りる所を変える');
 await ic(p,'御殿場').click();

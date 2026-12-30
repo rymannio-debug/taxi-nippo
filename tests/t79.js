@@ -147,7 +147,27 @@ ok(await T(p,'#w-e')==='39.4km'&&await p.inputValue('[data-ya="0"]')===''&&await
 p=await page(390,844,null,null,new Date(2027,1,4,1,0));await p.click('#b-add');await p.fill('#q','町田');await p.locator('#ql button').first().click();ok(/約800円/.test(await T(p,'#rs-yt'))&&await p.locator('#rs-nl').isHidden(),'2027年2月4日からは、深夜でも割引前の料金を出す');await p.context().close();
 p=await page(390,844,null,null,new Date(2027,1,3,1,0));await p.click('#b-add');await p.fill('#q','町田');await p.locator('#ql button').first().click();ok(/約560円/.test(await T(p,'#rs-yt'))&&await p.isChecked('#rs-n'),'2月3日の深夜1時は、はじめから深夜割引');await p.context().close();
 
-console.log('10. 狭い画面・広い画面・夜の色');
+console.log('10. 都内を通りぬける・行き先の言葉');
+p=await page();
+const first=(a,b)=>p.evaluate(([a,b])=>{const q=JG.paths(JG.PI[a],JG.PI[b])[0];return q?q.km+' '+JG.viaOf(q):'なし'},[a,b]);
+ok(await first('東京','成田')==='44.9 首都高など・東関道・新空港道'&&await first('高井戸','川越')==='20.4 首都高など・関越'&&await first('東京','木更津金田')==='15.1 首都高など・アクアライン','首都高は除けない：東京→成田は、高谷JCTからの44.9km（圏央道まわりの221.4kmにならない）');
+ok((await calc(p,'横浜町田','成田')).join()==='64.6,51.3'&&(await calc(p,'成田','横浜町田')).join()==='64.6,51.3','横浜町田⇄成田：東京で首都高なら 19.7＋44.9、横浜青葉で首都高なら 6.4＋44.9');
+ok(await first('新空港','三郷JCT')==='68.4 東関道・新空港道・外環'&&await first('三郷JCT','大泉JCT')==='29.6 外環','外環で行けるなら外環が先');
+ok(await first('東京','高井戸')==='なし'&&await first('篠崎','玉川')==='なし','都内だけの移動は、除外なし');
+await add(p,'横浜町田から成田');ok(await p.locator('#rs-a button').count()===2&&/どこを通りましたか/.test(await T(p,'#rs-a'))&&/首都高など 東京→高谷JCT ?除外なし/.test(await T(p,'#rs-l'))&&/＋首都高代/.test(await T(p,'#rs-yt')),'どこを通ったかを選べる '+await T(p,'#rs-a'));
+ok(await p.evaluate(()=>{const g=document.querySelector('#rs .go').getBoundingClientRect();return [...document.querySelectorAll('#rs-a button')].every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=g.top+1})}),'選べる道順が、全部「足す」の上に見えている');await p.locator('#rs-a button').nth(1).click();ok(/51\.3/.test(await T(p,'#rs-k'))&&await p.locator('#map .way.hop').count()===1,'選ぶと距離が変わり、地図の都内は点線');await p.click('#rs-b');ok(await T(p,'#w-e')==='51.3km','足せる');
+await add(p,'成田から');ok(await res(p)==='成田 → 高谷JCT 44.9km','「成田から」は、都内への帰り '+await res(p));await p.click('#rs-b');ok(await p.getAttribute('[data-pk="1"]','aria-pressed')==='true','高速代も「帰り」');
+await p.click('#b-add');const say=async q=>{await p.fill('#q',q);return T(p,'#ql')};
+ok(/国立府中/.test(await say('立川'))&&/^朝比奈/.test(await say('かまくら'))&&/木更津金田.*入間.*御殿場/.test(await say('アウトレット'))&&/^東京/.test(await say('用賀')),'行き先の言葉でもICが出る（立川・鎌倉・アウトレット・用賀）');
+ok(/館林までです.*館林/.test(await say('宇都宮'))&&/千葉市のICです/.test(await say('大宮'))&&/^幕張/.test(await say('幕張')),'表の先・同じ名前の別の所は、ことわりを出す');
+ok(/木更津金田.*木更津JCT/.test(await say('木更津'))&&/寒川北/.test(await say('圏央道')),'降りられないJCTはうしろ。「圏央道」でも探せる');
+ok(/除外はありません/.test(await say('羽田'))&&/高速代だけ足す/.test(await say('羽田')),'首都高だけの所は「高速代だけ足す」へ');await p.locator('[data-yen]').click();ok(await p.locator('#pk').isHidden()&&await p.evaluate(()=>document.activeElement.dataset.ya)==='2','押すと、すぐ金額を打てる');
+await p.click('#b-add');await say('鴨川');await p.locator('[data-hand]').click();ok(await p.inputValue('#h-n')==='鴨川'&&await p.evaluate(()=>document.activeElement.id)==='h-k','表にない所は、名前を入れたまま距離へ');await p.click('#pk-x');
+ok(await p.locator('#b-jump').isHidden(),'メーターを入れるまで「書く数字を見る」は出さない');await p.fill('#f-out','100');await p.fill('#f-now','420');await p.click('#b-jump');await p.waitForTimeout(700);ok(await p.evaluate(()=>{const y=document.getElementById('w-top').getBoundingClientRect().top;return y>=0&&y<innerHeight/2}),'帰庫して押すと、書く数字まで動く');
+await p.click('#b-close');ok(await p.locator('#toast-b').isVisible(),'締めた直後は戻せる');await p.fill('#f-out','500');ok(await p.locator('#toast').isHidden()&&await p.evaluate(()=>JG.recs().filter(r=>r.open).length)===1,'次の乗務を入れ始めたら、締めたのを戻すボタンは消える（乗務中が2つにならない）');
+ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close();
+
+console.log('11. 狭い画面・広い画面・夜の色');
 for(const [w,h] of [[320,568],[360,640]]){p=await page(w,h);await p.fill('#f-out','352345');const o1=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
   await add(p,'三郷から市川北');const r=await p.locator('#rs-b').boundingBox();ok(o1&&await p.evaluate(()=>document.getElementById('pp').scrollWidth<=document.getElementById('pp').clientWidth&&document.documentElement.scrollWidth<=innerWidth)&&r.y+r.height<=h+1,w+'pxで横にはみ出さず、「足す」が見える');
   await p.click('#rt-2');await p.click('#rs-b');await p.fill('#f-sales','123456');await p.fill('[data-yb="0"]','12345');ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),w+'pxの記録の画面');ok(!p.E.length,'エラーなし '+p.E.join('/'));await p.context().close()}
