@@ -372,11 +372,12 @@ const num=v=>typeof v==='string'&&v!=='乗'?parseFloat(v):typeof v==='number'?v:
 function gxAll(r,fi,ti){const ks=Object.keys(r.pts),d=ti>fi?0:1,T=r.T[d],row=n=>T.rows.find(x=>clean(x[0])===n),out=[];
   T.cols.map((c,j)=>({c,j,p:ks.indexOf(c)})).filter(x=>d===0?x.p<=fi:x.p>=fi).sort((a,b)=>d===0?b.p-a.p:a.p-b.p).forEach(({c,j,p})=>{
     const rt=row(ks[ti]),rf=row(ks[fi]),a=rt&&rt[1+j],b=p===fi?0:rf&&rf[1+j],na=num(a),nb=p===fi?0:num(b);
-    if(na==null||nb==null||na-nb<=0)return;out.push({km:r1(na-nb),warn:typeof a==='string'||typeof b==='string',calc:c+'の列 '+(nb?f1(na)+' − '+f1(nb):f1(na)),dir:d?'内回り':'外回り'})});
+    if(na==null||nb==null||na-nb<=0)return;out.push({km:r1(na-nb),warn:p!==fi&&(typeof a==='string'||typeof b==='string'),    /* 表に印刷された数字はそのまま使う。引き算に使うときだけ、列で答えが変わることを知らせる */
+      calc:c+'の列 '+(nb?f1(na)+' − '+f1(nb):f1(na)),dir:d?'内回り':'外回り'})});
   return out}
 /* 1つの路線の中の距離 */
 function inRoad(r,x,y){
-  if(r.gx){const o=gxAll(r,x.k,y.k);if(!o.length)return null;const alt=o[0].warn?o.find(q=>!q.warn):null;return Object.assign({road:'外環'},o[0],{alt})}
+  if(r.gx){const o=gxAll(r,x.k,y.k);if(!o.length)return null;const alt=o[0].warn?o.find(q=>!q.warn):null,df=alt&&Math.abs(alt.km-o[0].km)>.05;return Object.assign({road:'外環'},o[0],{alt:df?alt:null,warn:!!df})}
   const sub=(a,b)=>f1(Math.max(a,b))+' − '+f1(Math.min(a,b));
   let km,calc;
   if(x.br===y.br){km=Math.abs(x.k-y.k);calc=sub(x.k,y.k)}
@@ -421,7 +422,7 @@ function paths(a,b){
   if(H.length&&(!T.length||cost(H[0])<cost(T[0])))l=H.slice(0,2).filter(p=>cost(p)<=cost(H[0])*1.2).concat(T).slice(0,3);
   else if(H.length&&cost(H[0])<=cost(T[0])*1.15&&!H[0].end)l=T.slice(0,2).concat(H[0]);
   else l=T.slice();
-  /* 原本で順番が合わない数字（※）を使ったときは、となりの列で計算した距離も選べるようにする */
+  /* 引き算で出す区間のうち、使う列で答えが変わる所（※）は、別の列で計算した距離も選べるようにする */
   const w=l.find(p=>p.legs.some(q=>q.warn&&q.alt));
   if(w){const L=w.legs.map(q=>q.warn&&q.alt?Object.assign({},q,q.alt,{warn:false,alt:null}):q);l.splice(l.indexOf(w)+1,0,{km:r1(L.reduce((s,q)=>s+q.km,0)),hop:w.hop,legs:L,other:true})}
   PC.set(key,l);return l}
@@ -465,7 +466,7 @@ function tollOf(p,night){let t=0,no=[];p.legs.forEach((l,i)=>{const v=legToll(l)
 /* 帰りの高速代の会社負担：税抜営収（1,000円未満切り捨て）× 4%、100円未満切り捨て（江東営業所。帰路高速アプリと同じ） */
 const toBase=(v,incl)=>incl?Math.floor(v*10/11):v,capOf=b=>Math.floor(Math.floor(b/1000)*40/100)*100;
 const needMore=(toll,sales,incl)=>{const b=Math.ceil(Math.ceil(toll/100)*5/2)*1000;return Math.max(0,(incl?Math.ceil(b*11/10):b)-sales)};
-const JVER='j5',LIMIT=365;
+const JVER='j6',LIMIT=365;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* 中身が同じなら作り直さない（作り直すと、押している途中のボタンが入れ替わって、押したことにならない） */
@@ -704,8 +705,8 @@ function draw(){
   if(l){const p=l[K.alt]||l[0];if(!p){const cty=HOP.includes(K.a)&&HOP.includes(K.b);$('rs-t').textContent=cty?'都内だけの移動です':'この2つは、表の数字からは出せません';$('rs-k').textContent='';$('rs-l').textContent=cty?'首都高・一般道は除けません。代金は「高速代だけ足す」で残せます。':'乗り継いだ所で分けて足すか、下の「表にない区間を、距離で足す」を使ってください。';$('rs-w').hidden=$('rs-a').hidden=true;$('rs-b').disabled=true}
     else{$('rs-t').textContent=PL[K.a].n+(K.rt?' ⇄ ':' → ')+PL[K.b].n;const bk=revOf(p);$('rs-k').innerHTML=f1(K.rt?p.km+bk.km:p.km)+'<small>km</small>';
       $('rs-l').innerHTML=p.legs.map(q=>'<div><span>'+esc(q.road+(q.dir?'（'+q.dir+'）':'')+(p.legs.length>1?' '+PL[q.a].n+'→'+PL[q.b].n:''))+'</span><span>'+esc(q.calc.replace(/^([\d.]+) − 0\.0$/,'$1')+(q.warn?'※':''))+(/−/.test(q.calc.replace(/ − 0\.0$/,''))?' ＝ '+f1(q.km):'')+'</span></div>').join('')+(K.rt?'<div><span>往復'+(bk.km!==p.km?'（外環は、内回りと外回りで表の数字が違います）':'')+'</span><span>'+rtText(p.km,bk.km)+'</span></div>':'');
-      const w=p.legs.some(q=>q.warn)||K.rt&&!p.other&&bk.legs.some(q=>q.warn);$('rs-w').hidden=!w;$('rs-w').textContent='※この数字は、マニュアルの表の中で前後と順番が合いません。どちらを書くか、事業所で確かめてください。';
-      const hp=l.some(q=>q.hop),wide=K.more||w||hp||K.alt>0;$('rs-a').hidden=l.length<2;box.classList.toggle('hp',hp&&l.length>1);$('rs-a').innerHTML=l.length<2?'':!wide?'<button type="button" class="mo" data-more="1">別の道順で走った（'+(l.length-1)+'）</button>':(hp?'<p>どこを通りましたか（距離が変わります）</p>':'')+l.map((q,i)=>'<button type="button" data-alt="'+i+'" aria-pressed="'+(q===p)+'">'+esc(q.other?q.legs.find(z=>z.calc.includes('列')).calc.replace(/の列.*$/,'')+'の列で計算':hp&&q.hop?hopName(q):w&&!i?'表の数字':viaOf(q))+(hp?'<b>'+f1(q.km)+'km</b>':' '+f1(q.km)+'km')+'</button>').join('');
+      const w=p.legs.some(q=>q.warn)||K.rt&&!p.other&&bk.legs.some(q=>q.warn);$('rs-w').hidden=!w;$('rs-w').textContent='※表にそのまま載っていない区間です。引き算に使う列で、答えが変わります。';
+      const hp=l.some(q=>q.hop),wide=K.more||w||hp||K.alt>0;$('rs-a').hidden=l.length<2;box.classList.toggle('hp',hp&&l.length>1);$('rs-a').innerHTML=l.length<2?'':!wide?'<button type="button" class="mo" data-more="1">別の道順で走った（'+(l.length-1)+'）</button>':(hp?'<p>どこを通りましたか（距離が変わります）</p>':'')+l.map((q,i)=>'<button type="button" data-alt="'+i+'" aria-pressed="'+(q===p)+'">'+esc(q.other?q.legs.find(z=>z.calc.includes('列')).calc.replace(/の列.*$/,'')+'の列で計算':hp&&q.hop?hopName(q):w&&!i?'三郷JCTの列で計算':viaOf(q))+(hp?'<b>'+f1(q.km)+'km</b>':' '+f1(q.km)+'km')+'</button>').join('');
       $('rs-b').disabled=!(p.km>0)}}
   const g=l&&(l[K.alt]||l[0]),old=refDate()<NIGHT_END,t=g?tollOf(g,K.night&&old):null;$('rs-y').hidden=!g;$('rs-nl').hidden=!(t&&t.n&&old&&!t.no.length);$('rs-n').checked=K.night;
   if(t)$('rs-yt').textContent=t.yen==null?'高速代の目安は出せません（'+[...new Set(t.no)].join('・')+'の料金が表にないため）':(t.hop?'目安':'高速代の目安')+' 片道 約'+cm(t.yen)+'円'+(t.hop?' ＋首都高代':'')+(t.aqua?'（アクアラインは平日の800円で計算。土日祝は時間帯で400〜1,600円）':'');

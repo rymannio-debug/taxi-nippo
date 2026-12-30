@@ -23,6 +23,11 @@ const chk=await p.evaluate(()=>{const {R,PI,paths}=JG,cl=n=>n.replace(/（→[^�
     for(const x of r.ic){const c=cl(x[0]),nm=SM[c]||c,ks=Array.isArray(x[1])?x[1]:[x[1]];ks.forEach((k,j)=>{if(k===0)return;t(O[r.id][j],nm,k,nm==='新保土ヶ谷JCT')})}}
   return {n,ng}});
 ok(chk.n>330&&chk.ng.length===0,'表の数字 '+chk.n+'個が全部合う '+chk.ng.slice(0,5).join('、'));
+const PH=require('./kojo-photo'),ph=await p.evaluate(PH=>{const PI=JG.PI,SM={'新保土ヶ谷':'新保土ヶ谷JCT','港北・横浜港北JCT':'港北','横浜町田JCT':'横浜町田'},O={tomei:['東京'],chuo:['高井戸'],kanetsu:['練馬','大泉JCT'],tohoku:['川口JCT'],joban:['三郷JCT'],keiyo:['篠崎','高谷JCT'],higashikanto:['高谷JCT','篠崎'],aqua:['浮島JCT'],daisan:['玉川'],yokoshin:['玉川','三ツ沢（首都高K2）'],yokoyoko:['玉川','三ツ沢（首都高K2）'],hodogaya:['新保土ヶ谷JCT'],odaatsu:['厚木'],seisho:['国道134号（大磯東）'],togane:['千葉東JCT'],honcho:['横須賀'],kanazawa:['並木']};
+  let n=0;const ng=[],t=(a,b,k)=>{if(a===b||k===0)return;n++;const l=JG.paths(PI[a],PI[b]),k2=/K2/.test(a)&&b==='新保土ヶ谷JCT';if(!(k2?l.some(q=>Math.abs(q.km-k)<.05):l[0]&&Math.abs(l[0].km-k)<.05))ng.push(a+'→'+b+' 写真'+k+' 画面'+l.map(q=>q.km).join('/'))};
+  for(const id in O)PH[id].split(' ').forEach(s=>{const m=s.match(/^(.*?)([\d.]+)(?:\|([\d.]+))?$/),nm=SM[m[1]]||m[1];t(O[id][0],nm,+m[2]);if(m[3]!=null)t(O[id][1],nm,+m[3])});
+  for(const T of [PH.out,PH.inn])for(const [nm,v] of Object.entries(T.rows))v.forEach((k,i)=>t(T.cols[i],nm,k));return {n,ng}},PH);
+ok(ph.n===349&&!ph.ng.length,'写真から書き写した数字 '+ph.n+'個が、最初に出る数字と同じ '+ph.ng.slice(0,5).join('、'));
 ok((await calc(p,'松戸','京葉JCT'))[0]===5.3&&(await calc(p,'三郷南','三郷JCT'))[0]===4.1,'マニュアルの例：松戸→京葉JCT 5.3km、三郷南→三郷JCT 4.1km');
 ok((await calc(p,'高谷JCT','蘇我'))[0]===29.5&&(await calc(p,'篠崎','千葉北'))[0]===22.5,'東関道経由の蘇我 29.5、京葉道経由の千葉北 22.5（宮野木JCTで乗り継ぎ）');
 ok((await calc(p,'新空港','三郷JCT'))[0]===68.4&&(await calc(p,'東京','平塚'))[0]===43.6,'路線をまたぐ：新空港→外環→三郷JCT 68.4、東京→厚木→平塚 43.6');
@@ -49,8 +54,7 @@ console.log('4. 路線・地図から選ぶ');
 await p.click('#b-add');await p.locator('#rr [data-road=gaikan]').click();await p.waitForTimeout(300);
 ok(/どこから乗りましたか/.test(await T(p,'#q-l'))&&/首都高5号池袋線/.test(await T(p,'#il')),'外環は入口がいくつもあるので、乗った所から聞く');
 await p.locator('#il button',{hasText:'三郷JCT'}).first().click();await p.locator('#il button',{hasText:'市川北'}).first().click();await p.waitForTimeout(200);
-ok(await res(p)==='三郷JCT → 市川北 6.2km'&&await p.locator('#rs-w').isVisible()&&/川口JCTの列で計算 11\.6km/.test(await T(p,'#rs-a')),'順番が合わない数字は、※と別の列の数字も出す');
-await p.locator('#rs-a button').nth(1).click();ok(/11\.6/.test(await T(p,'#rs-k')),'別の列の数字を選べる');
+ok(await res(p)==='三郷JCT → 市川北 6.2km'&&await p.locator('#rs-w').isHidden()&&await p.locator('#rs-a').isHidden(),'表に印刷された数字（三郷JCT→市川北 6.2）は、そのまま。別の数字は出さない');
 await p.click('#fd-s');ok(await T(p,'#fa-n')==='市川北'&&await T(p,'#fb-n')==='三郷JCT'&&/11\.6/.test(await T(p,'#rs-k')),'⇄で乗り降りを入れかえ（内回り 11.6）');
 await p.click('#fd-a');ok(/どこから乗りましたか/.test(await T(p,'#q-l'))&&/首都高・一般道から入った所/.test(await T(p,'#il')),'乗った所を押して変えられる');
 await p.click('#pk-x');await p.click('#b-add');await p.locator('#rr [data-road=tomei]').click();await p.waitForTimeout(400);
@@ -156,6 +160,7 @@ ok(await first('新空港','三郷JCT')==='68.4 東関道・新空港道・外�
 ok(await p.evaluate(()=>{const n=JG.PL.length;for(let a=0;a<n;a+=3)for(let b=0;b<n;b+=5)for(const q of JG.paths(a,b)){const r=JG.revOf(q);if(!(r.km>0)||!q.legs.some(l=>l.rid==='gaikan')&&Math.abs(r.km-q.km)>.05)return false}return true}),'帰りの距離：外環のほかは行きと同じ');
 await add(p,'三郷JCTから高谷JCT');ok(/18\.2/.test(await T(p,'#rs-k')),'三郷JCT→高谷JCT は外回りの18.2km');await p.click('#rt-2');ok(/^37\.8/.test(await T(p,'#rs-k'))&&/行き 18\.2 ＋ 帰り 19\.6/.test(await T(p,'#rs-l')),'往復は、行き18.2（外回り）＋帰り19.6（内回り）＝37.8km '+await T(p,'#rs-l'));
 await p.click('#rs-b');ok(await T(p,'#w-e')==='37.8km'&&/行き 18\.2 ＋ 帰り 19\.6/.test(await T(p,'#legs')),'記録も37.8km');await p.locator('[data-one="0"]').click();ok(await T(p,'#w-e')==='18.2km','片道にすると18.2km');await p.locator('[data-two="0"]').click();const bk3=await p.evaluate(()=>JG.backup());await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(300);await p.evaluate(t=>JG.restore(t),bk3);ok(await T(p,'#w-e')==='37.8km','バックアップから戻しても37.8km');await p.locator('[data-x="0"]').click();
+await add(p,'松戸から市川中央');ok(/^0\.1/.test(await T(p,'#rs-k'))&&await p.locator('#rs-w').isVisible(),'引き算で出す区間で、列によって答えが変わる所だけ※ '+await T(p,'#rs-a'));await p.locator('#rs-a button').nth(1).click();ok(/^5\.5/.test(await T(p,'#rs-k')),'別の列で計算した距離も選べる');await p.click('#pk-x');
 ok(await first('東京','高井戸')==='なし'&&await first('篠崎','玉川')==='なし','都内だけの移動は、除外なし');
 await add(p,'横浜町田から成田');ok(await p.locator('#rs-a button').count()===2&&/どこを通りましたか/.test(await T(p,'#rs-a'))&&/首都高など 東京→高谷JCT ?除外なし/.test(await T(p,'#rs-l'))&&/＋首都高代/.test(await T(p,'#rs-yt')),'どこを通ったかを選べる '+await T(p,'#rs-a'));
 ok(await p.evaluate(()=>{const g=document.querySelector('#rs .go').getBoundingClientRect();return [...document.querySelectorAll('#rs-a button')].every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.bottom<=g.top+1})}),'選べる道順が、全部「足す」の上に見えている');await p.locator('#rs-a button').nth(1).click();ok(/51\.3/.test(await T(p,'#rs-k'))&&await p.locator('#map .way.hop').count()===1,'選ぶと距離が変わり、地図の都内は点線');await p.click('#rs-b');ok(await T(p,'#w-e')==='51.3km','足せる');
