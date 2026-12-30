@@ -70,6 +70,7 @@ await p.fill('#f-now','52800');ok(/上限を超えています/.test(await T(p,'
 await p.fill('#f-now','100');ok(/小さくなっています/.test(await T(p,'#m-w'))&&await T(p,'#w-r')==='―','出庫時より小さいと注意');
 await p.fill('#f-now','53800');ok(/1,000km/.test(await T(p,'#m-w')),'1,000kmを超えると確かめる');
 await p.fill('#f-now','52690');
+ok(await p.evaluate(()=>{const b=document.querySelector('[data-two="0"]');document.getElementById('f-now').focus();document.getElementById('f-now').blur();return new Promise(r=>setTimeout(()=>r(b.isConnected),50))}),'入力欄を離れても、押す途中のボタンが入れ替わらない');
 await p.locator('[data-two="0"]').click();ok(await T(p,'#w-e')==='97.6km','足したあとで、往復に変えられる');await p.locator('[data-one="0"]').click();
 await p.locator('[data-x="0"]').click();ok(await p.locator('#legs li').count()===0,'区間を消せる');await p.click('#toast-b');ok(await T(p,'#w-e')==='48.8km','消したのも戻せる');
 await p.click('#b-add');await p.locator('#hd summary').click();await p.fill('#h-n','新東名 伊勢原→秦野');await p.fill('#h-k','12.3');await p.click('#h-b');ok(await T(p,'#w-e')==='61.1km'&&/手で入れた距離/.test(await T(p,'#legs')),'表にない区間を距離で足せる');
