@@ -1,6 +1,6 @@
 {
- "name": "試し版 除外高速の管理帳",
- "short_name": "試し版 除外",
+ "name": "試し版 高速の管理帳",
+ "short_name": "試し版 高速",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
