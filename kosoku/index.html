@@ -34,7 +34,7 @@ h1{font-size:clamp(28px,6vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0
 .lead{color:var(--muted);margin:0 0 16px;font-size:15px}
 h2{font-size:22px;margin:0 0 12px;line-height:1.25}
 .tip{font-size:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 14px}
-.tip a{color:var(--green)}
+.tip a{color:var(--green)}.mvb{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.mvb a{display:inline-flex;align-items:center;text-decoration:none}#moved b{display:block;font-size:16px;color:var(--ink)}
 .top{display:grid;gap:16px}
 @media(min-width:760px){.top{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
 .sign{background:var(--sign);color:#fff;border-radius:14px;padding:18px 18px 16px;border:3px solid #fff;outline:2px solid var(--sign)}
@@ -319,6 +319,7 @@ svg .dot.v-na{stroke:var(--muted)}
 <div class="band first"><div class="wrap">
   <h1>帰路高速の会社負担</h1>
   <p class="lead">江東・自動車・王子の営業所は、帰りの高速代を税抜営収の4%まで会社が負担します。営収と高速代を入れると、会社負担と自己負担がすぐに出ます。</p>
+  <div class="tip" id="moved"><b>このアプリは「高速の管理帳」とひとつになりました。</b>除外高速の距離、会社負担、乗る・乗らないの判断を、これからはひとつの記録にまとめられます。<span class="mvb"><a class="btn sm" id="mv-go" href="../jogai/">高速の管理帳を開く</a><button type="button" class="btn sm" id="mv-cp">ここの記録をコピー</button></span><span id="mv-h">記録を移すには、「コピー」を押し、高速の管理帳の「記録のバックアップ」に貼り付けて「戻す」を押します。</span></div>
   <p class="tip" id="tip" hidden></p>
   <div class="top">
     <section class="sign" aria-live="polite">
@@ -487,7 +488,7 @@ svg .dot.v-na{stroke:var(--muted)}
 
 <script>
 {
-const KVER='k12';
+const KVER='k13';
 const $=id=>document.getElementById(id);
 const pad2=n=>String(n).padStart(2,'0');
 const yen=n=>Math.round(n||0).toLocaleString('ja-JP');
@@ -821,6 +822,8 @@ async function restoreText(t){
   return n;
 }
 $('bk-copy').addEventListener('click',()=>copyText(backupText(),'記録をコピーしました。移したい端末で貼り付けて「戻す」を押してください'));
+$('mv-cp').addEventListener('click',()=>copyText(backupText(),'記録をコピーしました。高速の管理帳の「記録のバックアップ」に貼り付けてください').then(()=>{$('mv-h').textContent=$('msg').textContent}));
+if(window.claude&&window.claude.use)$('mv-go').href='https://claude.ai/artifact/V2ZPJiu7GCcdTBReDW3FeN';
 $('bk-in').addEventListener('click',async()=>{const n=await restoreText($('bk-text').value);if(n<0)say('貼り付けた文字が記録の形になっていません',1);else{$('bk-text').value='';say(n+'件の記録を戻しました')}});
 
 /* quick tables */

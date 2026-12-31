@@ -1,6 +1,6 @@
 {
- "name": "除外高速の管理帳",
- "short_name": "除外高速",
+ "name": "高速の管理帳",
+ "short_name": "高速管理",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

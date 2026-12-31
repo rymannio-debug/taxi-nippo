@@ -5,7 +5,6 @@ const ok=(c,m)=>console.log((c?'  ✓ ':'  ✗ ')+m);
 const APP=(process.env.APP_URL||'file://'+__dirname+'/../index.html').replace(/index\.html$/,'kosoku/index.html');
 async function page(w,init){const ctx=await b.newContext({viewport:{width:w||390,height:844},hasTouch:true,isMobile:true});await fr(ctx);
   const p=await ctx.newPage();const E=[];p.on('pageerror',e=>E.push(e.message));p.E=E;await p.clock.install({time:new Date(2026,11,5,9,30)});
-  await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear()});
   if(init)await p.addInitScript(init);
   await p.goto(APP);await p.waitForTimeout(500);return p}
 const keys=async(p,s)=>{await p.waitForTimeout(300);for(const ch of s)await p.locator('#keys [data-k="'+(ch==='+'?'plus':ch)+'"]').click()};
